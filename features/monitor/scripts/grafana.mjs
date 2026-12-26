@@ -1,5 +1,6 @@
 // Dựng nguồn dữ liệu, bảng và luật báo động trong Grafana. Chạy lại bao nhiêu lần cũng chỉ có một bộ.
 //   npm run monitor:grafana              thử một luật báo động trước, chạy được mới dựng tất cả
+//   npm run monitor:grafana -- --bang    chỉ dựng nguồn dữ liệu và bảng, chưa có báo động
 //   npm run monitor:grafana -- --check   thử từng truy vấn của bảng, của luật, và từng nguồn số liệu Cloudflare
 //   npm run monitor:grafana -- --remove  xóa mọi thứ script này đã dựng
 // Biến môi trường: GRAFANA_URL, GRAFANA_TOKEN, CF_ANALYTICS_TOKEN, CF_ACCOUNT_ID.
@@ -135,13 +136,23 @@ async function tryAlert(receiver) {
   stop(`Luật báo động đọc qua plugin KHÔNG chạy được trên Grafana này (${seen}). Dừng ở đây theo PRD, chưa dựng bảng và luật nào. Cần hỏi chủ dự án`);
 }
 
+async function setUpBoard() {
+  const { url } = await grafana("POST", "/api/dashboards/db", { dashboard: { ...load("dashboard.json"), id: null }, folderUid: UID, overwrite: true, message: "npm run monitor:grafana" });
+  say(`Bảng: xong ${url ?? ""}`);
+}
+
+async function boardOnly() {
+  await setUpSource();
+  await setUpFolder();
+  await setUpBoard();
+}
+
 async function setUp() {
   await setUpSource();
   await setUpFolder();
   const receiver = await setUpReceiver();
   await tryAlert(receiver);
-  await grafana("POST", "/api/dashboards/db", { dashboard: { ...load("dashboard.json"), id: null }, folderUid: UID, overwrite: true, message: "npm run monitor:grafana" });
-  say("Bảng: xong");
+  await setUpBoard();
   const { rules } = load("alerts.json");
   for (const { name, every, slow } of GROUPS) // thay cả nhóm, nên luật đã bỏ khỏi file cũng biến mất
     await putGroup(name, every, rules.filter((r) => Boolean(r.slow) === slow).map((r) => toRule(r, name, receiver)));
@@ -200,9 +211,9 @@ async function remove() {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const mode = process.argv[2];
-  const run = { undefined: setUp, "--check": check, "--remove": remove }[mode];
+  const run = { undefined: setUp, "--bang": boardOnly, "--check": check, "--remove": remove }[mode];
   try {
-    if (!run) stop(`Không hiểu "${mode}". Dùng --check, --remove, hoặc để trống`);
+    if (!run) stop(`Không hiểu "${mode}". Dùng --bang, --check, --remove, hoặc để trống`);
     await run();
   } catch (err) {
     console.error(hide(err instanceof Stop ? `DỪNG: ${err.message}` : `Lỗi: ${err.message}${err.cause ? ` (${err.cause.message})` : ""}`));
