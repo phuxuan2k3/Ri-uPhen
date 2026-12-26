@@ -26,3 +26,11 @@ export async function shareNative(data: ShareData): Promise<boolean> {
     return (err as Error).name === "AbortError"; // người dùng tự đóng thì không coi là lỗi
   }
 }
+
+/** Chia sẻ một ảnh, máy không hỗ trợ thì tải về. Trả về lời dặn để hiện cho người dùng, "" là xong. */
+export async function shareImage(image: { url: string; file: File }, text: string): Promise<string> {
+  if (await shareNative({ files: [image.file], text })) return "";
+  if (inAppBrowser()) return "Nhấn giữ vào phiếu để lưu, hoặc chụp màn hình nhé.";
+  Object.assign(document.createElement("a"), { href: image.url, download: image.file.name }).click();
+  return "Nếu ảnh chưa tải về, bạn nhấn giữ vào phiếu hoặc chụp màn hình.";
+}

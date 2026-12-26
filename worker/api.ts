@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { App } from "../core/api.ts";
+import { pushKey } from "../core/push.ts";
 import { FEATURES } from "./features.ts";
 
 // Phần chung của mọi API: giới hạn dung lượng, chống bấm liên tục, báo lỗi. API của từng app nằm trong features/<app>/api.
@@ -8,6 +9,7 @@ export const api = new Hono<App>().basePath("/api");
 
 api.use(async (c, next) => {
   await next();
+  if (c.res.status === 101) return; // WebSocket: không được đụng vào phản hồi
   if (!c.res.headers.has("Cache-Control")) c.header("Cache-Control", "no-store");
 });
 const sizeLimit = (maxSize: number) => bodyLimit({ maxSize, onError: (c) => c.json({ message: "Dữ liệu gửi lên quá lớn" }, 413) });
@@ -26,5 +28,6 @@ api.onError((err, c) => {
   return c.json({ message: "Máy chủ đang gặp lỗi, thử lại sau nhé" }, 500);
 });
 
+api.get("/push-key", (c) => c.json({ key: pushKey(c.env) }));
 for (const feature of FEATURES) api.route("/", feature.routes);
 api.all("*", (c) => c.json({ message: "Không có API này" }, 404));

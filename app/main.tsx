@@ -10,9 +10,10 @@ import { Home } from "./Home.tsx";
 import { NoelButton } from "./NoelButton.tsx";
 import { Privacy } from "./Privacy.tsx";
 import { Snow } from "./Snow.tsx";
+import { BellButton } from "./BellButton.tsx";
+import { Notifications } from "./Notifications.tsx";
 import { FEATURES } from "./features.ts";
 import { enableTapHaptics } from "../core/web/feel.ts";
-import { Crab } from "../core/web/icons.tsx";
 import { lastMotion, trackHistory } from "../core/web/screens.ts";
 import { enableSwipeBack } from "../core/web/swipe.ts";
 
@@ -21,6 +22,7 @@ function App() {
   // Lần tải đầu, hoặc trình duyệt đã tự làm hiệu ứng vuốt, thì hiện ngay
   const motion = useMemo(() => ({ next: FEATURES.some((f) => f.path === path) ? "launch" : "enter", back: "back", "": "" })[lastMotion()], [path]);
   useLayoutEffect(() => { window.scrollTo(0, 0); }, [path]); // giữ ngoặc nhọn: Chrome mới trả về Promise
+  const app = FEATURES.find((f) => f.routes.some(([at]) => at.split("/")[1] === path.split("/")[1])) ?? FEATURES[0]; // app đang mở
   return (
     <>
     <Snow />
@@ -28,13 +30,13 @@ function App() {
       {/* Luôn ghim trên cùng. Ở màn hình chính chỉ có thanh điều chỉnh và không chiếm chỗ. */}
       <header className={`sticky top-0 z-10 -mx-4 flex px-4 ${path === "/" ? "h-0 items-start justify-end" : "items-center justify-between bg-paper py-2"}`}>
         {path !== "/" && (
-          <Link href="/rieuphen" className="inline-flex min-h-11 items-center gap-2 font-bold text-2xl text-ink">
-            <span className="app-icon size-8 bg-icon p-0.5"><Crab /></span>RiêuPhen
+          <Link href={app.path} className="inline-flex min-h-11 items-center gap-2 font-bold text-2xl text-ink">
+            <span className="app-icon size-8 bg-icon p-0.5"><app.Icon /></span>{app.name}
           </Link>
         )}
         {/* Thanh điều chỉnh: thêm nút mới vào đây */}
         <div className={`flex rounded-xl bg-tint ${path === "/" ? "mt-2" : ""}`}>
-          {FEATURES.map(({ name, Toolbar }) => Toolbar && <Toolbar key={name} />)}
+          <BellButton />
           <NoelButton />
           {path !== "/" && (
             <Link href="/" aria-label="Về màn hình chính" className="press grid h-11 w-10 place-items-center">
@@ -47,6 +49,7 @@ function App() {
         <Switch>
           <Route path="/"><Home /></Route>
           {FEATURES.flatMap((f) => f.routes).map(([at, screen]) => <Route key={at} path={at}>{(params) => screen(params as Record<string, string>)}</Route>)}
+          <Route path="/notifications"><Notifications /></Route>
           <Route path="/privacy"><Privacy /></Route>
           <Route>
             <h1>Không có trang này</h1>
@@ -55,7 +58,7 @@ function App() {
         </Switch>
       </main>
       <footer className="border-t border-line py-4 text-sm text-soft">
-        Quiz tự xóa sau 1 ngày không ai làm. <Link href="/privacy" className="link">Dữ liệu và quyền riêng tư</Link>
+        {app.footer} <Link href="/privacy" className="link">Dữ liệu và quyền riêng tư</Link>
       </footer>
     </div>
     </>
