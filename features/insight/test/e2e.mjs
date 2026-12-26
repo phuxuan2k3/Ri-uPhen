@@ -93,7 +93,7 @@ try {
   const link = await owner.getByLabel("Link quiz").inputValue();
   const id = link.split("/").pop(), token = new URL(owner.url()).hash.slice(1);
   assert.ok(id.length === 8 && token.length === 32);
-  await button(owner, "Copy", true).click();
+  await button(owner, "Copy link").click();
   await leave(owner);
 
   // Người chơi: làm hết, bình luận, nhận phiếu, tạo quiz của mình
