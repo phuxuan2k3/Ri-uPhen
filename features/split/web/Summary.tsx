@@ -27,7 +27,7 @@ export function Summary({ group }: { group: Group }) {
         {image && <img key={image.url} src={image.url} className="stamp w-full"
           alt={`Phiếu tổng kết ${group.title}. ${rich ? `Đại gia của đêm: ${rich.name}, trả ${money(rich.amount)}.` : ""} ${freeloader ? `Ăn ké: ${freeloader.name}, nợ ${money(freeloader.amount)}.` : ""}`} />}
       </div>
-      <button className="btn-main mt-4 w-full" disabled={!image} onClick={async () => setNote(await shareImage(image!, ""))}>Khoe phiếu</button>
+      <button data-track="split-khoe" className="btn-main mt-4 w-full" disabled={!image} onClick={async () => setNote(await shareImage(image!, ""))}>Khoe phiếu</button>
       <p role="status" className="mt-2">{note}</p>
     </>
   );

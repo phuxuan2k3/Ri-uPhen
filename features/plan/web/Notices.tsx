@@ -28,7 +28,7 @@ export function Notices() {
         <ul className="mt-3 space-y-2">
           {items.map((item, i) => (
             <li key={i}>
-              <Link href={`/plan/${item.plan}`} className={`press block rounded-xl px-4 py-3 ${item.at > lastSeen(item.plan) ? "bg-tint-strong" : "bg-tint"}`}>
+              <Link data-track="plan-tin" href={`/plan/${item.plan}`} className={`press block rounded-xl px-4 py-3 ${item.at > lastSeen(item.plan) ? "bg-tint-strong" : "bg-tint"}`}>
                 <span className="block break-words">
                   <b className="font-semibold">{item.name}</b> chọn {ANSWER_LABEL[item.answer]} ở kèo {item.title}{item.reason && `: ${item.reason}`}
                 </span>

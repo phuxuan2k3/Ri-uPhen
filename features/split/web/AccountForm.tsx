@@ -39,7 +39,7 @@ export function AccountForm({ initial, onSave }: { initial?: Account; onSave: (a
         aria-describedby="account-note" onChange={(e) => { setNumber(e.target.value); setError(""); }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
       <p id="account-note" className="mt-2">Số này nằm trong link: <b className="font-semibold">ai có link đều thấy</b>. Máy chủ của app thì không nhận được.</p>
       <p role="alert" className="mt-3 min-h-6 text-red">{error}</p>
-      <button className="btn-main mt-1 w-full" onClick={submit}>Lưu số tài khoản</button>
+      <button data-track="split-luu-tai-khoan" className="btn-main mt-1 w-full" onClick={submit}>Lưu số tài khoản</button>
     </>
   );
 }

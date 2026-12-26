@@ -11,7 +11,8 @@ const device = mode === "iphone" ? devices["iPhone 13"] : { ...devices["Pixel 5"
 const errors = [], sent = [];
 try {
   const context = await browser.newContext({ ...device, locale: "vi-VN" });
-  await context.addInitScript(() => { localStorage.name = JSON.stringify("Tên Bí Mật"); localStorage.theme ??= "thuong"; });
+  // Ở máy thì bật ghi hành vi để thử phần gửi kèm các bước; link thật thì không, kẻo lẫn vào số liệu
+  await context.addInitScript((off) => { localStorage["insight:off"] = off; localStorage.name = JSON.stringify("Tên Bí Mật"); localStorage.theme ??= "thuong"; }, live ? "test" : "0");
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
   page.on("pageerror", (e) => errors.push(e.message));
@@ -75,7 +76,9 @@ try {
   assert.ok(!JSON.stringify(report).includes("Bí Mật"), "không được gửi kèm tên");
   assert.match(report.device, /^(Android|iOS) [\d.]+, \w+ \d+$/);
   assert.match(report.version, /^[0-9a-f]{7,}$/);
-  if (report.steps.length || report.screen) assert.equal(report.screen.split("#")[0], "/plan");
+  assert.equal(report.screen, "/plan");
+  assert.equal(report.steps.length > 0, !live);
+  if (!live) assert.equal(report.steps.at(-1)[1], "t:bao-loi");
 
   // Theme Giáng sinh và lỗi mạng
   await page.evaluate(() => { document.documentElement.dataset.theme = "noel"; });

@@ -1,4 +1,5 @@
 import type { Context, Hono } from "hono";
+import type { Insight } from "./insight.ts";
 
 // Đồ dùng chung cho API của mọi app.
 
@@ -10,6 +11,10 @@ export interface ApiFeature {
   routes: Hono<App>;
   /** Đường dẫn nhận dữ liệu lớn hơn 64 KB: { "/api/images": số byte }. */
   bodyLimits?: Record<string, number>;
+  /** Các đường dẫn tự giới hạn tốc độ, không tính vào WRITE_LIMIT chung. */
+  ownLimit?: string[];
+  /** Cùng bản khai với WebFeature.insight. Máy chủ chỉ nhận mã có trong đó. */
+  insight?: Insight;
   /** Trang cần thẻ xem trước riêng: { "/q/": hàm trả trang }. */
   pages?: Record<string, (request: Request, env: Env) => Promise<Response>>;
   /** Chạy mỗi giờ để dọn dữ liệu cũ. */

@@ -6,6 +6,7 @@ import { haptic } from "../../../core/web/feel.ts";
 import { Camera } from "../../../core/web/icons.tsx";
 import { ApiError, messageOf, request } from "../../../core/web/request.ts";
 import { historyExtra, historyIndex, useScreens } from "../../../core/web/screens.ts";
+import { track } from "../../../core/web/track.ts";
 import { TEMPLATES } from "../content/templates.ts";
 import { imageUrl, isAboutOwner, LIMITS, optionLabel, parseQuestion, parseQuiz } from "../shared.ts";
 import { optionColor, StepFrame } from "./StepFrame.tsx";
@@ -141,6 +142,8 @@ export function Editor() {
       if (quiz) await request("PUT", `/quizzes/${quiz.id}`, { data: parsed.quiz, token: quiz.token });
       else {
         quiz = await request<{ id: string; token: string }>("POST", "/quizzes", { data: { ...parsed.quiz, source } });
+        track("quiz-co-link");
+        if (source) track("quiz-lan");
         rememberQuiz({ ...quiz, name: parsed.quiz.name, createdAt: Date.now() });
       }
       saveDraft(null);
@@ -164,7 +167,7 @@ export function Editor() {
         <ol className="sheet mt-4 divide-y divide-line py-1">
           {questions.map((q, i) => (
             <li key={q.key}>
-              <button className="press flex w-full items-center justify-between gap-3 py-3 text-left" onClick={() => open(i)}>
+              <button data-track="quiz-sua-cau" className="press flex w-full items-center justify-between gap-3 py-3 text-left" onClick={() => open(i)}>
                 <span className="min-w-0 break-words">
                   <span className="block font-semibold">{i + 1}. {q.text || "Câu trống"}</span>
                   {q.correct >= 0 ? <span className="text-green">{optionLabel(q, q.correct)}</span> : <span className="text-red">Chưa xong</span>}
@@ -175,17 +178,17 @@ export function Editor() {
           ))}
         </ol>
         {removed && (
-          <p role="status" className="mt-2">Đã xóa một câu. <button className="link" onClick={() => {
+          <p role="status" className="mt-2">Đã xóa một câu. <button data-track="quiz-hoan-tac" className="link" onClick={() => {
             setQuestions(questions.toSpliced(removed.at, 0, removed.question));
             setRemoved(null);
           }}>Hoàn tác</button></p>
         )}
         {questions.length < LIMITS.maxQuestions && (
-          <button className="link mt-2" onClick={() => add(withKey({ text: "", options: ["", ""] }))}>Thêm câu</button>
+          <button data-track="quiz-them-cau" className="link mt-2" onClick={() => add(withKey({ text: "", options: ["", ""] }))}>Thêm câu</button>
         )}
         <div className="bottom-bar sticky bottom-0 -mx-4 mt-4 border-t border-line bg-paper px-4 pt-3">
           <p role="alert" className="text-red">{error}</p>
-          <button className="btn-main w-full" disabled={saving} onClick={submit}>
+          <button data-track="quiz-lay-link" className="btn-main w-full" disabled={saving} onClick={submit}>
             {saving ? "Đang lưu…" : draft.editing ? "Lưu thay đổi" : "Lấy link chia sẻ"}
           </button>
         </div>
@@ -215,16 +218,16 @@ export function Editor() {
       <GrowingField className="border-b-2 border-dotted border-edge py-2 text-2xl leading-snug font-bold tracking-tight text-ink placeholder:text-soft" maxLength={LIMITS.question} label="Nội dung câu hỏi"
         placeholder={isAboutOwner(kind) ? "Mình thích ăn gì nhất?" : "Con gì sáng đi bốn chân?"} value={q.text} onChange={(text) => type({ text })} />
       {q.image && <img src={imageUrl(q.image)} alt="Ảnh của câu hỏi" draggable={false} className="mt-3 max-h-56 w-full rounded-xl object-contain" />}
-      <div className="flex gap-5">
+      <div data-track="quiz-anh" className="flex gap-5">
         <PhotoButton label={q.image ? "Đổi ảnh câu hỏi" : "Thêm ảnh câu hỏi"} className="link" onError={setError}
           onPick={async (file) => { const image = await uploadPhoto(file, 960); patch(q.key, () => ({ image })); }}>{q.image ? "Đổi ảnh" : "Thêm ảnh"}</PhotoButton>
-        {q.image && <button className="link" onClick={() => patch(q.key, () => ({ image: undefined }))}>Bỏ ảnh</button>}
+        {q.image && <button data-track="quiz-bo-anh" className="link" onClick={() => patch(q.key, () => ({ image: undefined }))}>Bỏ ảnh</button>}
       </div>
       <p className="text-soft">Chạm chữ để sửa. Chạm ô tròn để chọn đáp án đúng{isAboutOwner(kind) ? " về bạn" : ""}.</p>
       <div className="mt-3 space-y-3">
         {q.options.map((option, o) => (
-          <div key={o} className={`flex items-center rounded-xl transition-colors ${optionColor(q.correct === o)}`}>
-            <button data-haptic="strong" aria-pressed={q.correct === o} aria-label={`Chọn đáp án ${o + 1} là đúng`} onClick={() => choose(o)} className="press grid min-h-14 w-12 shrink-0 place-items-center">
+          <div key={o} data-track="quiz-anh" className={`flex items-center rounded-xl transition-colors ${optionColor(q.correct === o)}`}>
+            <button data-haptic="strong" data-track="quiz-dap-an-dung" aria-pressed={q.correct === o} aria-label={`Chọn đáp án ${o + 1} là đúng`} onClick={() => choose(o)} className="press grid min-h-14 w-12 shrink-0 place-items-center">
               <span className={`grid size-7 place-items-center rounded-full ${q.correct === o ? "bg-on-brand text-brand" : "border-2 border-edge bg-surface"}`}>
                 {q.correct === o && <svg viewBox="0 0 24 24" aria-hidden className="pop size-5" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5 10 17.5 19 7" /></svg>}
               </span>
@@ -233,7 +236,7 @@ export function Editor() {
               placeholder={q.pics?.[o] ? "Chỉ hình cũng được" : o < LIMITS.minOptions ? `Đáp án ${o + 1}` : "Để trống là bỏ"}
               onChange={(text) => type({ options: q.options.map((x, n) => (n === o ? text : x)) })} />
             {q.pics?.[o] ? (
-              <button className="press relative m-1.5 size-14 shrink-0" aria-label={`Bỏ ảnh đáp án ${o + 1}`} onClick={() => patch(q.key, (now) => withPic(now, o, ""))}>
+              <button data-track="quiz-bo-anh" className="press relative m-1.5 size-14 shrink-0" aria-label={`Bỏ ảnh đáp án ${o + 1}`} onClick={() => patch(q.key, (now) => withPic(now, o, ""))}>
                 <img src={imageUrl(q.pics[o]!)} alt="" draggable={false} className="size-full rounded-lg object-cover" />
                 <span aria-hidden className="absolute -top-1.5 -right-1.5 grid size-6 place-items-center rounded-full bg-danger text-sm leading-none text-white">×</span>
               </button>
@@ -247,8 +250,8 @@ export function Editor() {
       {(q.image || q.pics?.some(Boolean)) && <p className="mt-2 text-sm text-soft">Chỉ dùng ảnh của bạn hoặc ảnh người ta đã đồng ý. Ai có link đều xem được.</p>}
       <div className="flex justify-between">
         {q.options.length < LIMITS.maxOptions
-          ? <button className="link" onClick={() => type({ options: [...q.options, ""] })}>Thêm đáp án</button> : <span />}
-        <button className="link text-red" onClick={remove}>Xóa câu</button>
+          ? <button data-track="quiz-them-dap-an" className="link" onClick={() => type({ options: [...q.options, ""] })}>Thêm đáp án</button> : <span />}
+        <button data-track="quiz-xoa-cau" className="link text-red" onClick={remove}>Xóa câu</button>
       </div>
 
       {unused.length > 0 && (
@@ -256,7 +259,7 @@ export function Editor() {
           <p className="font-semibold">Hoặc lấy câu có sẵn</p>
           <div className="mt-2 space-y-2">
             {unused.map((t) => (
-              <button key={t.text} className="press block min-h-12 w-full rounded-xl bg-tint px-4 py-2 text-left" onClick={() => {
+              <button key={t.text} data-track="quiz-cau-co-san" className="press block min-h-12 w-full rounded-xl bg-tint px-4 py-2 text-left" onClick={() => {
                 const next = change({ ...withKey(t), key: q.key });
                 quick.current = true;
                 window.scrollTo(0, 0);
@@ -270,8 +273,8 @@ export function Editor() {
     <div className="bottom-bar sticky bottom-0 -mx-4 mt-4 border-t border-line bg-paper px-4 pt-3">
       <p role="alert" className="text-red">{error}</p>
       <div className="grid grid-cols-2 gap-3">
-        <button className="btn-line disabled:opacity-35" disabled={step === 0} onClick={previous}>Trước</button>
-        <button className="btn-main" onClick={() => finish()?.()}>{step + 1 < questions.length ? "Sau" : "Xong"}</button>
+        <button data-track="quiz-truoc" className="btn-line disabled:opacity-35" disabled={step === 0} onClick={previous}>Trước</button>
+        <button data-track="quiz-sau" className="btn-main" onClick={() => finish()?.()}>{step + 1 < questions.length ? "Sau" : "Xong"}</button>
       </div>
     </div>
     </>

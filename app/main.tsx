@@ -3,7 +3,7 @@ import "@fontsource/be-vietnam-pro/600.css";
 import "@fontsource/be-vietnam-pro/700.css";
 import "@fontsource/itim/400.css";
 import "./styles.css";
-import { useLayoutEffect, useMemo } from "react";
+import { lazy, Suspense, useLayoutEffect, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import { Link, Route, Switch, useLocation } from "wouter";
 import { Home } from "./Home.tsx";
@@ -17,12 +17,16 @@ import { FEATURES } from "./features.ts";
 import { enableTapHaptics } from "../core/web/feel.ts";
 import { lastMotion, trackHistory } from "../core/web/screens.ts";
 import { enableSwipeBack } from "../core/web/swipe.ts";
+import { startTracking, trackPath } from "../core/web/track.ts";
+
+// Trang của chủ app, không có link nào tới. Tải riêng để người dùng thường khỏi phải tải.
+const Soi = lazy(() => import("../features/insight/web/Soi.tsx"));
 
 function App() {
   const [path] = useLocation();
   // Lần tải đầu, hoặc trình duyệt đã tự làm hiệu ứng vuốt, thì hiện ngay
   const motion = useMemo(() => ({ next: FEATURES.some((f) => f.path === path) ? "launch" : "enter", back: "back", "": "" })[lastMotion()], [path]);
-  useLayoutEffect(() => { window.scrollTo(0, 0); }, [path]); // giữ ngoặc nhọn: Chrome mới trả về Promise
+  useLayoutEffect(() => { window.scrollTo(0, 0); trackPath(path); }, [path]); // giữ ngoặc nhọn: Chrome mới trả về Promise
   const app = FEATURES.find((f) => f.routes.some(([at]) => at.split("/")[1] === path.split("/")[1])) ?? FEATURES[0]; // app đang mở
   return (
     <>
@@ -31,7 +35,7 @@ function App() {
       {/* Luôn ghim trên cùng. Ở màn hình chính chỉ có thanh điều chỉnh và không chiếm chỗ. */}
       <header className={`sticky top-0 z-10 -mx-4 flex px-4 ${path === "/" ? "h-0 items-start justify-end" : "items-center justify-between bg-paper py-2"}`}>
         {path !== "/" && (
-          <Link href={app.path} className="inline-flex min-h-11 items-center gap-2 font-bold text-2xl text-ink">
+          <Link href={app.path} data-track="ten-app" className="inline-flex min-h-11 items-center gap-2 font-bold text-2xl text-ink">
             <span className="app-icon size-8 bg-icon p-0.5"><app.Icon /></span><span className="max-[359px]:sr-only">{app.name}</span>
           </Link>
         )}
@@ -41,7 +45,7 @@ function App() {
           <BugButton />
           <NoelButton />
           {path !== "/" && (
-            <Link href="/" aria-label="Về màn hình chính" className="press grid h-11 w-10 place-items-center">
+            <Link href="/" data-track="ve-nha" aria-label="Về màn hình chính" className="press grid h-11 w-10 place-items-center">
               <span className="size-4.5 rounded-[5px] border-2 border-ink" />
             </Link>
           )}
@@ -53,6 +57,7 @@ function App() {
           {FEATURES.flatMap((f) => f.routes).map(([at, screen]) => <Route key={at} path={at}>{(params) => screen(params as Record<string, string>)}</Route>)}
           <Route path="/notifications"><Notifications /></Route>
           <Route path="/privacy"><Privacy /></Route>
+          <Route path="/soi"><Suspense><Soi features={FEATURES} /></Suspense></Route>
           <Route>
             <h1>Không có trang này</h1>
             <Link href="/" className="btn-main mt-6">Về màn hình chính</Link>
@@ -61,7 +66,7 @@ function App() {
       </main>
       {!app.fill && (
         <footer className="border-t border-line py-4 text-sm text-soft">
-          {app.footer} <Link href="/privacy" className="link">Dữ liệu và quyền riêng tư</Link>
+          {app.footer} <Link href="/privacy" data-track="rieng-tu" className="link">Dữ liệu và quyền riêng tư</Link>
         </footer>
       )}
     </div>
@@ -69,6 +74,7 @@ function App() {
   );
 }
 
+startTracking(FEATURES);
 trackHistory();
 enableTapHaptics();
 enableSwipeBack();

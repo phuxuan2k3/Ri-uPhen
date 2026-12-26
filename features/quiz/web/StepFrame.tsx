@@ -31,7 +31,7 @@ export function StepFrame(props: {
         {props.crab && <span className="size-10 shrink-0"><Crab mood={props.crab.mood} /></span>}
         <span className="shrink-0 font-semibold text-soft">Câu {props.index + 1}/{props.total}</span>
         {props.crab && <span key={props.stepKey} className="pop min-w-0 truncate text-sm">{props.crab.line}</span>}
-        {props.onBack && <button className="link ml-auto shrink-0" onClick={props.onBack}>{props.backLabel ?? "Quay lại"}</button>}
+        {props.onBack && <button data-track={props.backLabel ? "quiz-ve-danh-sach" : "quiz-lui"} className="link ml-auto shrink-0" onClick={props.onBack}>{props.backLabel ?? "Quay lại"}</button>}
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-line" aria-hidden>
         <div className="fill h-full origin-left rounded-full bg-brand" style={{ transform: `scaleX(${(props.index + 1) / props.total})` }} />
@@ -53,7 +53,7 @@ export const optionColor = (picked: boolean) => (picked ? "bg-brand text-on-bran
 
 export function OptionButton(props: { text: string; label: string; pic?: string; picked: boolean; disabled?: boolean; onPick: () => void }) {
   return (
-    <button data-haptic="strong" disabled={props.disabled} aria-pressed={props.picked} aria-label={props.label} onClick={props.onPick}
+    <button data-haptic="strong" data-track="quiz-chon" disabled={props.disabled} aria-pressed={props.picked} aria-label={props.label} onClick={props.onPick}
       className={`press flex w-full flex-col rounded-xl text-left text-lg font-semibold break-words ${props.pic ? "p-1.5" : "min-h-14 justify-center px-4 py-3"} ${optionColor(props.picked)}`}>
       {props.pic && <img src={imageUrl(props.pic)} alt="" draggable={false} className="aspect-square w-full rounded-lg object-cover" />}
       {props.text && <span className={props.pic ? "block px-1 pt-1.5 text-base" : ""}>{props.text}</span>}

@@ -15,9 +15,10 @@ api.use(async (c, next) => {
 const sizeLimit = (maxSize: number) => bodyLimit({ maxSize, onError: (c) => c.json({ message: "Dữ liệu gửi lên quá lớn" }, 413) });
 const textLimit = sizeLimit(64 * 1024);
 const bigger = new Map(FEATURES.flatMap((f) => Object.entries(f.bodyLimits ?? {})).map(([path, max]) => [path, sizeLimit(max)]));
+const ownLimit = new Set(FEATURES.flatMap((f) => f.ownLimit ?? []));
 api.use((c, next) => (bigger.get(c.req.path) ?? textLimit)(c, next));
 api.use(async (c, next) => {
-  if (c.req.method !== "GET") {
+  if (c.req.method !== "GET" && !ownLimit.has(c.req.path)) {
     const { success } = await c.env.WRITE_LIMIT.limit({ key: c.req.header("cf-connecting-ip") ?? "local" });
     if (!success) return c.json({ message: "Bạn thao tác nhanh quá, chờ một phút rồi thử lại nhé" }, 429);
   }

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { AiBox } from "./AiBox.tsx";
 import { SlideList } from "../../../core/web/SlideList.tsx";
+import { track } from "../../../core/web/track.ts";
 import { loadName, nextName, saveName } from "../../../core/web/name.ts";
 import { PRESELECTED, TEMPLATES } from "../content/templates.ts";
 import { KIND_LABEL, KINDS, LIMITS, type Kind } from "../shared.ts";
@@ -30,6 +31,7 @@ export function RieuPhen() {
   });
 
   function start(kind: Kind) {
+    track(`quiz-chon-${kind}`);
     const questions = kind === "custom"
       ? Array.from({ length: LIMITS.minQuestions }, () => withKey({ text: "", options: ["", ""] }))
       : TEMPLATES[kind].slice(0, PRESELECTED).map(withKey);
@@ -40,8 +42,8 @@ export function RieuPhen() {
   return (
     <>
       <h1>Đố gì đây?</h1>
-      <p className="mt-1">Bạn đang là <b className="font-semibold">{name}</b>. <Link href={`/${source ? `?from=${source}` : ""}`} className="link">Đổi tên</Link></p>
-      <div className="mt-4">
+      <p className="mt-1">Bạn đang là <b className="font-semibold">{name}</b>. <Link href={`/${source ? `?from=${source}` : ""}`} data-track="quiz-doi-ten" className="link">Đổi tên</Link></p>
+      <div className="mt-4" data-track="quiz-bo">
         <SlideList items={KINDS} onPick={start}>
           {(k) => (
             <span className={`slide-face flex w-full items-center rounded-xl px-4 ${k === "trend" ? "bg-brand py-5 text-on-brand" : "bg-tint py-3"}`}>
@@ -59,14 +61,14 @@ export function RieuPhen() {
         go("/create");
       }} />
 
-      {draft && !draft.editing && <Link href="/create" className="link mt-3">Làm tiếp quiz đang dở</Link>}
+      {draft && !draft.editing && <Link href="/create" data-track="quiz-lam-tiep" className="link mt-3">Làm tiếp quiz đang dở</Link>}
       {mine.length > 0 && (
         <section className="mt-6">
           <h2>Quiz của bạn</h2>
           <ul className="sheet mt-2 divide-y divide-line py-1">
             {mine.map((q) => (
               <li key={q.id}>
-                <Link href={`/manage/${q.id}#${q.token}`} className="flex min-h-12 items-center justify-between gap-3">
+                <Link href={`/manage/${q.id}#${q.token}`} data-track="quiz-mo-cu" className="flex min-h-12 items-center justify-between gap-3">
                   <span className="min-w-0 truncate">{q.name}</span>
                   {fresh[q.id]
                     ? <span className="shrink-0 rounded-full bg-danger px-2.5 py-0.5 text-sm font-semibold text-white">{fresh[q.id]} mới</span>

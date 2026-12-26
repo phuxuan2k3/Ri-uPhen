@@ -21,7 +21,7 @@ export function MyPart({ group, known, onPick, onPaid, onAccount, onQr }: {
       <section className="mt-6">
         <h2>Bạn là ai trong đám này?</h2>
         <div className="mt-3 grid grid-cols-2 gap-2">
-          {group.members.map((m) => <button key={m.id} data-haptic="strong" className="press min-h-14 min-w-0 rounded-xl bg-tint px-3 py-2 text-lg font-semibold break-words" onClick={() => onPick(m.id)}>{m.name}</button>)}
+          {group.members.map((m) => <button data-track="split-la-ai" key={m.id} data-haptic="strong" className="press min-h-14 min-w-0 rounded-xl bg-tint px-3 py-2 text-lg font-semibold break-words" onClick={() => onPick(m.id)}>{m.name}</button>)}
         </div>
       </section>
     );
@@ -37,7 +37,7 @@ export function MyPart({ group, known, onPick, onPaid, onAccount, onQr }: {
     <section className="mt-6">
       <div className="flex items-center justify-between gap-3">
         <h2 className="min-w-0 break-words">Phần của {me.name}</h2>
-        <button className="link shrink-0" onClick={() => onPick(undefined)}>Đổi người</button>
+        <button data-track="split-doi-nguoi" className="link shrink-0" onClick={() => onPick(undefined)}>Đổi người</button>
       </div>
 
       {out.map((t) => {
@@ -61,7 +61,7 @@ export function MyPart({ group, known, onPick, onPaid, onAccount, onQr }: {
                 <p className="text-sm text-soft">Lưu ảnh rồi mở bằng app ngân hàng. Coi đúng tên người nhận hẵng bấm chuyển.</p>
               </>
             ) : <p className="rounded-xl bg-tint px-3 py-2 break-words">{nameOf(t.to)} chưa để lại số tài khoản. Hỏi thẳng cho lẹ.</p>}
-            <button data-haptic="strong" className="btn-main mt-3 w-full" disabled={busy} onClick={async () => { setBusy(true); await onPaid(t); setBusy(false); }}>Chuyển rồi</button>
+            <button data-track="split-chuyen-roi" data-haptic="strong" className="btn-main mt-3 w-full" disabled={busy} onClick={async () => { setBusy(true); await onPaid(t); setBusy(false); }}>Chuyển rồi</button>
           </div>
         );
       })}
@@ -78,12 +78,12 @@ export function MyPart({ group, known, onPick, onPaid, onAccount, onQr }: {
             <>
               <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-tint px-3">
                 <span className="min-w-0 py-2 break-words">{bankName(mine.bin)} <b className="font-semibold">{mine.number}</b></span>
-                <button className="link shrink-0" aria-label="Sửa số tài khoản" onClick={onAccount}>Sửa</button>
+                <button data-track="split-sua-tai-khoan" className="link shrink-0" aria-label="Sửa số tài khoản" onClick={onAccount}>Sửa</button>
               </div>
               {waiting.length > 0 && known.shared !== undefined && known.shared !== toHash(known.accounts) && <p className="mt-2 text-sm text-soft">Link cũ trong nhóm chưa có số này. Gửi lại link mới thì tụi nó mới thấy.</p>}
-              {waiting.length > 0 && <button className="btn-line mt-3 w-full" onClick={onQr}>Đưa QR cho quét tại chỗ</button>}
+              {waiting.length > 0 && <button data-track="split-dua-qr" className="btn-line mt-3 w-full" onClick={onQr}>Đưa QR cho quét tại chỗ</button>}
             </>
-          ) : waiting.length > 0 && <button className="btn-line mt-4 w-full" onClick={onAccount}>Để lại số tài khoản</button>}
+          ) : waiting.length > 0 && <button data-track="split-de-tai-khoan" className="btn-line mt-4 w-full" onClick={onAccount}>Để lại số tài khoản</button>}
         </div>
       )}
 
