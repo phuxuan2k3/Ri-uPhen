@@ -158,7 +158,7 @@ try {
   const na = await phone("", "America/Los_Angeles");
   await na.goto(link);
   await heading(na, "Nhậu mừng Tí hết ế").waitFor();
-  const shown = await na.getByRole("button", { pressed: false }).evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")));
+  const shown = await na.locator("main").getByRole("button", { pressed: false }).evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")));
   for (const [i, t] of plan.times.entries()) { const p = vnParts(t); assert.ok(shown[i].startsWith(p.clock) && shown[i].endsWith(`, ${p.date}`), `sai giờ Việt Nam: ${shown[i]}`); }
   await button(na, "Đi", true).click();
   await na.getByText("Biệt danh đang để trống").waitFor();
