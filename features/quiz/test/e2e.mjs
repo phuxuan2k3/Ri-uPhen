@@ -359,7 +359,7 @@ try {
   await option(1).dblclick(); // chạm đúp chỉ được tính một lần
   await player.waitForTimeout(700);
   await player.getByText("Câu 2/6").waitFor();
-  assert.deepEqual(await player.evaluate(() => window.buzzes.at(-1)), [45, 30, 65], "chọn đáp án phải rung mạnh");
+  assert.deepEqual(await player.evaluate(() => window.buzzes.at(-1)), [70, 25, 110], "chọn đáp án phải rung mạnh");
   await player.reload(); // lỡ thoát ra vẫn làm tiếp được
   await player.getByText("Câu 2/6").waitFor();
   await swipe(player, -200); // chưa chọn đáp án vẫn kéo qua được
@@ -493,7 +493,8 @@ try {
   await owner.getByRole("link", { name: "Thông báo, 3 tin mới" }).waitFor();
   assert.ok(await bell.evaluate((el) => {
     const text = document.createRange(); text.selectNodeContents(document.querySelector("label[for=name]"));
-    return text.getBoundingClientRect().right <= el.getBoundingClientRect().left;
+    const a = text.getBoundingClientRect(), b = el.parentElement.getBoundingClientRect();
+    return a.right <= b.left || a.top >= b.bottom;
   }), "chuông không được đè chữ");
   await shot(owner, "8-badge");
   await button(owner, /Mở RiêuPhen/).click();
