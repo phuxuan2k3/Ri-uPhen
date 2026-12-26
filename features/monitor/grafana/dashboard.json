@@ -109,7 +109,7 @@
             "type": "vertamedia-clickhouse-datasource",
             "uid": "rieuphen-ae"
           },
-          "query": "SELECT if(sum(_sample_interval * double1) = 0, 0, 100 * sumIf(_sample_interval * double1, blob5 = '5xx') / sum(_sample_interval * double1)) AS loi FROM rieuphen_metrics WHERE timestamp > now() - INTERVAL '15' MINUTE AND blob1 IN ('api', 'page')",
+          "query": "SELECT if(sum(_sample_interval * double1) = 0, 0.0, 100 * sumIf(_sample_interval * double1, blob5 = '5xx') / sum(_sample_interval * double1)) AS loi FROM rieuphen_metrics WHERE timestamp > now() - INTERVAL '15' MINUTE AND blob1 IN ('api', 'page')",
           "rawQuery": true,
           "editorMode": "sql",
           "format": "table",
@@ -913,7 +913,7 @@
             "type": "vertamedia-clickhouse-datasource",
             "uid": "rieuphen-ae"
           },
-          "query": "SELECT $timeSeries AS t, if(sumIf(_sample_interval * double1, blob1 = 'page') = 0, 0, 100 * sumIf(_sample_interval * double1 * double2, blob2 = 'client_error') / sumIf(_sample_interval * double1, blob1 = 'page')) AS ti_le FROM rieuphen_metrics WHERE $timeFilter AND (blob1 = 'page' OR (blob1 = 'event' AND blob2 = 'client_error')) GROUP BY t ORDER BY t",
+          "query": "SELECT $timeSeries AS t, if(sumIf(_sample_interval * double1, blob1 = 'page') = 0, 0.0, 100 * sumIf(_sample_interval * double1 * double2, blob2 = 'client_error') / sumIf(_sample_interval * double1, blob1 = 'page')) AS ti_le FROM rieuphen_metrics WHERE $timeFilter AND (blob1 = 'page' OR (blob1 = 'event' AND blob2 = 'client_error')) GROUP BY t ORDER BY t",
           "rawQuery": true,
           "editorMode": "sql",
           "format": "time_series",
@@ -1234,7 +1234,7 @@
             "type": "vertamedia-clickhouse-datasource",
             "uid": "rieuphen-ae"
           },
-          "query": "SELECT han_muc, da_dung, tran, 100 * da_dung / tran AS phan_tram, if(han_muc IN ('d1_storage_bytes', 'images'), -2, if(da_dung = 0, -1, if((tran - da_dung) * gio / da_dung > 24 - gio, -1, (tran - da_dung) * gio / da_dung))) AS con_lai FROM (SELECT blob2 AS han_muc, max(double2) AS da_dung, max(double3) AS tran, (max(toUnixTimestamp(timestamp)) % 86400) / 3600 AS gio FROM rieuphen_metrics WHERE timestamp >= toStartOfDay(now()) AND blob1 = 'quota' AND double3 > 0 GROUP BY han_muc) ORDER BY phan_tram DESC",
+          "query": "SELECT han_muc, da_dung, tran, 100 * da_dung / tran AS phan_tram, if(han_muc IN ('d1_storage_bytes', 'images'), -2.0, if(da_dung = 0, -1.0, if((tran - da_dung) * gio / da_dung > 24 - gio, -1.0, (tran - da_dung) * gio / da_dung))) AS con_lai FROM (SELECT blob2 AS han_muc, max(double2) AS da_dung, max(double3) AS tran, (max(toUnixTimestamp(timestamp)) % 86400) / 3600 AS gio FROM rieuphen_metrics WHERE timestamp >= toStartOfDay(now()) AND blob1 = 'quota' AND double3 > 0 GROUP BY han_muc) ORDER BY phan_tram DESC",
           "rawQuery": true,
           "editorMode": "sql",
           "format": "table",
