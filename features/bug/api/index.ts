@@ -1,11 +1,11 @@
 import { Hono } from "hono";
-import { body, DAY, randomId, sha256, type ApiFeature, type App } from "../../../core/api.ts";
+import { body, DAY, randomId, type ApiFeature, type App } from "../../../core/api.ts";
 import { recordMetric } from "../../../core/metrics.ts";
 import { lastError, LIMITS, parseReport } from "../shared.ts";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-/** Giữ một lượt cho who trong ngày. false là đã hết lượt. */
+/** Chỉ chặn tổng cả app để không ai làm đầy cơ sở dữ liệu. Giữ một lượt cho who trong ngày. false là đã hết lượt. */
 async function take(db: D1Database, who: string, max: number): Promise<boolean> {
   const saved = await db.prepare("INSERT INTO bug_uses (day, who, uses) VALUES (?1, ?2, 1) ON CONFLICT (day, who) DO UPDATE SET uses = uses + 1 WHERE uses < ?3")
     .bind(today(), who, max).run();
@@ -30,8 +30,6 @@ routes.post("/bug/reports", async (c) => {
   if (photo && !image) return c.json({ message: "Ảnh này không đọc được, thử ảnh khác nha" }, 400);
 
   const db = c.env.DB;
-  if (!(await take(db, await sha256(`bug|${today()}|${c.req.header("cf-connecting-ip") ?? "local"}`), LIMITS.perNetwork)))
-    return c.json({ message: "Hôm nay bạn báo nhiều rồi, mai báo tiếp nha" }, 429);
   if (!(await take(db, "*", LIMITS.perDay))) return c.json({ message: "Hôm nay nhận nhiều báo cáo quá, mai bạn thử lại nha" }, 429);
 
   await db.prepare(

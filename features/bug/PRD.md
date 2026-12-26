@@ -18,7 +18,7 @@ Người dùng gặp lỗi thì báo trong 10 giây. Agent có đủ dữ liệu
 Có dòng "Gửi kèm những gì?" bấm vào xem được hết. **Không tự gửi** tên, nội dung, tin nhắn, số tiền, số tài khoản, link có mã. Người đã tắt ghi hành vi thì không gửi kèm các bước. Ô ảnh nhắc che thông tin riêng; ảnh được nén trên máy, mất vị trí chụp.
 
 ## Chống phá
-- 5 báo cáo mỗi mạng một ngày, 300 báo cáo cả app một ngày.
+- 300 báo cáo cả app một ngày. Không giới hạn theo mạng (chủ dự án bỏ 27/12/2026, vì mới có mình chủ dự án báo).
 - Câu chữ tối đa 500 ký tự, một ảnh tối đa 300 KB, chỉ xem được bằng khóa của chủ dự án.
 - Báo cáo giống nhau (cùng app, màn, loại lỗi) gom thành một nhóm, đếm số người bị.
 - Tự xóa sau 30 ngày.

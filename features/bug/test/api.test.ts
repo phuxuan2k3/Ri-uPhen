@@ -40,10 +40,8 @@ describe("báo lỗi", () => {
     expect((await send({ ...GOOD, photo: "a".repeat(600_000) })).status).toBe(413);
     expect(await rows()).toHaveLength(0);
   });
-  it("mỗi mạng 5 báo cáo một ngày, mạng khác vẫn gửi được", async () => {
-    for (let i = 0; i < LIMITS.perNetwork; i++) expect((await send(GOOD)).status).toBe(201);
-    expect((await send(GOOD)).status).toBe(429);
-    expect((await send(GOOD, "2.2.2.2")).status).toBe(201);
+  it("một mạng báo bao nhiêu cũng được", async () => {
+    for (let i = 0; i < 12; i++) expect((await send(GOOD)).status).toBe(201);
   });
   it("đủ 300 báo cáo cả app thì ngưng nhận", async () => {
     await env.DB.prepare("INSERT INTO bug_uses VALUES (?, '*', ?)").bind(new Date().toISOString().slice(0, 10), LIMITS.perDay).run();
