@@ -9,17 +9,21 @@ import { drawQr, QR_IMAGE } from "./qrImage.ts";
 export function QrCard(props: { account: Account; amount: number; from: string; to: string }) {
   const { amount, from, to } = props;
   const { bin, number } = props.account;
-  const [image, setImage] = useState<{ url: string; file: File } | null>(null);
+  // Đổi người hay đổi tiền thì giấu ảnh cũ ngay, kẻo quét nhầm mã của người trước
+  const key = [bin, number, amount, from, to].join("|");
+  const [drawn, setImage] = useState<{ key: string; url: string; file: File } | null>(null);
+  const image = drawn?.key === key ? drawn : null;
   const [note, setNote] = useState("");
   useEffect(() => {
     let url = "", active = true;
+    setNote("");
     drawQr({ bin, number }, amount, from, to).then((blob) => {
       if (!active) return;
       url = URL.createObjectURL(blob);
-      setImage({ url, file: new File([blob], "chuyen-tien.png", { type: "image/png" }) });
+      setImage({ key, url, file: new File([blob], "chuyen-tien.png", { type: "image/png" }) });
     }, () => active && setNote("Máy không vẽ được mã QR, bạn chép số tài khoản nhé."));
     return () => { active = false; URL.revokeObjectURL(url); };
-  }, [bin, number, amount, from, to]);
+  }, [key]);
 
   return (
     <div>

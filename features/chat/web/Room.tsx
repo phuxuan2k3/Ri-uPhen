@@ -49,6 +49,7 @@ export function Room({ id }: { id: string }) {
   const list = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
   const stuck = useRef(true);
+  const top = useRef(0);
   const [unseen, setUnseen] = useState(0);
   const lastId = lines.at(-1)?.m.id ?? 0;
   const seenId = useRef(0);
@@ -139,7 +140,10 @@ export function Room({ id }: { id: string }) {
       <div className="relative min-h-0 flex-1">
         <div ref={list} className="h-full overflow-y-auto overscroll-contain" onScroll={(e) => {
           const el = e.currentTarget;
-          stuck.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+          // Khung co lại vì bàn phím cũng rời đáy, nên chỉ thôi bám khi người dùng thật sự cuộn lên
+          if (el.scrollHeight - el.scrollTop - el.clientHeight < 60) stuck.current = true;
+          else if (el.scrollTop < top.current) stuck.current = false;
+          top.current = el.scrollTop;
           if (stuck.current) { seenId.current = lastId; if (unseen) setUnseen(0); }
         }}>
           <div ref={inner} className="flex min-h-full flex-col justify-end py-3">
