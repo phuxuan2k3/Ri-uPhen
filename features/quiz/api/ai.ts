@@ -7,7 +7,7 @@ import { LIMITS, parseQuestion, type Question } from "../shared.ts";
 // Gemma 4 tốn khoảng 21 neuron một lần. Đổi model thì tính lại LIMITS.aiPerDay.
 const MODELS = ["@cf/google/gemma-4-26b-a4b-it", "@cf/aisingapore/gemma-sea-lion-v4-27b-it"]; // cái sau chỉ dùng khi cái trước lỗi
 
-const PROMPT = `Bạn viết quiz vui cho giới trẻ Việt Nam. Viết 8 câu trắc nghiệm tiếng Việt về chủ đề người dùng đưa, giọng Gen Z, lầy lội, hài hước, không giống đề thi.
+const PROMPT = `Bạn viết quiz vui cho giới trẻ Việt Nam. Viết 6 câu trắc nghiệm tiếng Việt về chủ đề người dùng đưa, giọng Gen Z, lầy lội, hài hước, không giống đề thi.
 Mỗi câu có đúng 4 đáp án ngắn (dưới 40 ký tự), chỉ 1 đáp án đúng. Đáp án sai phải buồn cười mà nghe vẫn hợp lý. Câu hỏi dưới 90 ký tự.
 Chỉ hỏi điều bạn chắc chắn đúng hoặc câu đố mẹo có đáp án rõ ràng. Không bịa chuyện về người thật.
 Không xúc phạm, bôi nhọ, chê ngoại hình, tình dục, thù ghét, đường link hay số điện thoại.
@@ -26,7 +26,7 @@ export function readQuestions(reply: string): Question[] | null {
     const parsed = parseQuestion({ ...item, image: undefined, pics: undefined });
     if ("question" in parsed) good.set(parsed.question.text.toLowerCase(), shuffle(parsed.question));
   }
-  return list.length && good.size < LIMITS.minQuestions ? null : [...good.values()].slice(0, 8);
+  return list.length && good.size < LIMITS.minQuestions ? null : [...good.values()].slice(0, 6);
 }
 
 /** AI hay để đáp án đúng ở đầu, nên xáo lại. */
