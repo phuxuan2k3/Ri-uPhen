@@ -1,6 +1,6 @@
 # PRD: Theo dõi sức khỏe
 
-Trạng thái: chờ duyệt. Folder: `features/monitor/`, phần đo ở `worker/`. Xem trong tab "Máy chủ" của trang `/soi`.
+Trạng thái: đã duyệt 27/12/2026. Folder: `features/monitor/`, phần đo ở `worker/`. Xem trong tab "Máy chủ" của trang `/soi`.
 
 ## Mục tiêu
 App hỏng thì chủ dự án biết **trước khi người dùng nhắn**, và biết hỏng ở đâu. Biết sớm khi sắp chạm hạn mức miễn phí.
