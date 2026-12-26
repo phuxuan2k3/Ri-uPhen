@@ -1,0 +1,57 @@
+import { useEffect, useRef, useState } from "react";
+import { haptic } from "../../../core/web/feel.ts";
+import { Crab, Sparkles } from "../../../core/web/icons.tsx";
+import { messageOf, request } from "../../../core/web/request.ts";
+import { LIMITS, type Question } from "../shared.ts";
+import { CommentBar } from "./CommentForm.tsx";
+
+const WAITING = ["Đang vắt óc...", "Đang bịa đáp án sai...", "Đang lướt mạng lấy cảm hứng...", "Đang cười một mình...", "Sắp xong rồi..."];
+
+/** Gõ chủ đề, AI soạn câu hỏi. */
+export function AiBox({ onDone }: { onDone: (questions: Question[]) => void }) {
+  const [topic, setTopic] = useState("");
+  const [waiting, setWaiting] = useState(-1); // từ 0 trở lên là đang chờ
+  const [error, setError] = useState("");
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  const busy = waiting >= 0;
+  useEffect(() => {
+    if (!busy) return;
+    const timer = setInterval(() => setWaiting((n) => Math.min(n + 1, WAITING.length - 1)), 4000);
+    return () => clearInterval(timer);
+  }, [busy]);
+
+  return (
+    <form className="mt-6" onSubmit={async (e) => {
+      e.preventDefault();
+      if (busy || !topic.trim()) return;
+      (document.activeElement as HTMLElement | null)?.blur();
+      setError("");
+      setWaiting(0);
+      try {
+        const { questions } = await request<{ questions: Question[] }>("POST", "/quiz/ai-questions", { data: { topic }, timeout: 60_000 });
+        if (!alive.current) return; // đã sang màn khác
+        haptic("success");
+        onDone(questions);
+      } catch (err) {
+        haptic("error");
+        setError(messageOf(err));
+        setWaiting(-1);
+      }
+    }}>
+      <h2 className="flex items-center gap-2.5">
+        <span className="ai-fill grid size-9 place-items-center rounded-xl p-1.5"><Sparkles /></span>Để AI soạn cho
+      </h2>
+      {busy ? (
+        <div className="ai-ring busy mt-3"><p role="status" className="flex min-h-13 items-center gap-3 rounded-full px-4">
+          <span className="size-9 shrink-0 animate-bounce"><Crab mood="sweat" /></span><span key={waiting} className="pop">{WAITING[waiting]}</span>
+        </p></div>
+      ) : (
+        <div className="ai-ring mt-3"><CommentBar label="Chủ đề cho AI soạn" placeholder="Trà sữa, Sơn Tùng, học thêm..." maxLength={LIMITS.topic} value={topic} onChange={setTopic}>
+          <button className="ai-fill press m-1 min-h-11 shrink-0 rounded-full px-5 font-semibold" disabled={!topic.trim()}>Soạn</button>
+        </CommentBar></div>
+      )}
+      <p role="alert" className="mt-1 text-red">{error}</p>
+    </form>
+  );
+}

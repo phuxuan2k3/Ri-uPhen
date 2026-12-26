@@ -1,0 +1,159 @@
+@import "tailwindcss";
+
+/* Toàn bộ màu nằm ở đây. Thêm theme mới: chép khối [data-theme] bên dưới rồi đổi màu, và khai ngày trong index.html */
+@theme {
+  --color-paper: #ffffff;      /* nền trang */
+  --color-surface: #ffffff;    /* thẻ, ô nhập */
+  --color-text: #1c1a19;
+  --color-ink: #1c1a19;        /* tiêu đề, link, viền nhấn */
+  --color-soft: #6b6562;
+  --color-line: #e8e4e1;
+  --color-edge: #cfc8c4;
+  --color-brand: #ff6a3d;      /* cam cua: nút chính */
+  --color-on-brand: #1c0d06;
+  --color-tint: #f3f1ef;
+  --color-tint-strong: #ffd9ca;
+  --color-icon: #1c1a19;       /* nền icon RiêuPhen */
+  --color-red: #c4262e;
+  --color-danger: #c4262e;
+  --color-green: #1b7a4b;
+  --color-good: #e8f6ee;
+  --color-ai-1: #ff7a3d;       /* hai màu của phần AI, và chữ đặt trên đó */
+  --color-ai-2: #ff5fa8;
+  --color-on-ai: #1c0d06;
+  --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
+}
+/* Giáng sinh: đêm rừng thông */
+[data-theme="noel"] {
+  --color-ai-1: #ffd36b;
+  --color-ai-2: #ff8a6b;
+  --color-paper: #0d3528;
+  --color-surface: #164838;
+  --color-text: #f4f8f5;
+  --color-ink: #ffffff;
+  --color-soft: #b5d0c3;
+  --color-line: #2b6350;
+  --color-edge: #4c8570;
+  --color-brand: #d92b2f;
+  --color-on-brand: #ffffff;
+  --color-tint: #1d5744;
+  --color-tint-strong: #2c7259;
+  --color-icon: #b91f25;
+  --color-red: #ffb0a8;
+  --color-danger: #d92b2f;
+  --color-green: #8fe3b6;
+  --color-good: #1d5744;
+}
+
+@layer base {
+  body {
+    transition: background-color 0.3s;
+    @apply bg-paper text-text font-sans antialiased;
+  }
+  html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+  /* Bỏ phóng to khi chạm đúp, chạm là ăn ngay */
+  button, a, label, summary, input { touch-action: manipulation; }
+  h1, h2 { @apply font-bold tracking-tight text-ink text-balance; }
+  h1 { @apply text-3xl leading-tight; }
+  h2 { @apply text-2xl leading-snug; }
+  button, a, input, textarea, select { @apply outline-offset-2 focus-visible:outline-3 focus-visible:outline-ink; }
+  button { @apply cursor-pointer disabled:cursor-not-allowed disabled:opacity-40; }
+}
+
+@layer components {
+  /* Chừa tai thỏ và thanh vuốt của iPhone */
+  .page {
+    overflow-x: clip; /* hiệu ứng trượt không làm trang lắc ngang */
+    padding-inline: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .bottom-bar { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+  /* Icon bo góc, có lớp bóng như màn hình iPhone đời đầu */
+  .app-icon {
+    @apply block overflow-hidden rounded-[23%];
+    background-image: radial-gradient(120% 70% at 50% -12%, rgb(255 255 255 / 0.42) 0 60%, transparent 61%);
+    box-shadow: 0 1px 3px rgb(42 33 64 / 0.3);
+  }
+  .card { @apply rounded-xl border-2 border-line bg-surface; box-shadow: 0 2px 8px rgb(0 0 0 / 0.08); }
+  .sheet { @apply rounded-xl border border-line bg-surface p-5; }
+  .btn, .btn-main, .btn-line { @apply inline-flex min-h-12 items-center justify-center rounded-xl px-5 text-center font-semibold; }
+  .btn-main { @apply bg-brand text-on-brand hover:brightness-95; }
+  .btn-line { @apply border-2 border-ink bg-surface text-ink hover:bg-tint; }
+  .link { @apply inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4; }
+  .field { @apply w-full rounded-xl border-2 border-line bg-surface px-4 py-2.5 text-base placeholder:text-soft; }
+}
+
+/* Cây thông bật tắt Giáng sinh (NoelButton) */
+.tree-body { transform-origin: 12px 12px; }
+.tree-off .tree-body { transform: rotate(180deg); }
+.tree-slash { fill: none; stroke-dasharray: 1 2; stroke-dashoffset: 1.4; }
+.tree-off .tree-slash { stroke-dashoffset: 0; }
+
+/* Danh sách rê tay (SlideList) */
+/* Phần AI: viền hai màu, lúc đang soạn thì viền chạy vòng quanh */
+@property --ai-angle { syntax: "<angle>"; inherits: false; initial-value: 100deg; }
+.ai-fill { background: var(--color-ai-1) linear-gradient(100deg, var(--color-ai-1), var(--color-ai-2)); color: var(--color-on-ai); }
+.ai-ring { padding: 2.5px; border-radius: 999px; background: conic-gradient(from var(--ai-angle), var(--color-ai-1), var(--color-ai-2), var(--color-ai-1)); box-shadow: 0 6px 22px color-mix(in srgb, var(--color-ai-2) 28%, transparent); transition: box-shadow 0.2s; }
+.ai-ring:focus-within, .ai-ring.busy { box-shadow: 0 8px 30px color-mix(in srgb, var(--color-ai-2) 55%, transparent); }
+.ai-ring > * { background: var(--color-surface); outline: none; }
+.slide-item[data-pos="active"] { position: relative; z-index: 1; }
+.slide-item[data-pos="active"] .slide-face { box-shadow: 0 10px 24px rgb(0 0 0 / 0.18); }
+.slide-item[data-pos="active"] .slide-face.bg-tint { background: var(--color-tint-strong); }
+.slide-item[data-pos="active"] .text-soft { color: var(--color-text); }
+
+/* Chỉ dùng transform và opacity để máy yếu vẫn mượt */
+@media (prefers-reduced-motion: no-preference) {
+  .btn, .btn-main, .btn-line, .press { transition: transform 0.18s cubic-bezier(0.2, 1.6, 0.4, 1), background-color 0.15s, border-color 0.15s; }
+  :is(.btn, .btn-main, .btn-line, .press):active:not(:disabled) { transform: scale(0.96); transition-duration: 0.06s; }
+
+  .enter { animation: enter 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .next { animation: next 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .back { animation: back 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .ringing { animation: ringing 0.9s ease-in-out 0.4s 2; transform-origin: 50% 10%; }
+  @keyframes ringing { 20% { transform: rotate(18deg); } 40% { transform: rotate(-16deg); } 60% { transform: rotate(10deg); } 80% { transform: rotate(-6deg); } }
+  .tree-body { transition: transform 0.55s cubic-bezier(0.3, 1.5, 0.5, 1); }
+  .tree-slash { transition: stroke-dashoffset 0.15s; }
+  .tree-off .tree-slash { transition: stroke-dashoffset 0.25s ease-out 0.3s; } /* lộn xong mới gạch */
+  .flake { animation: fall linear infinite; }
+  @keyframes fall { from { transform: translate3d(0, -5vh, 0); } to { transform: translate3d(var(--drift), 105vh, 0); } }
+  .ai-ring.busy { animation: ai-spin 1.8s linear infinite; }
+  .ai-star { transform-origin: center; transform-box: fill-box; animation: ai-twinkle 2.6s ease-in-out infinite; }
+  .ai-star:nth-child(2) { animation-delay: 0.9s; }
+  @keyframes ai-spin { to { --ai-angle: 460deg; } }
+  @keyframes ai-twinkle { 50% { transform: scale(0.72) rotate(18deg); } }
+  .slide-item, .slide-text { transition: transform 0.22s cubic-bezier(0.2, 1.7, 0.4, 1); }
+  .slide-face { transition: box-shadow 0.2s, background-color 0.2s; }
+  .slide-item[data-pos="active"] { transform: scale(1.07, 1.24); }
+  /* Mặt nút giãn theo chiều dọc nhiều hơn, chữ bù lại để phóng to đều 1.22 lần */
+  .slide-item[data-pos="active"] .slide-text { transform: scale(1.14, 0.984); transform-origin: left center; }
+  .slide-item[data-pos="above"] { transform: translateY(-7px) scale(0.95); }
+  .slide-item[data-pos="below"] { transform: translateY(7px) scale(0.95); }
+  .launch { animation: launch 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: 30% 35%; }
+  @keyframes launch { from { transform: scale(0.45); opacity: 0; } }
+  .pop { animation: pop 0.3s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+  .spin { transition: transform 0.4s cubic-bezier(0.2, 1.3, 0.4, 1); }
+  /* RiêuPhen mời gọi: vòng sáng lan ra và hai càng vẫy */
+  .hero::before { content: ""; position: absolute; inset: 0; border-radius: 23%; background: var(--color-brand); animation: ring 2.2s ease-out infinite; }
+  .claw-left, .claw-right { animation: wave 2.2s ease-in-out infinite; transform-origin: 31px 56px; }
+  .claw-right { animation-name: wave-right; transform-origin: 69px 56px; }
+  @keyframes pop { from { transform: scale(0.85); opacity: 0; } }
+  @keyframes ring { from { transform: scale(1); opacity: 0.5; } 70%, to { transform: scale(1.1); opacity: 0; } }
+  @keyframes wave { 0%, 40%, to { transform: none; } 10%, 30% { transform: rotate(-14deg); } 20% { transform: rotate(6deg); } }
+  @keyframes wave-right { 0%, 40%, to { transform: none; } 10%, 30% { transform: rotate(14deg); } 20% { transform: rotate(-6deg); } }
+  .shake { animation: shake 0.35s; }
+  .stamp { animation: stamp 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+  .fill { transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+  .deal { animation: deal 0.28s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+  .undeal { animation: undeal 0.3s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+  @keyframes deal { from { transform: scale(0.94) rotate(-1deg); opacity: 0.4; } }
+  @keyframes undeal { from { transform: translateX(-110%) rotate(-12deg); } }
+  @keyframes enter { from { transform: translateY(14px); opacity: 0; } }
+  @keyframes next { from { transform: translateX(36px); opacity: 0; } }
+  @keyframes back { from { transform: translateX(-36px); opacity: 0; } }
+  @keyframes shake { 25% { transform: translateX(-7px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
+  @keyframes stamp { from { transform: scale(1.25) rotate(-5deg); opacity: 0; } }
+}
+.flake { position: absolute; top: 0; border-radius: 50%; background: #fff; }
+@media (prefers-reduced-motion: reduce) { .flake { display: none; } }

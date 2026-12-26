@@ -1,0 +1,104 @@
+import { useRef, useState, type ReactNode } from "react";
+import { useLocation, useSearch } from "wouter";
+import { FEATURES } from "./features.ts";
+import { cleanText, NAME_MAX, parseName } from "../core/text.ts";
+import type { WebFeature } from "../core/web/feature.ts";
+import { haptic } from "../core/web/feel.ts";
+import { Shuffle } from "../core/web/icons.tsx";
+import { loadName, nextName, saveName } from "../core/web/name.ts";
+
+const glyph = (children: ReactNode) => (
+  <svg viewBox="0 0 48 48" aria-hidden className="size-full" fill="none" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">{children}</svg>
+);
+const GLYPHS = {
+  split: glyph(<><circle cx="24" cy="24" r="13" /><path d="M28 16v14M23.5 19H31M28 26a4 4 0 1 0 0 .500M19 34h10" strokeWidth="2.8" /></>),
+  plan: glyph(<><rect x="11" y="13" width="26" height="24" rx="3" /><path d="M11 20h26M18 9v7M30 9v7M18.5 28.5l4 4 7-8" /></>),
+};
+// App chưa làm. Làm xong thì xóa dòng ở đây rồi khai trong app/features.ts
+const COMING = [
+  { label: "Chia tiền", icon: GLYPHS.split },
+  { label: "Chốt kèo", icon: GLYPHS.plan },
+];
+
+const [MAIN, ...OTHERS] = FEATURES;
+const useNoBadge = () => 0;
+
+/** Màn hình chính: một ô tên và lưới các app. RiêuPhen là app đầu tiên. */
+export function Home() {
+  const [, go] = useLocation();
+  const search = useSearch();
+  const [name, setName] = useState(() => loadName() || nextName());
+  const news = (MAIN.useBadge ?? useNoBadge)();
+  const [spins, setSpins] = useState(0);
+  const [note, setNote] = useState("");
+  const field = useRef<HTMLInputElement>(null);
+
+  function openApp(path = MAIN.path) {
+    const parsed = parseName(cleanText(name) || nextName()); // xóa trắng thì tự lấy tên bựa
+    if ("problem" in parsed) {
+      setNote(parsed.problem.message);
+      haptic("error");
+      return field.current?.focus();
+    }
+    saveName(parsed.name);
+    go(`${path}${search ? `?${search}` : ""}`);
+  }
+
+  return (
+    <div className="flex flex-col items-center text-center">
+      <label htmlFor="name" className="mt-5 text-soft">Hôm nay bạn là</label>
+      <div className="flex w-full flex-col items-center">
+        <input id="name" ref={field} key={spins} value={name} maxLength={NAME_MAX} autoComplete="off" autoCapitalize="words" enterKeyHint="done"
+          className={`${spins ? "pop" : ""} mt-1 w-full outline-offset-0 border-b-2 border-dotted border-edge bg-transparent py-2 text-center font-bold text-ink`}
+          style={{ fontSize: `clamp(16px, calc((min(100vw, 36rem) - 44px) / ${Math.max(name.length, 1) * 0.56}), 32px)` }} // tên dài thì chữ nhỏ lại
+          onFocus={(e) => e.target.select()} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+          onChange={(e) => { setName(e.target.value); setNote(""); }} />
+        <button className="press mt-3 flex min-h-11 items-center gap-2 rounded-xl bg-tint px-5 font-semibold text-ink"
+          onClick={() => { setName(nextName()); setSpins(spins + 1); setNote(""); }}>
+          <span className="spin" style={{ transform: `rotate(${spins * -180}deg)` }}><Shuffle /></span>Tên khác
+        </button>
+      </div>
+
+      {/* Lưới 4 cột: RiêuPhen chiếm 2x2, app khác mỗi app một ô */}
+      <div className="mt-7 grid w-full max-w-sm grid-cols-4 items-start gap-x-3 gap-y-4">
+        <button className="press col-span-2 row-span-2 flex flex-col items-center" onClick={() => openApp()}>
+          <span className="hero relative block aspect-square w-full">
+            <span className="app-icon relative size-full p-3" style={{ backgroundColor: "var(--color-icon)" }}><MAIN.Icon /></span>
+            <span className="absolute -top-2 -right-2 rounded-full border-2 border-paper bg-danger px-2.5 py-0.5 text-sm font-semibold text-white">{news > 0 ? <><span aria-hidden>{news > 99 ? "99+" : news}</span><span className="sr-only">{news} tin mới</span></> : "Mới"}</span>
+          </span>
+          <span className="mt-2 text-lg font-semibold text-ink">{MAIN.name}</span>
+        </button>
+        {OTHERS.map((app) => <SmallApp key={app.name} app={app} onOpen={() => openApp(app.path)} />)}
+        {COMING.map((app) => (
+          <button key={app.label} className="press flex flex-col items-center" onClick={() => setNote(`${app.label} đang làm. Mở ${MAIN.name} trước nha!`)}>
+            <span className="app-icon aspect-square w-full max-w-17 bg-[#a39d99] p-1.5">{app.icon}</span>
+            <span className="mt-1 text-sm leading-tight">{app.label}<span className="block text-xs text-soft">Sắp có</span></span>
+          </button>
+        ))}
+        <span className="flex flex-col items-center">
+          <span className="aspect-square w-full max-w-17 rounded-[23%] border-2 border-dashed border-edge" />
+          <span className="mt-1 text-sm leading-tight text-soft">Còn nữa</span>
+        </span>
+      </div>
+
+      <button className="btn-main mt-6 w-full max-w-sm flex-col py-3" onClick={() => openApp()}>
+        <span className="text-lg">Mở {MAIN.name}</span>
+        <span className="text-sm font-normal">{MAIN.tagline}</span>
+      </button>
+      <p role="status" className="mt-2 min-h-6 text-red">{note}</p>
+    </div>
+  );
+}
+
+function SmallApp({ app, onOpen }: { app: WebFeature; onOpen: () => void }) {
+  const news = (app.useBadge ?? useNoBadge)();
+  return (
+    <button className="press flex flex-col items-center" onClick={onOpen}>
+      <span className="relative w-full max-w-17">
+        <span className="app-icon aspect-square w-full bg-icon p-1.5"><app.Icon /></span>
+        {news > 0 && <span className="absolute -top-1.5 -right-1.5 rounded-full bg-danger px-1.5 text-sm font-semibold text-white">{news > 99 ? "99+" : news}</span>}
+      </span>
+      <span className="mt-1 text-sm leading-tight">{app.name}</span>
+    </button>
+  );
+}

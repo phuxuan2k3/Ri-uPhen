@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rieuphen",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-09-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Các đường dẫn này phải qua Worker: API, trang chủ và trang quiz (để chèn thẻ xem trước)
+    "run_worker_first": ["/", "/rieuphen", "/api/*", "/q/*"]
+  },
+  "d1_databases": [
+
+    { "binding": "DB", "database_name": "quiz-db", "database_id": "d15c0881-4e18-4397-b7b0-b5efd102968e", "migrations_dir": "migrations" }
+  ],
+  // Tính theo IP. Để rộng vì mạng 4G và wifi quán có nhiều người dùng chung một IP
+  // AI soạn câu hỏi. Luôn chạy trên Cloudflare thật, kể cả lúc chạy ở máy
+  "ai": { "binding": "AI", "remote": true },
+  "ratelimits": [
+    { "name": "WRITE_LIMIT", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } },
+    { "name": "IMAGE_LIMIT", "namespace_id": "1002", "simple": { "limit": 40, "period": 60 } }
+  ],
+  // Mỗi giờ: xóa quiz một ngày không ai làm và ảnh không còn dùng
+  "triggers": { "crons": ["7 * * * *"] },
+  "observability": { "enabled": true }
+}

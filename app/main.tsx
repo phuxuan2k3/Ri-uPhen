@@ -1,0 +1,69 @@
+import "@fontsource/be-vietnam-pro/400.css";
+import "@fontsource/be-vietnam-pro/600.css";
+import "@fontsource/be-vietnam-pro/700.css";
+import "@fontsource/itim/400.css";
+import "./styles.css";
+import { useLayoutEffect, useMemo } from "react";
+import { createRoot } from "react-dom/client";
+import { Link, Route, Switch, useLocation } from "wouter";
+import { Home } from "./Home.tsx";
+import { NoelButton } from "./NoelButton.tsx";
+import { Privacy } from "./Privacy.tsx";
+import { Snow } from "./Snow.tsx";
+import { FEATURES } from "./features.ts";
+import { enableTapHaptics } from "../core/web/feel.ts";
+import { Crab } from "../core/web/icons.tsx";
+import { lastMotion, trackHistory } from "../core/web/screens.ts";
+import { enableSwipeBack } from "../core/web/swipe.ts";
+
+function App() {
+  const [path] = useLocation();
+  // Lần tải đầu, hoặc trình duyệt đã tự làm hiệu ứng vuốt, thì hiện ngay
+  const motion = useMemo(() => ({ next: FEATURES.some((f) => f.path === path) ? "launch" : "enter", back: "back", "": "" })[lastMotion()], [path]);
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, [path]); // giữ ngoặc nhọn: Chrome mới trả về Promise
+  return (
+    <>
+    <Snow />
+    <div className="page relative mx-auto flex min-h-dvh max-w-xl flex-col">
+      {/* Luôn ghim trên cùng. Ở màn hình chính chỉ có thanh điều chỉnh và không chiếm chỗ. */}
+      <header className={`sticky top-0 z-10 -mx-4 flex px-4 ${path === "/" ? "h-0 items-start justify-end" : "items-center justify-between bg-paper py-2"}`}>
+        {path !== "/" && (
+          <Link href="/rieuphen" className="inline-flex min-h-11 items-center gap-2 font-bold text-2xl text-ink">
+            <span className="app-icon size-8 bg-icon p-0.5"><Crab /></span>RiêuPhen
+          </Link>
+        )}
+        {/* Thanh điều chỉnh: thêm nút mới vào đây */}
+        <div className={`flex rounded-xl bg-tint ${path === "/" ? "mt-2" : ""}`}>
+          {FEATURES.map(({ name, Toolbar }) => Toolbar && <Toolbar key={name} />)}
+          <NoelButton />
+          {path !== "/" && (
+            <Link href="/" aria-label="Về màn hình chính" className="press grid h-11 w-10 place-items-center">
+              <span className="size-4.5 rounded-[5px] border-2 border-ink" />
+            </Link>
+          )}
+        </div>
+      </header>
+      <main key={path} className={`${motion} flex-1 pb-10`}>
+        <Switch>
+          <Route path="/"><Home /></Route>
+          {FEATURES.flatMap((f) => f.routes).map(([at, screen]) => <Route key={at} path={at}>{(params) => screen(params as Record<string, string>)}</Route>)}
+          <Route path="/privacy"><Privacy /></Route>
+          <Route>
+            <h1>Không có trang này</h1>
+            <Link href="/" className="btn-main mt-6">Về màn hình chính</Link>
+          </Route>
+        </Switch>
+      </main>
+      <footer className="border-t border-line py-4 text-sm text-soft">
+        Quiz tự xóa sau 1 ngày không ai làm. <Link href="/privacy" className="link">Dữ liệu và quyền riêng tư</Link>
+      </footer>
+    </div>
+    </>
+  );
+}
+
+trackHistory();
+enableTapHaptics();
+enableSwipeBack();
+for (const feature of FEATURES) feature.start?.();
+createRoot(document.getElementById("root")!).render(<App />);

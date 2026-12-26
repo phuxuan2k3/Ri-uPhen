@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <script>
+      // Chọn theme trước khi vẽ. Người dùng bật tắt ở màn hình chính, hoặc thêm ?theme=noel, ?theme=thuong
+      (function () {
+        var now = new Date(), pick = new URLSearchParams(location.search).get("theme");
+        try { pick = pick || localStorage.theme; if (pick) localStorage.theme = pick; } catch (e) {}
+        if (pick ? pick === "noel" : now.getMonth() === 11) { // cả tháng 12
+          document.documentElement.dataset.theme = "noel";
+          document.querySelector("meta[name=theme-color]").content = "#0d3528";
+        }
+      })();
+    </script>
+    <title>RiêuPhen: đố bạn bè, nhận phiếu</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="RiêuPhen: đố bạn bè, nhận phiếu" />
+    <meta property="og:description" content="Đố trend, đố về bạn, đố gì cũng được. Gửi link là chơi." />
+    <meta property="og:url" content="/" />
+    <meta property="og:image" content="/og/trend.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/app/main.tsx"></script>
+  </body>
+</html>

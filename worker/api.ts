@@ -1,0 +1,30 @@
+import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import type { App } from "../core/api.ts";
+import { FEATURES } from "./features.ts";
+
+// Phần chung của mọi API: giới hạn dung lượng, chống bấm liên tục, báo lỗi. API của từng app nằm trong features/<app>/api.
+export const api = new Hono<App>().basePath("/api");
+
+api.use(async (c, next) => {
+  await next();
+  if (!c.res.headers.has("Cache-Control")) c.header("Cache-Control", "no-store");
+});
+const sizeLimit = (maxSize: number) => bodyLimit({ maxSize, onError: (c) => c.json({ message: "Dữ liệu gửi lên quá lớn" }, 413) });
+const textLimit = sizeLimit(64 * 1024);
+const bigger = new Map(FEATURES.flatMap((f) => Object.entries(f.bodyLimits ?? {})).map(([path, max]) => [path, sizeLimit(max)]));
+api.use((c, next) => (bigger.get(c.req.path) ?? textLimit)(c, next));
+api.use(async (c, next) => {
+  if (c.req.method !== "GET") {
+    const { success } = await c.env.WRITE_LIMIT.limit({ key: c.req.header("cf-connecting-ip") ?? "local" });
+    if (!success) return c.json({ message: "Bạn thao tác nhanh quá, chờ một phút rồi thử lại nhé" }, 429);
+  }
+  await next();
+});
+api.onError((err, c) => {
+  console.error(err);
+  return c.json({ message: "Máy chủ đang gặp lỗi, thử lại sau nhé" }, 500);
+});
+
+for (const feature of FEATURES) api.route("/", feature.routes);
+api.all("*", (c) => c.json({ message: "Không có API này" }, 404));
