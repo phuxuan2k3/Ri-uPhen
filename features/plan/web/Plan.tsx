@@ -5,13 +5,14 @@ import { loadName, saveName } from "../../../core/web/name.ts";
 import { enablePush, pushState } from "../../../core/web/push.ts";
 import { ApiError, messageOf, request } from "../../../core/web/request.ts";
 import { historyExtra, useScreens } from "../../../core/web/screens.ts";
+import { copyText } from "../../../core/web/share.ts";
 import { cleanText } from "../../../core/text.ts";
 import { LIMITS, span, vnLabel, type Answer, type PlanView } from "../shared.ts";
 import { Board } from "./Board.tsx";
 import { Final } from "./Final.tsx";
 import { markSeen } from "./inbox.ts";
 import { Pick, RollCall } from "./Owner.tsx";
-import { ensureKey, forgetPlan, loadKey } from "./store.ts";
+import { ensureKey, forgetPlan, linkToken, loadKey, manageLink, rememberPlan } from "./store.ts";
 import { VoteForm, Reasons, type Form } from "./Vote.tsx";
 
 /** main tự đổi theo tình trạng kèo: bỏ phiếu, xem phiếu, đã chốt. Các màn còn lại mở từ nó. */
@@ -22,10 +23,19 @@ export function Plan({ id }: { id: string }) {
   const [form, setForm] = useState<Form>({ name: "", times: [], places: [] });
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
+  const [copied, setCopied] = useState("");
   const screens = useScreens<Screen>(() => "main", () => setError(""));
 
   const refresh = useCallback(async () => {
-    const next = await request<PlanView>("GET", `/plans/${id}`, { token: loadKey(id) });
+    const token = linkToken();
+    let next = await request<PlanView>("GET", `/plans/${id}`, { token: token || loadKey(id) });
+    if (token) {
+      // Máy này nhận quyền quản lý, rồi giấu mã khỏi thanh địa chỉ để lỡ chép địa chỉ gửi đi cũng không lộ
+      if (next.owner && loadKey(id) !== token) rememberPlan({ id, token, title: next.title, createdAt: next.now });
+      history.replaceState(history.state, "", location.pathname + location.search);
+      if (!next.owner) next = await request<PlanView>("GET", `/plans/${id}`, { token: loadKey(id) });
+      setError(next.owner ? "" : "Link quản lý không đúng, bạn đang xem như khách.");
+    }
     if (next.owner) markSeen([id], next.now);
     setPlan(next);
     return next;
@@ -50,8 +60,10 @@ export function Plan({ id }: { id: string }) {
     // Tự cập nhật: khi quay lại trang, và mỗi 30 giây khi đang xem
     const check = () => { if (!document.hidden) refresh().catch(() => { /* lần sau thử lại */ }); };
     const timer = setInterval(check, 30_000);
+    const opened = () => { if (linkToken()) location.reload(); }; // dán link quản lý ngay lúc đang xem kèo này
     document.addEventListener("visibilitychange", check);
-    return () => { active = false; clearInterval(timer); document.removeEventListener("visibilitychange", check); };
+    window.addEventListener("hashchange", opened);
+    return () => { active = false; clearInterval(timer); document.removeEventListener("visibilitychange", check); window.removeEventListener("hashchange", opened); };
   }, [refresh]);
   useEffect(() => { window.scrollTo(0, 0); }, [screens.screen]);
 
@@ -112,6 +124,13 @@ export function Plan({ id }: { id: string }) {
         ? <Final plan={plan} decided={decided} onOpen={screens.push} />
         : <Board plan={plan} onOpen={(to) => { if (to === "edit") fillForm(plan); screens.push(to); }} />)}
       {screen === "main" && <p role="alert" className="mt-2 text-red">{error}</p>}
+      {screen === "main" && owner && (
+        <section className="mt-6">
+          <p className="text-sm text-soft">Máy này tự nhớ kèo của bạn. Muốn chốt từ máy khác thì chép link quản lý, đừng gửi link đó cho tụi nó.</p>
+          <button className="link" onClick={async () => setCopied((await copyText(manageLink(id))) ? "Đã chép link quản lý." : "Chưa chép được link quản lý.")}>Chép link quản lý</button>
+          <p role="status">{copied}</p>
+        </section>
+      )}
     </div>
   );
 }
