@@ -304,8 +304,8 @@ try {
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text) => void window.sent.push(text) } });
     Object.defineProperty(navigator, "share", { configurable: true, value: async (data) => void window.sent.push(data) });
   });
-  await button(owner, "Copy", true).click();
-  await owner.getByText("Đã copy").waitFor();
+  await button(owner, "Copy link", true).click();
+  await owner.getByText("Đã copy link.").waitFor();
   await shot(owner, "3-link");
   await button(owner, "Gửi link", true).click();
   assert.deepEqual(await owner.evaluate(() => window.sent), [link, { url: link }], "copy và gửi chỉ có đúng cái link");
