@@ -29,7 +29,7 @@ migrations/          cơ sở dữ liệu, dùng chung cho mọi app
 - `app/`, `core/`, `worker/` ảnh hưởng mọi app: sửa ít, nói rõ trong báo cáo, và chạy bài thử của mọi app.
 - Migration: thêm file mới tên `<ngày giờ>_<app>_<việc>.sql`, ví dụ `202612281030_split_init.sql`. Không sửa file đã chạy.
 - Màu chỉ lấy từ token trong `app/styles.css`. Điện thoại trước, ít nút, chữ đời thường.
-- Không deploy và không chạy lệnh có `--remote` khi chủ dự án chưa đồng ý.
+- Không deploy và không chạy lệnh có `--remote` khi chủ dự án chưa đồng ý. Merge vào `main` là tự deploy, nên merge cũng cần đồng ý.
 
 ## Soi hành vi
 
