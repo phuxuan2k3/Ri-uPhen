@@ -44,10 +44,8 @@ export const Bar = ({ children }: { children: ReactNode }) => (
 /** Gửi đúng cái link, máy không có bảng chia sẻ thì chép. Trả về lời để hiện cho người dùng. */
 export async function sendLink(link: string): Promise<string> {
   if (await shareNative({ url: link })) { haptic("success"); return ""; }
-  return copyLink(link);
-}
-export async function copyLink(link: string): Promise<string> {
   const ok = await copyText(link);
   haptic(ok ? "success" : "error");
-  return ok ? "Đã copy link, dán vào nhóm chat đi." : `Chưa copy được, bạn copy tay nhé: ${link}`;
+  return copyNote(ok, link);
 }
+export const copyNote = (ok: boolean, link: string) => (ok ? "Đã copy link, dán vào nhóm chat đi." : `Chưa copy được, bạn copy tay nhé: ${link}`);
