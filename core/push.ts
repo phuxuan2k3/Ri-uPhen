@@ -1,6 +1,8 @@
 // Thông báo đẩy (Web Push). Gửi tín hiệu rỗng, không kèm tên hay điểm, nên không phải mã hóa nội dung
 // và máy chủ của Google/Apple/Mozilla không biết nội dung. Câu chữ nằm trong public/sw.js.
 
+import { recordMetric } from "./metrics.ts";
+
 type PushEnv = Env & { VAPID_PRIVATE_KEY?: string }; // khóa riêng dạng JWK; thiếu thì tắt thông báo đẩy
 
 const HOSTS = /^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|([a-z0-9-]+\.)+push\.apple\.com|([a-z0-9-]+\.)+notify\.windows\.com)$/;
@@ -37,7 +39,7 @@ export async function sendPush(env: Env, endpoints: string[], topic: string, ori
   const dead: string[] = [];
   const key = await crypto.subtle.importKey("jwk", jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
 
-  await Promise.allSettled(endpoints.map(async (endpoint) => {
+  const sent = await Promise.allSettled(endpoints.map(async (endpoint) => {
     const claims = { aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: origin };
     const unsigned = `${base64url('{"typ":"JWT","alg":"ES256"}')}.${base64url(JSON.stringify(claims))}`;
     const signature = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(unsigned));
@@ -52,7 +54,12 @@ export async function sendPush(env: Env, endpoints: string[], topic: string, ori
     });
     if (res.status === 404 || res.status === 410) // người dùng đã tắt thông báo
       dead.push(endpoint);
-    else if (!res.ok) console.warn("push", res.status);
+    else if (!res.ok) throw new Error(`push ${res.status}`);
   }));
+  const failed = sent.filter((r) => r.status === "rejected");
+  if (failed.length) {
+    console.warn(`push: hỏng ${failed.length}/${endpoints.length}`, String(failed[0]!.reason));
+    recordMetric(env, { app: "push", name: "push_failed", value: failed.length });
+  }
   return dead;
 }

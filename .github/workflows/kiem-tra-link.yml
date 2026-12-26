@@ -1,0 +1,40 @@
+# Đường dự phòng khi chính Grafana có vấn đề: gọi link thật mỗi 15 phút, hỏng thì GitHub gửi email cho chủ repo.
+name: Kiểm tra link
+
+on:
+  schedule:
+    - cron: "3,18,33,48 * * * *" # lệch khỏi đầu giờ vì lúc đó GitHub hay trễ
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: kiem-tra-link
+  cancel-in-progress: true
+
+jobs:
+  goi-link:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BASE: https://rieuphen.rieuphen.workers.dev
+      WAIT: 20
+    steps:
+      - name: Trang chủ và một API đọc
+        run: |
+          # check <đường dẫn> <mã phải có> <chữ phải có>
+          check() {
+            for try in 1 2 3; do
+              code=$(curl -sS -m 20 -o body.txt -w '%{http_code}' "$BASE$1") || code=000
+              if [ "$code" = "$2" ] && grep -q "$3" body.txt; then echo "$1: ổn ($code)"; return 0; fi
+              echo "$1: lần $try nhận $code, cần $2"
+              if [ "$try" -lt 3 ]; then sleep "$WAIT"; fi
+            done
+            echo "::error::$1 hỏng cả 3 lần"
+            return 1
+          }
+          bad=0
+          check / 200 'id="root"' || bad=1
+          # Quiz này không có thật. Trả đúng 404 kèm câu này nghĩa là API và cơ sở dữ liệu đều đọc được
+          check /api/quizzes/kiem-tra 404 'Không tìm thấy quiz' || bad=1
+          exit $bad

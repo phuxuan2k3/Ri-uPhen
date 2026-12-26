@@ -3,10 +3,12 @@ import { bodyLimit } from "hono/body-limit";
 import type { App } from "../core/api.ts";
 import { pushKey } from "../core/push.ts";
 import { FEATURES } from "./features.ts";
+import { measureApi } from "./measure.ts";
 
 // Phần chung của mọi API: giới hạn dung lượng, chống bấm liên tục, báo lỗi. API của từng app nằm trong features/<app>/api.
 export const api = new Hono<App>().basePath("/api");
 
+api.use(measureApi); // phải đứng đầu để đo cả lượt bị chặn
 api.use(async (c, next) => {
   await next();
   if (c.res.status === 101) return; // WebSocket: không được đụng vào phản hồi

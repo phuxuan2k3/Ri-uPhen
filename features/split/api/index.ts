@@ -3,6 +3,7 @@ import { splitPage } from "./page.ts";
 import { expiry, routes } from "./routes.ts";
 
 export const split: ApiFeature = {
+  name: "split",
   routes,
   pages: { "/split/": splitPage },
   async cleanup(env) {

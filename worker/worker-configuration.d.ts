@@ -7,6 +7,8 @@ interface __BaseEnv_Env {
 	IMAGE_LIMIT: RateLimit;
 	AI: Ai;
 	ASSETS: Fetcher;
+	METRICS: AnalyticsEngineDataset;
+	VERSION: WorkerVersionMetadata;
 	VAPID_PRIVATE_KEY: string;
 }
 declare namespace Cloudflare {
