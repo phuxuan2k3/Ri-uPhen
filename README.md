@@ -91,7 +91,7 @@ npx wrangler d1 execute quiz-db --remote --command="$(cat features/chat/scripts/
 Cài một lần:
 
 1. Cloudflare > My Profile > API Tokens > Create Token, chọn mẫu *Edit Cloudflare Workers*. Thêm quyền *Account > D1 > Edit*, chọn đúng tài khoản, *Zone Resources* chọn *All zones from an account*.
-2. GitHub > repo này > Settings > Secrets and variables > Actions > New repository secret, tên `CLOUDFLARE_API_TOKEN`, dán token vào.
+2. GitHub > repo này > Settings > Secrets and variables > Actions > New repository secret, tên `CLOUDFLARE_API_TOKEN`, dán token vào. Thêm secret `CLOUDFLARE_ACCOUNT_ID` là mã tài khoản, xem bằng `npx wrangler whoami`.
 
 Bản mới hỏng thì quay về bản trước bằng `npx wrangler rollback`.
 

@@ -15,15 +15,12 @@ function iosTick() {
   if (document.activeElement !== focused) focused?.focus({ preventScroll: true }); // công tắc giành con trỏ thì bàn phím bị cụp
 }
 
-// Web không chỉnh được độ mạnh, chỉ chỉnh được độ dài: rung dài và dồn hai nhịp thì tay thấy mạnh hơn.
-const PATTERN = { tap: 12, strong: [70, 25, 110], success: [20, 50, 40], error: [40, 40, 40] };
+// Web không chỉnh được độ mạnh, chỉ chỉnh được độ dài. Rung mạnh là một nhịp dài, không dồn nhiều nhịp (chủ dự án chốt 27/12/2026).
+const PATTERN = { tap: 12, strong: 80, success: [20, 50, 40], error: [40, 40, 40] };
 export function haptic(kind: keyof typeof PATTERN = "tap") {
   try {
     if (typeof navigator.vibrate === "function") navigator.vibrate(PATTERN[kind]);
-    else if (/iPhone/.test(navigator.userAgent)) {
-      iosTick();
-      if (kind === "strong") for (let i = 1; i < 6; i++) setTimeout(iosTick, i * 40); // iPhone chỉ có một nhịp nhẹ, dồn sáu nhịp cho đã tay
-    }
+    else if (/iPhone/.test(navigator.userAgent)) iosTick(); // iPhone chỉ có đúng một kiểu nhịp
   } catch { /* có trình duyệt chặn rung */ }
 }
 

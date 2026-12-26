@@ -3,7 +3,8 @@ import { Link } from "wouter";
 import { cleanText, NAME_MAX, parseName, pickLine } from "../../../core/text.ts";
 import { PhotoButton } from "../../../core/web/PhotoButton.tsx";
 import { haptic } from "../../../core/web/feel.ts";
-import { loadName, saveName } from "../../../core/web/name.ts";
+import { Shuffle } from "../../../core/web/icons.tsx";
+import { loadName, nextName, saveName } from "../../../core/web/name.ts";
 import { openPhoto, type Picture } from "../../../core/web/photo.ts";
 import { ApiError, messageOf, request } from "../../../core/web/request.ts";
 import { useScreens } from "../../../core/web/screens.ts";
@@ -56,6 +57,7 @@ function Questions({ quiz, onDone }: { quiz: PublicQuiz; onDone: (played: Played
     return p?.version === quiz.version ? p : null;
   });
   const [name, setName] = useState(saved?.name ?? "");
+  const [spins, setSpins] = useState(0);
   const timer = useRef(0);
   const alive = useRef(true);
   const locked = useRef(false); // chặn chạm đúp làm chọn nhầm câu sau
@@ -149,8 +151,13 @@ function Questions({ quiz, onDone }: { quiz: PublicQuiz; onDone: (played: Played
           screens.push(0);
         }}>
           <label htmlFor="player" className="font-semibold">Biệt danh của bạn</label>
-          <input id="player" className="field mt-2" value={name} maxLength={NAME_MAX} autoComplete="nickname" autoCapitalize="words" enterKeyHint="go"
-            placeholder={`Để ${quiz.name} biết là ai`} onChange={(e) => { setName(e.target.value); setError(""); }} />
+          <div className="mt-2 flex gap-2">
+            <input id="player" key={spins} className={`field min-w-0 flex-1 ${spins ? "pop" : ""}`} value={name} maxLength={NAME_MAX} autoComplete="nickname" autoCapitalize="words" enterKeyHint="go"
+              placeholder={`Để ${quiz.name} biết là ai`} onChange={(e) => { setName(e.target.value); setError(""); }} />
+            <button data-track="quiz-ten-khac" type="button" aria-label="Lấy tên ngẫu nhiên" className="press grid size-12 shrink-0 place-items-center rounded-xl bg-tint text-ink" onClick={() => { setName(nextName()); setSpins(spins + 1); setError(""); }}>
+              <span className="spin" style={{ transform: `rotate(${spins * -180}deg)` }}><Shuffle /></span>
+            </button>
+          </div>
           <p role="alert" className="text-red">{error}</p>
           <p className="mt-2 text-sm text-soft">{quiz.name} sẽ thấy biệt danh và điểm của bạn.</p>
           <button data-track="quiz-nut-bat-dau" className="btn-main mt-4 w-full">Bắt đầu</button>

@@ -350,6 +350,8 @@ try {
     await route.fulfill({ json: { questions: [1, 2, 3].map((n) => ({ text: `AI hỏi câu ${n}?`, options: ["Đúng nè", "Sai nè"], correct: 0 })) } });
   });
   await player.goto(link);
+  await button(player, "Lấy tên ngẫu nhiên").click();
+  assert.ok((await player.getByLabel("Biệt danh của bạn").inputValue()).length > 1, "phải có tên bựa cho người nhận link");
   await player.getByLabel("Biệt danh của bạn").fill("Nguyễn Trần Bảo Ngọc");
   await shot(player, "4-intro");
   await button(player, "Bắt đầu").click();
@@ -363,7 +365,7 @@ try {
   await option(1).dblclick(); // chạm đúp chỉ được tính một lần
   await player.waitForTimeout(700);
   await player.getByText("Câu 2/6").waitFor();
-  assert.deepEqual(await player.evaluate(() => window.buzzes.at(-1)), [70, 25, 110], "chọn đáp án phải rung mạnh");
+  assert.deepEqual(await player.evaluate(() => window.buzzes.at(-1)), 80, "chọn đáp án phải rung mạnh, một nhịp");
   await player.reload(); // lỡ thoát ra vẫn làm tiếp được
   await player.getByText("Câu 2/6").waitFor();
   await swipe(player, -200); // chưa chọn đáp án vẫn kéo qua được

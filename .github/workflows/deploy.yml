@@ -87,6 +87,7 @@ jobs:
       - name: Cập nhật cơ sở dữ liệu rồi deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }} # token không tự tra được tài khoản
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::error::Chưa có secret CLOUDFLARE_API_TOKEN, xem mục Tự deploy trong README"; exit 1; fi
           npm run db:remote
