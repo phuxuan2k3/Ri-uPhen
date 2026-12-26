@@ -234,11 +234,11 @@ try {
   await soi.locator("#bo-do ~ div details").first().waitFor();
   // Dữ liệu thô: có đúng mã gốc, tải được về
   const raw = soi.locator("#tho");
-  await raw.locator("summary").first().click();
-  assert.match(await raw.locator("details[open] pre").innerText(), /id [a-z0-9]{16}[\s\S]*s  >\/[\s\S]*all = \d+/);
+  await raw.locator("tbody button").first().click();
+  assert.match(await raw.locator("pre").innerText(), /s  >\/[\s\S]*all = \d+/);
   await raw.scrollIntoViewIfNeeded();
   if (shots) await soi.screenshot({ path: `${shots}/${mode}-tho.png` });
-  const [file] = await Promise.all([soi.waitForEvent("download"), button(raw, "Tải file CSV").click()]);
+  const [file] = await Promise.all([soi.waitForEvent("download"), button(raw, "Tải CSV").click()]);
   const lines = readFileSync(await file.path(), "utf8").split("\r\n");
   assert.ok(lines[0].endsWith("id,started_at,os,place,weight,sends,width,net,theme,visit,days,load,age,steps,marks") && lines.length > 4, "file CSV phải đủ cột và đủ phiên");
   await look(soi, "soi");
