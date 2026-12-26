@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import type { ApiFeature, App } from "../../../core/api.ts";
 import { recordMetric } from "../../../core/metrics.ts";
 import { MAX_BYTES } from "../../../core/insight.ts";
-import { addDays, allowList, DAY, dayOf, marksOf, parseSession, type Info } from "../shared.ts";
+import { RAW_PAGE, addDays, allowList, DAY, dayOf, marksOf, parseSession, type Info } from "../shared.ts";
 import { checkKey, sweepGuard } from "./guard.ts";
 
 export const KEEP_DAYS = 30; // giữ chi tiết từng phiên
@@ -89,6 +89,23 @@ export function insight(apps: ApiFeature[]): ApiFeature {
        ORDER BY day DESC, started_at DESC LIMIT 10`,
     ).bind(addDays(dayOf(Date.now()), -7), `$."${mark}"`, os, place).all<Record<"started_at" | "os" | "place" | "info" | "steps", string>>();
     return c.body(`[${results.map((r) => `{"startedAt":${r.started_at},"os":"${r.os}","place":"${r.place}","info":${r.info},"steps":${r.steps}}`).join(",")}]`, 200, { "Content-Type": "application/json" });
+  });
+
+  /** Dữ liệu thô, mới nhất trước. Xem tiếp thì gửi lại after là "giờ bắt đầu.mã phiên" của dòng cuối. */
+  routes.get("/insight/raw", async (c) => {
+    const refused = await checkKey(c);
+    if (refused) return refused;
+    const { app = "", os = "", place = "", after = "" } = c.req.query();
+    const from = /^(\d{1,15})\.([a-z0-9]{1,16})$/.exec(after);
+    if ((after && !from) || !/^[\w-]{0,40}$/.test(app)) return c.json({ message: "Không đọc được yêu cầu này" }, 400);
+    const at = from ? Number(from[1]) : Date.now() + DAY;
+    const { results } = await c.env.DB.prepare(
+      `SELECT id, started_at, weight, sends, os, place, info, steps, marks FROM insight_sessions
+       WHERE day <= ?1 AND (started_at < ?2 OR (started_at = ?2 AND id < ?3))
+         AND (?4 = '' OR json_extract(marks, ?5) IS NOT NULL) AND (?6 = '' OR os = ?6) AND (?7 = '' OR place = ?7 OR (?7 = 'web' AND place = ''))
+       ORDER BY day DESC, started_at DESC, id DESC LIMIT ?8`,
+    ).bind(dayOf(at), at, from?.[2] ?? "", app, `$."a:${app}"`, os, place, RAW_PAGE).all<Record<string, string>>();
+    return c.body(`[${results.map((r) => `{"id":"${r.id}","startedAt":${r.started_at},"weight":${r.weight},"sends":${r.sends},"os":"${r.os}","place":"${r.place}","info":${r.info},"steps":${r.steps},"marks":${r.marks}}`).join(",")}]`, 200, { "Content-Type": "application/json" });
   });
 
   return {

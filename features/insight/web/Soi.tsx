@@ -8,6 +8,7 @@ import { ENOUGH, MILESTONES } from "../content/rules.ts";
 import type { Report, SessionRow } from "../shared.ts";
 import { count, daily, findIssues, funnelsOf, percent, rateOf, returnsOf, todayOf, type Filter, type Issue, type Today } from "./analyze.ts";
 import { Bars } from "./Bars.tsx";
+import { Raw } from "./Raw.tsx";
 import { Trail } from "./Trail.tsx";
 
 const KEY = "insight:key";
@@ -76,7 +77,7 @@ function Board({ report, apps, token }: { report: Report; apps: Insight[]; token
 
       <TodayTiles now={todayOf(report.days[report.today] ?? [], apps, filter)} then={todayOf(report.sameTime, apps, filter)} />
       <div className="flex flex-wrap gap-x-3 min-[360px]:gap-x-5">
-        {[["pheu", "Phễu"], ["bo-do", "Bỏ dở"], ["quay-lai", "Quay lại"], ["ngay", "Từng ngày"]].map(([id, name]) => (
+        {[["pheu", "Phễu"], ["bo-do", "Bỏ dở"], ["quay-lai", "Quay lại"], ["ngay", "Từng ngày"], ["tho", "Dữ liệu thô"]].map(([id, name]) => (
           <button key={id} className="link" onClick={() => jump(id!)}>{name}</button>
         ))}
       </div>
@@ -112,6 +113,8 @@ function Board({ report, apps, token }: { report: Report; apps: Insight[]; token
       </table>
 
       <Days report={report} apps={apps} filter={filter} />
+
+      <Raw key={`${filter.app}|${filter.os}|${filter.place}`} filter={filter} token={token} />
     </>
   );
 }

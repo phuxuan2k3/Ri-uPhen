@@ -21,7 +21,11 @@ export interface Report {
   sameTime: Tally[];
 }
 export interface SessionRow { startedAt: number; os: string; place: string; info: Info; steps: Step[] }
+/** Đúng một dòng trong bảng, không diễn giải gì. */
+export interface RawRow extends SessionRow { id: string; weight: number; sends: number; marks: Record<string, number> }
 export type Info = Pick<Session, "width" | "net" | "theme" | "visit" | "days" | "load"> & { age: number };
+
+export const RAW_PAGE = 50;
 
 // ----- Danh sách cho phép -----
 

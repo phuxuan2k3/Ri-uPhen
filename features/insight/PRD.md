@@ -42,6 +42,7 @@ Một lượt mở là một chuỗi ngắn, ví dụ: vào từ link quiz, xem 
 ## Trang `/soi`
 1. Hôm nay: lượt mở, người tạo quiz, hệ số lan truyền, tỉ lệ thoát 10 giây; so với cùng ngày tuần trước.
 2. **Tất cả chỗ đáng sửa**, xếp từ nặng tới nhẹ. Mỗi chỗ hiện: tên màn hoặc nút, số phiên bị và tỉ lệ, so với tuần trước, máy nào bị nhiều, gợi ý sửa. Bấm vào thấy luôn số liệu đứng sau: các phiên bị, từng bước đã đi và thời gian mỗi bước. Không giấu chỗ nhẹ, chỉ xếp xuống dưới.
+   Cuối trang có **Dữ liệu thô** (chủ dự án yêu cầu 27/12/2026): từng phiên với mã gốc trong 30 ngày, theo bộ lọc, tải được CSV.
 3. Phễu: tạo quiz, làm quiz, và một phễu cho mỗi app mới.
 4. Danh sách lượt bỏ dở gần đây, xem lại từng bước (chỉ mã nút và thời gian).
 5. Lọc theo app, máy, trình duyệt trong Zalo/Facebook/TikTok.

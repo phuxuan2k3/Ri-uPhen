@@ -3,6 +3,7 @@
 // Chạy từng lượt một: bài này đếm số phiên tăng thêm, hai lượt cùng lúc trên một cơ sở dữ liệu sẽ đếm lẫn nhau.
 // Máy chủ phải chạy với cùng khóa: npx wrangler dev --port 8791 --var INSIGHT_KEY:...
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { chromium, devices, webkit } from "playwright-core";
 const base = process.argv[2] ?? "http://localhost:8787";
 const shots = process.argv[3];
@@ -231,6 +232,15 @@ try {
   await soi.locator("ol.sheet > li summary").first().click();
   await soi.getByText("Máy nào bị").waitFor();
   await soi.locator("#bo-do ~ div details").first().waitFor();
+  // Dữ liệu thô: có đúng mã gốc, tải được về
+  const raw = soi.locator("#tho");
+  await raw.locator("summary").first().click();
+  assert.match(await raw.locator("details[open] pre").innerText(), /id [a-z0-9]{16}[\s\S]*s  >\/[\s\S]*all = \d+/);
+  await raw.scrollIntoViewIfNeeded();
+  if (shots) await soi.screenshot({ path: `${shots}/${mode}-tho.png` });
+  const [file] = await Promise.all([soi.waitForEvent("download"), button(raw, "Tải file CSV").click()]);
+  const lines = readFileSync(await file.path(), "utf8").split("\r\n");
+  assert.ok(lines[0].endsWith("id,started_at,os,place,weight,sends,width,net,theme,visit,days,load,age,steps,marks") && lines.length > 4, "file CSV phải đủ cột và đủ phiên");
   await look(soi, "soi");
   await soi.getByLabel("Máy", { exact: true }).selectOption(mode === "iphone" ? "android" : "iphone");
   await soi.getByLabel("App", { exact: true }).selectOption("khung");
