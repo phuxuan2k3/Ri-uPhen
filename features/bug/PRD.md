@@ -1,12 +1,12 @@
 # PRD: Báo lỗi
 
-Trạng thái: chờ duyệt. Folder: `features/bug/`. API: `/api/bug/...`. Bảng: `bug_*`. Làm sau Soi hành vi vì dùng lại phần ghi bước của nó.
+Trạng thái: đã duyệt 27/12/2026. Chủ dự án chốt: nút là icon người đeo tai nghe (kiểu CSKH) trên thanh công cụ. Folder: `features/bug/`. API: `/api/bug/...`. Bảng: `bug_*`. Làm sau Soi hành vi vì dùng lại phần ghi bước của nó.
 
 ## Mục tiêu
 Người dùng gặp lỗi thì báo trong 10 giây. Agent có đủ dữ liệu để tự tái hiện, xác định có đúng là lỗi không, rồi sửa.
 
 ## Người dùng làm gì
-1. Bấm **Báo lỗi**. Nút nằm ở chân trang mọi màn, và hiện ngay dưới mỗi thông báo lỗi. Phòng chat không có chân trang thì đặt trong tấm đổi tên.
+1. Bấm **icon người đeo tai nghe** trên thanh công cụ ở góc phải, cạnh chuông. Nút có ở mọi màn, kể cả phòng chat. Một tấm trượt lên từ dưới, không rời màn đang mở nên không mất việc đang làm.
 2. Gõ một câu "Bị gì vậy?", thêm một ảnh chụp màn hình nếu muốn.
 3. Gửi. Cua cảm ơn, xong. Không hỏi thêm gì.
 
@@ -41,6 +41,7 @@ Trạng thái: mới, đúng là lỗi, không tái hiện được, không ph�
 - Một nhóm lỗi có từ 5 người bị trong một giờ thì báo động qua Grafana như lỗi máy chủ.
 
 ## Xong khi
+- Thanh công cụ thêm nút này vẫn không đè tên app ở màn 320px, vùng chạm từ 44px, trình đọc màn hình đọc là "Báo lỗi".
 - Từ lúc thấy lỗi tới lúc gửi xong không quá 3 lần chạm, chưa tính gõ chữ.
 - Tạo một lỗi giả: báo cáo tới nơi, đủ dữ liệu để dựng lại mà không hỏi người báo.
 - Bài thử quét gói gửi đi: không có tên, nội dung hay mã.
