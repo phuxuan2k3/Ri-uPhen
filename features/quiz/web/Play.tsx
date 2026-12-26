@@ -9,7 +9,9 @@ import { ApiError, messageOf, request } from "../../../core/web/request.ts";
 import { useScreens } from "../../../core/web/screens.ts";
 import { shareImage } from "../../../core/web/share.ts";
 import { imageUrl, isAboutOwner, optionLabel, parseComment, quizTitle, verdict, type AttemptResult, type PublicQuestion, type PublicQuiz } from "../shared.ts";
-import { CommentBar, CommentForm } from "./CommentForm.tsx";
+import { CommentBar } from "../../../core/web/CommentBar.tsx";
+import { LIMITS } from "../shared.ts";
+import { CommentForm } from "./CommentForm.tsx";
 import { OptionButton, StepFrame } from "./StepFrame.tsx";
 import { markSeen } from "./inbox.ts";
 import { loadPlayed, loadProgress, savePlayed, saveProgress, type Played } from "./store.ts";
@@ -168,7 +170,7 @@ function Questions({ quiz, onDone }: { quiz: PublicQuiz; onDone: (played: Played
           ))}
         </div>
       </StepFrame>
-      <CommentBar className="mt-6" label={`Bình luận câu ${step + 1}`} value={comments[step] ?? ""} disabled={sending}
+      <CommentBar className="mt-6" maxLength={LIMITS.comment} label={`Bình luận câu ${step + 1}`} value={comments[step] ?? ""} disabled={sending}
         onChange={(text) => { setComments({ ...comments, [step]: text }); setCommentError(""); }} />
       <p role="alert" className="mt-1 text-red">{commentError}</p>
       <p role="status" className="mt-4">{sending && "Đang chấm bài…"}</p>

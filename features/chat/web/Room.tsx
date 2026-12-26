@@ -1,0 +1,215 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Link } from "wouter";
+import { CommentBar } from "../../../core/web/CommentBar.tsx";
+import { haptic } from "../../../core/web/feel.ts";
+import { Crab } from "../../../core/web/icons.tsx";
+import { loadName, nextName, saveName } from "../../../core/web/name.ts";
+import { copyText, shareNative } from "../../../core/web/share.ts";
+import { load, save } from "../../../core/web/storage.ts";
+import { useViewHeight } from "../../../core/web/viewport.ts";
+import { LIMITS, messageProblem, nameOf, PUBLIC_ROOM, REACTIONS, tidy, typingLine, type Message } from "../shared.ts";
+import { Connection } from "./connection.ts";
+import { MessageSheet, Reaction, type Action } from "./MessageSheet.tsx";
+import { NameSheet } from "./NameSheet.tsx";
+import { linesOf, reactsLabel, type Pending, type Stop } from "./state.ts";
+import { loadBlocked, saveBlocked } from "./store.ts";
+
+const STOPS: Record<Stop, { title: string; text: string; mood: "cry" | "dead" | "sweat"; button: "new" | "name" }> = {
+  off: { title: "Phòng chung đang nghỉ", text: "Chợ dọn dẹp chút. Trong lúc chờ, bạn mở phòng riêng tám với bạn bè nha.", mood: "dead", button: "new" },
+  full: { title: "Đông nghẹt rồi", text: "Phòng hết chỗ đứng. Bạn mở phòng riêng rồi rủ bạn bè qua nha.", mood: "sweat", button: "new" },
+  kicked: { title: "Bạn bị mời ra rồi", text: "Chủ phòng không cho vô lại. Mở phòng của bạn thì bạn làm chủ.", mood: "cry", button: "new" },
+  locked: { title: "Phòng khóa cửa rồi", text: "Chủ phòng không nhận thêm người. Nhắn chủ phòng mở cửa thử coi.", mood: "sweat", button: "new" },
+  gone: { title: "Phòng này giải tán rồi", text: "Phòng vắng một ngày là tự xóa, hoặc link bị thiếu chữ.", mood: "dead", button: "new" },
+  name: { title: "Tên này chợ không cho vô", text: "Đổi tên khác hiền hơn xíu nha.", mood: "sweat", button: "name" },
+};
+
+/** Một phòng chat. Phòng chung và phòng riêng dùng chung màn này. */
+export function Room({ id }: { id: string }) {
+  useViewHeight();
+  const [name, setName] = useState(() => {
+    const known = loadName() || nextName();
+    saveName(known);
+    return known;
+  });
+  const [link, setLink] = useState(() => new Connection(id, name));
+  useEffect(() => { link.open(); return () => link.close(); }, [link]);
+  const s = useSyncExternalStore(link.subscribe, link.snapshot);
+  const isPublic = id === PUBLIC_ROOM;
+
+  const [text, setText] = useState("");
+  const [problem, setProblem] = useState("");
+  const [picked, setPicked] = useState<Message | null>(null);
+  const [naming, setNaming] = useState(false);
+  const [blocked, setBlocked] = useState(() => loadBlocked(id));
+  const [warned, setWarned] = useState(() => !isPublic || load("chat:warned", false));
+  const lines = useMemo(() => linesOf(s.messages, blocked, Date.now()), [s.messages, blocked]);
+
+  // Đang đứng cuối thì bám theo tin mới, đang đọc tin cũ thì đứng yên và báo số tin mới
+  const list = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const stuck = useRef(true);
+  const [unseen, setUnseen] = useState(0);
+  const lastId = lines.at(-1)?.m.id ?? 0;
+  const seenId = useRef(0);
+  const toEnd = () => { stuck.current = true; list.current?.scrollTo(0, list.current.scrollHeight); };
+  useLayoutEffect(() => {
+    if (stuck.current) { toEnd(); seenId.current = lastId; } else setUnseen(lines.filter((l) => l.m.id > seenId.current).length);
+  }, [lines, s.outbox.length]);
+  const ready = !s.stop && !!s.room;
+  useEffect(() => { // bàn phím mở hay cảm xúc làm tin cao thêm thì vẫn ở cuối
+    if (!list.current || !inner.current) return;
+    const watch = new ResizeObserver(() => { if (stuck.current) toEnd(); });
+    watch.observe(list.current);
+    watch.observe(inner.current);
+    return () => watch.disconnect();
+  }, [ready]);
+
+  const typing = typingLine(s.typing.filter((t) => t.who.id !== s.me?.id && !blocked.includes(t.who.id)).map((t) => nameOf(t.who)));
+
+  function rename(next: string) {
+    setNaming(false);
+    if (next === name && !s.stop) return;
+    saveName(next);
+    setName(next);
+    setLink(new Connection(id, next)); // vào lại bằng tên mới, máy chủ cấp lại đuôi số
+  }
+  async function shareLink() {
+    const url = `${location.origin}/chat/${id}`; // đúng cái link, không kèm mã chủ phòng
+    if (await shareNative({ url })) return;
+    link.note((await copyText(url)) ? "Đã chép link, dán cho bạn bè đi" : url);
+  }
+  function act(action: Action) {
+    const m = picked!;
+    setPicked(null);
+    if (action === "report") link.act({ t: "report", id: m.id });
+    if (action === "del") link.act({ t: "del", id: m.id });
+    if (action === "kick") link.act({ t: "kick", by: m.who.id });
+    if (action === "block") {
+      const next = [...blocked, m.who.id];
+      setBlocked(next);
+      saveBlocked(id, next);
+      link.note(`Đã chặn ${nameOf(m.who)}. Họ không biết đâu.`);
+    }
+  }
+  function redo(p: Pending) {
+    const back = link.redo(p);
+    if (back) setText(back);
+  }
+
+  if (s.stop) {
+    const stop = STOPS[s.stop];
+    return (
+      <div className="flex h-full flex-col items-center justify-center overflow-y-auto pb-10 text-center">
+        <span className="size-28"><Crab mood={stop.mood} /></span>
+        <h1 className="mt-2">{stop.title}</h1>
+        <p className="mt-2 max-w-sm">{stop.text}</p>
+        {stop.button === "new" ? <Link href="/chat/new" className="btn-main mt-5">Mở phòng riêng</Link> : <button className="btn-main mt-5" onClick={() => setNaming(true)}>Đổi tên</button>}
+        {naming && <NameSheet name={name} onClose={() => setNaming(false)} onSave={rename} />}
+      </div>
+    );
+  }
+
+  const live = picked && (s.messages.find((m) => m.id === picked.id) ?? null); // tin đang mở có thể vừa bị xóa
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex items-center gap-2 border-b border-line pb-2">
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-lg leading-6">{s.room?.name ?? (isPublic ? "Phòng chung" : "Đang vô phòng...")}</h1>
+          <p className="truncate text-sm text-soft" aria-live="polite">{s.link === "on" ? `${s.online} người đang ở đây` : s.link === "lost" ? "Mất mạng, đang nối lại..." : "Đang vô chợ..."}</p>
+        </div>
+        {isPublic
+          ? <Link href="/chat/new" className="press flex min-h-11 shrink-0 items-center rounded-xl bg-tint px-3.5 font-semibold text-ink">Mở phòng riêng</Link>
+          : <>
+            {s.room?.owner && (
+              <button role="switch" aria-checked={s.room.locked} aria-label="Khóa phòng" onClick={() => { link.act({ t: "lock", on: !s.room!.locked }); link.note(s.room!.locked ? "Mở cửa rồi, ai có link vô được" : "Khóa cửa rồi, người mới không vô được"); }}
+                className={`press grid size-11 shrink-0 place-items-center rounded-xl ${s.room.locked ? "bg-brand text-on-brand" : "bg-tint text-ink"}`}><Lock on={s.room.locked} /></button>
+            )}
+            <button className="press min-h-11 shrink-0 rounded-xl bg-tint px-3.5 font-semibold text-ink" onClick={shareLink}>Gửi link</button>
+          </>}
+      </div>
+
+      {!warned && (
+        <div className="mt-2 flex items-center gap-2 rounded-xl bg-tint-strong py-1 pl-4 text-sm">
+          <p className="flex-1">Ở đây ai cũng đọc được, đừng để lộ thông tin riêng nha.</p>
+          <button className="press min-h-11 px-4 font-semibold text-ink" onClick={() => { setWarned(true); save("chat:warned", true); }}>Ok</button>
+        </div>
+      )}
+
+      <div className="relative min-h-0 flex-1">
+        <div ref={list} className="h-full overflow-y-auto overscroll-contain" onScroll={(e) => {
+          const el = e.currentTarget;
+          stuck.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+          if (stuck.current) { seenId.current = lastId; if (unseen) setUnseen(0); }
+        }}>
+          <div ref={inner} className="flex min-h-full flex-col justify-end py-3">
+            {blocked.length > 0 && (
+              <button className="press mx-auto min-h-11 px-3 text-sm text-soft underline underline-offset-4" onClick={() => { setBlocked([]); saveBlocked(id, []); }}>Đang chặn {blocked.length} người. Bỏ chặn</button>
+            )}
+            {s.link === "on" && !lines.length && !s.outbox.length && (
+              <div className="m-auto text-center">
+                <span className="mx-auto block size-24"><Crab /></span>
+                <p className="mt-2 font-semibold text-ink">Chưa ai nói gì hết trơn</p>
+                <p className="text-soft">{isPublic ? "Mở hàng đi bạn ơi." : "Gửi link cho bạn bè rồi mở hàng đi."}</p>
+              </div>
+            )}
+            {lines.map(({ m, first, time }) => {
+              const mine = m.who.id === s.me?.id;
+              return (
+                <div key={m.id} className={`flex flex-col ${mine ? "items-end" : "items-start"} ${first ? "mt-3" : "mt-0.5"}`}>
+                  {time && <p className="mb-2 self-center text-xs text-soft">{time}</p>}
+                  {first && !mine && <p className="mb-0.5 max-w-[82%] truncate px-1 text-sm font-semibold" style={{ color: `var(--name-${m.who.color})` }}>{nameOf(m.who)}</p>}
+                  <button onClick={() => setPicked(m)} aria-haspopup="dialog"
+                    className={`press min-h-11 max-w-[82%] rounded-xl px-3.5 py-2 text-left leading-snug [overflow-wrap:anywhere] ${mine ? "origin-right bg-brand text-on-brand" : "origin-left bg-tint"} ${m.fresh ? "pop" : ""}`}>
+                    {m.text}
+                  </button>
+                  {m.reacts.some(Boolean) && (
+                    <p aria-label={reactsLabel(m.reacts)} className={`pop relative z-1 -mt-1.5 flex gap-2 rounded-full border border-line bg-surface px-2 text-sm leading-6 ${mine ? "mr-2" : "ml-2"}`}>
+                      {REACTIONS.map((x, r) => (m.reacts[r] ? <span key={x.label} aria-hidden className={m.mine === r ? "font-bold" : ""}><Reaction r={r} /> {m.reacts[r]}</span> : null))}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+            {s.outbox.map((p) => (
+              <div key={p.cid} className="mt-0.5 flex flex-col items-end">
+                <button disabled={!p.why} onClick={() => redo(p)} className={`press min-h-11 max-w-[82%] rounded-xl px-3.5 py-2 text-left leading-snug [overflow-wrap:anywhere] disabled:opacity-100 ${p.why ? "border-2 border-red bg-surface" : "bg-tint-strong"}`}>{p.text}</button>
+                <p className={`mt-0.5 max-w-[82%] px-1 text-right text-sm text-balance ${p.why ? "text-red" : "text-soft"}`}>{p.why ? `${p.why}. ${p.refused ? "Chạm để sửa." : "Chạm để gửi lại."}` : "Đang gửi..."}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+        {unseen > 0 && <button className="pop btn-main absolute bottom-2 left-1/2 min-h-11 -translate-x-1/2 shadow-md" onClick={() => { setUnseen(0); toEnd(); }}>{unseen} tin mới</button>}
+      </div>
+
+      <p role="status" className={`h-6 truncate px-1 text-sm ${problem ? "text-red" : "text-soft"}`}>{problem || s.note || typing}</p>
+      <form className="pb-2" onSubmit={(e) => {
+        e.preventDefault();
+        const clean = tidy(text);
+        if (!clean) return;
+        const wrong = messageProblem(clean);
+        if (wrong) { haptic("error"); return setProblem(wrong); }
+        stuck.current = true;
+        link.say(clean);
+        setText("");
+      }}>
+        <CommentBar label="Tin nhắn" placeholder="Nhắn gì đi..." maxLength={LIMITS.text} value={text} onChange={(next) => { setText(next); setProblem(""); if (next.trim()) link.typing(); }}>
+          {/* Giữ con trỏ ở ô nhập để bàn phím không cụp xuống sau mỗi tin */}
+          <button className="press min-h-12 shrink-0 px-5 font-semibold text-ink disabled:opacity-40" onMouseDown={(e) => e.preventDefault()} disabled={!text.trim()}>Gửi</button>
+        </CommentBar>
+        <button type="button" className="mt-0.5 flex min-h-11 max-w-full items-center px-5 text-sm text-soft" onClick={() => setNaming(true)}>
+          <span className="truncate">Bạn là <b className="font-semibold text-text underline underline-offset-4">{s.me ? nameOf(s.me) : name}</b></span>
+        </button>
+      </form>
+
+      {live && <MessageSheet m={live} mine={live.who.id === s.me?.id} owner={!!s.room?.owner} onClose={() => setPicked(null)} onAction={act}
+        onReact={(r) => { link.act({ t: "react", id: live.id, r }); setPicked(null); }} />}
+      {naming && <NameSheet name={name} onClose={() => setNaming(false)} onSave={rename} />}
+    </div>
+  );
+}
+
+const Lock = ({ on }: { on: boolean }) => (
+  <svg viewBox="0 0 24 24" aria-hidden className="size-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <path d={on ? "M8 11V8a4 4 0 0 1 8 0v3" : "M8 11V7a4 4 0 0 1 7.500-2"} /><rect x="5" y="11" width="14" height="9" rx="2.500" />
+  </svg>
+);

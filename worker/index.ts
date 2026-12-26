@@ -10,6 +10,8 @@ async function homePage(request: Request, env: Env): Promise<Response> {
     .transform(await env.ASSETS.fetch(request));
 }
 
+export { ChatRoom } from "../features/chat/api/room.ts"; // Durable Object phải được xuất từ đây
+
 export default {
   fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
