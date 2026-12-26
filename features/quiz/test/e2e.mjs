@@ -57,8 +57,8 @@ const bigPhoto = async (page) => ({ name: "anh.png", mimeType: "image/png", buff
     px.data.set([90 + x / 14 + n, 130 + y / 16 + n, 210 - x / 20 + n, 255], i);
   }
   g.putImageData(px, 0, 0);
-  g.fillStyle = "#ffd9b0"; g.beginPath(); g.arc(800, 520, 330, 0, 7); g.fill();
-  g.fillStyle = "#222"; for (const x of [690, 910]) { g.beginPath(); g.arc(x, 460, 34, 0, 7); g.fill(); }
+  g.fillStyle = "#ffd9b0"; g.beginPath(); g.arc(800, 520, 330, 0, 5); g.fill();
+  g.fillStyle = "#222"; for (const x of [690, 910]) { g.beginPath(); g.arc(x, 460, 34, 0, 5); g.fill(); }
   return c.toDataURL("image/png").split(",")[1];
 }), "base64") })
 const name0 = (page) => page.getByLabel("Hôm nay bạn là");
@@ -137,8 +137,6 @@ try {
     assert.ok(await name.evaluate((el) => el.scrollWidth <= el.clientWidth), `tên bị cắt: ${long}`);
   }
   if (shots) await owner.screenshot({ path: `${shots}/0-long.png` });
-  const soon = button(owner, /Sắp có/); // app chưa làm thì chỉ báo, không mở
-  if (await soon.count()) { await soon.first().click(); await owner.getByText("đang làm").waitFor(); }
   await name.fill("0912 345 678");
   await button(owner, /Mở RiêuPhen/).click();
   await owner.getByText("không được chứa số điện thoại").waitFor();
@@ -187,13 +185,13 @@ try {
   await nothingOpened("giữ lâu rồi thả thì không chọn");
   await slide("pointerdown", 3); // chạm nhanh mới chọn
   await slide("pointerup", 3);
-  await owner.getByText("Câu 1/8").waitFor();
+  await owner.getByText("Câu 1/6").waitFor();
   await owner.getByText("bao giờ cưới").waitFor();
   await owner.getByRole("link", { name: "RiêuPhen" }).click();
   await button(owner, /Ngày Tết/i).click();
   const cards = owner.locator("main ol > li");
   // Đi từng câu, chọn xong tự nhảy câu, không cần cuộn
-  const at = (n, total = 8) => owner.getByText(`Câu ${n}/${total}`).waitFor();
+  const at = (n, total = 6) => owner.getByText(`Câu ${n}/${total}`).waitFor();
   const first = (n = 0) => owner.locator("main button[aria-pressed]").nth(n);
   await at(1);
   await owner.waitForTimeout(400);
@@ -238,38 +236,38 @@ try {
   await first().click();
   await at(3);
   await owner.reload(); // bản nháp phải còn nguyên, mở đúng câu đang dở
-  for (let i = 3; i <= 8; i++) { await at(i); await owner.waitForTimeout(400); await first().click(); }
+  for (let i = 3; i <= 6; i++) { await at(i); await owner.waitForTimeout(400); await first().click(); }
   await owner.getByRole("heading", { name: "Xem lại rồi gửi" }).waitFor();
-  assert.equal(await cards.count(), 8);
+  assert.equal(await cards.count(), 6);
   // Xóa, hoàn tác, xóa lại, thêm câu tự viết
-  const openLast = async () => { await cards.nth(7).getByRole("button").click(); await at(8); await button(owner, "Xóa câu").click(); };
+  const openLast = async () => { await cards.nth(5).getByRole("button").click(); await at(6); await button(owner, "Xóa câu").click(); };
   await openLast();
   await button(owner, "Hoàn tác").click();
-  await cards.nth(7).waitFor();
+  await cards.nth(5).waitFor();
   await openLast();
   await owner.waitForTimeout(400);
-  assert.equal(await cards.count(), 7);
+  assert.equal(await cards.count(), 5);
   // Mở một câu từ danh sách, vuốt một lần là về danh sách
   // Đi vài câu rồi bấm Về danh sách: về thẳng danh sách, không phải câu trước
   await cards.nth(1).getByRole("button").click();
-  await at(2, 7);
+  await at(2, 5);
   await owner.waitForTimeout(400);
   await swipe(owner, -200);
-  await at(3, 7);
+  await at(3, 5);
   await button(owner, "Sau", true).click();
-  await at(4, 7);
+  await at(4, 5);
   await button(owner, "Về danh sách").click();
-  await cards.nth(6).waitFor();
+  await cards.nth(4).waitFor();
   await owner.waitForTimeout(400);
-  assert.equal(await cards.count(), 7, "phải đứng ở danh sách");
+  assert.equal(await cards.count(), 5, "phải đứng ở danh sách");
   await cards.nth(2).getByRole("button").click();
-  await at(3, 7);
+  await at(3, 5);
   await swipe(owner, -200); // kéo thẻ sang trái là qua câu sau
-  await at(4, 7);
+  await at(4, 5);
   await button(owner, "Trước", true).click();
-  await at(3, 7);
+  await at(3, 5);
   await button(owner, "Trước", true).click();
-  await at(2, 7);
+  await at(2, 5);
   await swipe(owner);
   await owner.getByRole("heading", { name: "Xem lại rồi gửi" }).waitFor();
   await button(owner, "Thêm câu").click();
@@ -321,7 +319,7 @@ try {
   await owner.getByText("Tùy chọn khác").click();
   await owner.evaluate(() => { window.manageIdx = history.state.idx; });
   await button(owner, "Sửa câu hỏi").click();
-  await cards.nth(7).getByRole("button").click();
+  await cards.nth(5).getByRole("button").click();
   await owner.getByLabel("Nội dung câu hỏi").fill("Mình sinh nhật tháng mấy?");
   await button(owner, "Xong", true).click();
   await button(owner, "Lưu thay đổi").click();
@@ -339,7 +337,7 @@ try {
   assert.match(await (await fetch(base + "/")).text(), /og:image" content="https?:\/\//);
   assert.equal((await fetch(`${base}/q/khongco2`)).status, 404);
 
-  // Người chơi: trả lời, quay lại một lần, đúng 6/8
+  // Người chơi: trả lời, quay lại một lần, đúng 4/6
   await owner.goto("about:blank"); // rời trang quản lý, vì mở nó là tin được tính đã đọc
   const player = await phone();
   await player.route("**/api/quiz/ai-questions", async (route) => { // trả lời giả, khỏi tốn hạn mức AI
@@ -350,7 +348,7 @@ try {
   await player.getByLabel("Biệt danh của bạn").fill("Nguyễn Trần Bảo Ngọc");
   await shot(player, "4-intro");
   await button(player, "Bắt đầu").click();
-  await player.getByText("Câu 1/8").waitFor();
+  await player.getByText("Câu 1/6").waitFor();
   await player.waitForTimeout(350);
   await shot(player, "5-question");
   await contrast(player, "đang chơi");
@@ -359,28 +357,28 @@ try {
   await player.evaluate(() => { window.buzzes = []; Object.defineProperty(navigator, "vibrate", { configurable: true, value: (p) => { window.buzzes.push(p); return true; } }); });
   await option(1).dblclick(); // chạm đúp chỉ được tính một lần
   await player.waitForTimeout(700);
-  await player.getByText("Câu 2/8").waitFor();
+  await player.getByText("Câu 2/6").waitFor();
   assert.deepEqual(await player.evaluate(() => window.buzzes.at(-1)), [45, 30, 65], "chọn đáp án phải rung mạnh");
   await player.reload(); // lỡ thoát ra vẫn làm tiếp được
-  await player.getByText("Câu 2/8").waitFor();
+  await player.getByText("Câu 2/6").waitFor();
   await swipe(player, -200); // chưa chọn đáp án vẫn kéo qua được
-  await player.getByText("Câu 3/8").waitFor();
+  await player.getByText("Câu 3/6").waitFor();
   await swipe(player);
-  await player.getByText("Câu 2/8").waitFor();
+  await player.getByText("Câu 2/6").waitFor();
   await swipe(player); // kéo phải về câu trước
-  await player.getByText("Câu 1/8").waitFor();
+  await player.getByText("Câu 1/6").waitFor();
   await swipe(player, -200); // đã chọn rồi thì kéo trái qua được
-  await player.getByText("Câu 2/8").waitFor();
+  await player.getByText("Câu 2/6").waitFor();
   await swipe(player);
-  await player.getByText("Câu 1/8").waitFor();
+  await player.getByText("Câu 1/6").waitFor();
   await tap(option(1));
-  await player.getByText("Câu 2/8").waitFor();
+  await player.getByText("Câu 2/6").waitFor();
   await player.waitForTimeout(400);
   await button(player, "Quay lại").click();
-  await player.getByText("Câu 1/8").waitFor();
-  for (let i = 0; i < 8; i++) {
-    await player.getByText(`Câu ${i + 1}/8`).waitFor();
-    if (i === 7) {
+  await player.getByText("Câu 1/6").waitFor();
+  for (let i = 0; i < 6; i++) {
+    await player.getByText(`Câu ${i + 1}/6`).waitFor();
+    if (i === 5) {
       await player.waitForFunction(() => [...document.querySelectorAll("[data-card] img")].length === 3 && [...document.images].every((img) => img.complete && img.naturalWidth));
       await player.waitForTimeout(400);
       await contrast(player, "câu có ảnh");
@@ -396,7 +394,7 @@ try {
     }
     await tap(option(i < 2 ? 1 : 0));
   }
-  const ticket = player.getByRole("img", { name: /6\/8/ });
+  const ticket = player.getByRole("img", { name: /4\/6/ });
   await ticket.waitFor();
   await player.waitForTimeout(500);
   await shot(player, "6-result", true);
@@ -465,26 +463,26 @@ try {
   await guest.goto(trendLink);
   await guest.getByLabel("Biệt danh của bạn").fill("Tí");
   await button(guest, "Bắt đầu").click();
-  for (const [i, answer] of [1, 2, 0, 3, 1, 2, 0, 3].entries()) {
-    await guest.getByText(`Câu ${i + 1}/8`).waitFor();
+  for (const [i, answer] of [1, 2, 0, 3, 1, 2].entries()) {
+    await guest.getByText(`Câu ${i + 1}/6`).waitFor();
     if (i === 2) { await swipe(guest, -200); continue; } // bỏ qua câu 3
     await guest.waitForTimeout(400);
-    if (i === 7) { // thẻ cuối, chưa chọn mà kéo tiếp: về câu 3 còn thiếu, kéo về lại thẻ cuối
+    if (i === 5) { // thẻ cuối, chưa chọn mà kéo tiếp: về câu 3 còn thiếu, kéo về lại thẻ cuối
       await swipe(guest, -200);
-      await guest.getByText("Câu 3/8").waitFor();
+      await guest.getByText("Câu 3/6").waitFor();
       await swipe(guest);
-      await guest.getByText("Câu 8/8").waitFor();
+      await guest.getByText("Câu 6/6").waitFor();
       await guest.waitForTimeout(400);
     }
     await guest.locator("main button[aria-pressed]").nth(answer).tap();
   }
-  await guest.getByText("Câu 3/8").waitFor();
+  await guest.getByText("Câu 3/6").waitFor();
   await guest.getByText("Bỏ sót câu này nè").waitFor();
   await guest.reload(); // tải lại vẫn nhớ câu nào còn thiếu
-  await guest.getByText("Câu 3/8").waitFor();
+  await guest.getByText("Câu 3/6").waitFor();
   await guest.waitForTimeout(400);
   await guest.locator("main button[aria-pressed]").nth(0).tap(); // lấp xong câu thiếu là nộp luôn
-  await guest.getByRole("img", { name: /8\/8/ }).waitFor();
+  await guest.getByRole("img", { name: /6\/6/ }).waitFor();
   await guest.waitForTimeout(600);
   await shot(guest, "9-trend");
 
@@ -502,7 +500,7 @@ try {
   assert.ok(await owner.evaluate(() => document.querySelector("header").scrollWidth <= innerWidth), "thanh trên cùng bị tràn");
   await bell.click();
   await owner.getByText("cãi câu 1: Rau má ngon mà?").waitFor();
-  await owner.getByText("được 6/8").waitFor();
+  await owner.getByText("được 4/6").waitFor();
   await owner.getByRole("link", { name: "Thông báo", exact: true }).waitFor(); // xem rồi thì hết số đỏ
   await owner.waitForTimeout(400);
   await contrast(owner, "thông báo");
@@ -540,12 +538,12 @@ try {
   // Người tạo xem điểm, câu hỏi đã khóa, nhân bản, xóa
   await owner.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await owner.getByText("Nguyễn Trần Bảo Ngọc").first().waitFor();
-  await owner.getByText("6/8").waitFor();
+  await owner.getByText("4/6").waitFor();
   await owner.getByText("Tùy chọn khác").click();
   assert.equal(await button(owner, "Sửa câu hỏi").count(), 0);
   await shot(owner, "8-manage", true);
   await button(owner, "Nhân bản thành quiz mới").click();
-  await cards.nth(7).waitFor();
+  await cards.nth(5).waitFor();
   await owner.goBack();
   await owner.getByText("Tùy chọn khác").click();
   await button(owner, "Xóa quiz").click();
