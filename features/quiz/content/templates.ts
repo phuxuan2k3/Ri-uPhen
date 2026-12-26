@@ -1,6 +1,6 @@
 import type { Kind, TemplateQuestion } from "../shared.ts";
 
-// Bộ câu hỏi mẫu. Sửa, thêm, xóa thoải mái ở đây; 8 câu đầu mỗi bộ được chọn sẵn,
+// Bộ câu hỏi mẫu. Sửa, thêm, xóa thoải mái ở đây; 6 câu đầu mỗi bộ được chọn sẵn,
 // các câu còn lại được gợi ý khi thêm câu.
 export const TEMPLATES: Record<Kind, TemplateQuestion[]> = {
   // Câu đố trend, có sẵn đáp án (correct tính từ 0). Cập nhật 27/12/2026 theo bài tổng kết của
@@ -62,4 +62,4 @@ export const TEMPLATES: Record<Kind, TemplateQuestion[]> = {
   custom: [],
 };
 
-export const PRESELECTED = 8;
+export const PRESELECTED = 6;

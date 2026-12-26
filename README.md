@@ -24,6 +24,7 @@ node features/chat/test/e2e.mjs   # Chợ Phèn, khoảng 3 phút
 
 - `features/quiz/`: app RiêuPhen. Bộ câu hỏi ở `content/templates.ts`, giới hạn và lời phê ở `shared.ts`, hình phiếu ở `web/ticket.ts`
 - `features/chat/`: app Chợ Phèn. Giới hạn ở `shared.ts` và `api/rules.ts`, phòng chat ở `api/room.ts`, tên phòng gợi ý ở `content/rooms.ts`
+- `features/split/`: app Chia tiền. Luật chia ở `shared.ts`, mã QR ở `web/vietqr.ts`, danh sách ngân hàng ở `content/banks.ts`, câu cua nói ở `content/lines.ts`
 - `core/names.ts`: tên gợi ý
 - `app/`: màn hình chính, theme
 - `core/`: đồ dùng chung cho mọi app
@@ -51,6 +52,14 @@ npx wrangler d1 execute quiz-db --remote --command "UPDATE quizzes SET hidden = 
 ```
 
 Số liệu quiz chỉ tính quiz đang còn: quiz tự xóa sau 1 ngày không ai làm (tối đa 30 ngày).
+
+App Chia tiền:
+
+```sh
+npm run stats:split   # số nhóm, nhóm có từ 2 người mở link, nhóm có người bấm "Chuyển rồi"
+npx wrangler d1 execute quiz-db --remote --command "DELETE FROM split_groups WHERE id = 'MÃ_NHÓM'"   # gỡ nhóm
+node features/split/test/e2e.mjs http://localhost:8787   # cả luồng trên Chrome
+```
 
 ### Chợ Phèn
 
