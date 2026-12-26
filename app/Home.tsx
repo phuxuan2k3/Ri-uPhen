@@ -11,12 +11,10 @@ const glyph = (children: ReactNode) => (
   <svg viewBox="0 0 48 48" aria-hidden className="size-full" fill="none" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">{children}</svg>
 );
 const GLYPHS = {
-  split: glyph(<><circle cx="24" cy="24" r="13" /><path d="M28 16v14M23.5 19H31M28 26a4 4 0 1 0 0 .500M19 34h10" strokeWidth="2.8" /></>),
   plan: glyph(<><rect x="11" y="13" width="26" height="24" rx="3" /><path d="M11 20h26M18 9v7M30 9v7M18.5 28.5l4 4 7-8" /></>),
 };
 // App chưa làm. Làm xong thì xóa dòng ở đây rồi khai trong app/features.ts
 const COMING = [
-  { label: "Chia tiền", icon: GLYPHS.split },
   { label: "Chốt kèo", icon: GLYPHS.plan },
 ];
 

@@ -8,14 +8,16 @@ export function Privacy() {
       <p>Người tạo quiz: biệt danh, câu hỏi và đáp án. Người chơi: biệt danh, điểm và bình luận nếu có. Báo cáo: lý do bạn chọn. Không cần đăng ký, email hay số điện thoại.</p>
       <p>Ảnh bạn thêm vào câu hỏi được thu nhỏ trên máy bạn rồi mới tải lên, nên vị trí chụp trong ảnh gốc không đi theo. Ảnh mặt trên phiếu điểm chỉ nằm trên máy bạn, app không nhận.</p>
       <p>Khi nhờ AI soạn câu hỏi, chủ đề bạn gõ được gửi tới AI chạy trên Cloudflare. Để giới hạn số lần, app giữ mã băm của địa chỉ mạng, xóa sau khoảng một ngày. Đừng gõ thông tin riêng tư vào đó.</p>
+      <p>Nhóm chia tiền: tên cuộc vui, biệt danh, các khoản chi và ai đã báo chuyển. Số tài khoản không gửi lên máy chủ: nó nằm trong link và trên máy bạn, ai có link đều thấy. App không giữ hay chuyển tiền.</p>
       <p>Địa chỉ mạng (IP) được dùng tạm để chặn spam. App không lưu IP vào cơ sở dữ liệu.</p>
       <p>Nếu bạn bật thông báo, app lưu địa chỉ nhận thông báo do trình duyệt cấp. Thông báo đi qua Google, Apple hoặc Mozilla, không kèm tên hay điểm.</p>
       <h2>Ai xem được</h2>
       <p>Ai có link quiz đều xem được câu hỏi và ảnh trong đó. Chỉ người giữ link quản lý xem được bảng điểm và bình luận. Câu trả lời của chủ quiz chỉ người bình luận đó đọc được. Người chơi thấy đáp án sau khi nộp bài.</p>
       <h2>Lưu bao lâu</h2>
       <p>Quiz tự xóa sau 1 ngày không có ai làm, kèm bảng điểm, bình luận và ảnh. Có người mở làm thì tính lại từ đầu, nhưng tối đa 30 ngày. Người tạo có thể xóa sớm hơn ở trang quản lý.</p>
+      <p>Nhóm chia tiền tự xóa sau 30 ngày không ai mở. Người tạo xóa sớm hơn được.</p>
       <h2>Trên máy của bạn</h2>
-      <p>Trình duyệt nhớ quiz bạn đã tạo, bản nháp và kết quả đã chơi. Xóa dữ liệu trang web là mất các thông tin này.</p>
+      <p>Trình duyệt nhớ quiz bạn đã tạo, bản nháp, kết quả đã chơi, nhóm chia tiền đã mở và số tài khoản bạn đã nhập. Xóa dữ liệu trang web là mất các thông tin này.</p>
       <h2>Khi viết câu hỏi và bình luận</h2>
       <p>Đừng đưa thông tin riêng tư hay ảnh của người khác khi họ chưa đồng ý, lời xúc phạm hay nội dung người lớn. Quiz vi phạm sẽ bị gỡ.</p>
       <Link href="/" className="btn-main">Về trang chủ</Link>

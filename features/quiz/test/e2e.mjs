@@ -137,8 +137,8 @@ try {
     assert.ok(await name.evaluate((el) => el.scrollWidth <= el.clientWidth), `tên bị cắt: ${long}`);
   }
   if (shots) await owner.screenshot({ path: `${shots}/0-long.png` });
-  await button(owner, /Chia tiền/).click();
-  await owner.getByText("Chia tiền đang làm").waitFor();
+  const soon = button(owner, /Sắp có/); // app chưa làm thì chỉ báo, không mở
+  if (await soon.count()) { await soon.first().click(); await owner.getByText("đang làm").waitFor(); }
   await name.fill("0912 345 678");
   await button(owner, /Mở RiêuPhen/).click();
   await owner.getByText("không được chứa số điện thoại").waitFor();
