@@ -54,7 +54,7 @@ export function useScreens<T>(initial: () => T, onPop: () => void) {
     return () => removeEventListener("popstate", listen);
   }, []);
 
-  useEffect(() => trackPart(view.screen), [view.screen]);
+  useEffect(() => trackPart(typeof view.screen === "string" ? view.screen.split(":")[0] : view.screen), [view.screen]);
 
   const base = () => entry().base ?? index();
   return {

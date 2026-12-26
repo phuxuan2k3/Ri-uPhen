@@ -24,7 +24,7 @@ const Check = ({ on }: { on: boolean }) => (
 /** Ô chọn một mốc giờ hoặc một chỗ. single: chỉ được chọn một. */
 export function Choice(props: { on: boolean; onPick: () => void; disabled?: boolean; single?: boolean; note?: string; at?: number; text?: string; label: string }) {
   return (
-    <button type="button" data-haptic="strong" disabled={props.disabled} onClick={props.onPick} aria-label={props.label}
+    <button data-track="plan-chon" type="button" data-haptic="strong" disabled={props.disabled} onClick={props.onPick} aria-label={props.label}
       {...(props.single ? { role: "radio", "aria-checked": props.on } : { "aria-pressed": props.on })}
       className={`press flex min-h-14 w-full items-center gap-3 rounded-xl py-2 pr-4 text-left ${props.at === undefined ? "pl-4" : "pl-2"} ${props.on ? "bg-brand text-on-brand" : "bg-tint text-text"}`}>
       {props.at !== undefined && <Leaf at={props.at} />}
@@ -44,10 +44,8 @@ export const Bar = ({ children }: { children: ReactNode }) => (
 /** Gửi đúng cái link, máy không có bảng chia sẻ thì chép. Trả về lời để hiện cho người dùng. */
 export async function sendLink(link: string): Promise<string> {
   if (await shareNative({ url: link })) { haptic("success"); return ""; }
-  return copyLink(link);
-}
-export async function copyLink(link: string): Promise<string> {
   const ok = await copyText(link);
   haptic(ok ? "success" : "error");
-  return ok ? "Đã copy link, dán vào nhóm chat đi." : `Chưa copy được, bạn copy tay nhé: ${link}`;
+  return copyNote(ok, link);
 }
+export const copyNote = (ok: boolean, link: string) => (ok ? "Đã copy link, dán vào nhóm chat đi." : `Chưa copy được, bạn copy tay nhé: ${link}`);

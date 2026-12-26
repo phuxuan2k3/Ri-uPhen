@@ -27,7 +27,7 @@ export function QrCard(props: { account: Account; amount: number; from: string; 
         {image && <img src={image.url} alt={`Mã QR chuyển ${money(amount)} cho ${to}, ${bankName(bin)} ${number}`} className="w-full" />}
       </div>
       <div className="flex flex-wrap justify-center gap-x-6">
-        <button className="link" disabled={!image} onClick={async () => setNote(await shareImage(image!, ""))}>Lưu ảnh QR</button>
+        <button data-track="split-luu-qr" className="link" disabled={!image} onClick={async () => setNote(await shareImage(image!, ""))}>Lưu ảnh QR</button>
         <button className="link" onClick={async () => {
           const ok = await copyText(number);
           haptic(ok ? "success" : "error");
@@ -48,7 +48,7 @@ export function QrDesk({ account, transfers, nameOf }: { account: Account; trans
       <h1>Ai quét đây?</h1>
       <div className="mt-3 mb-4 flex flex-wrap gap-2">
         {transfers.map((t) => (
-          <button key={t.id} aria-pressed={t === now} onClick={() => setPicked(t.id)}
+          <button data-track="split-qr-nguoi" key={t.id} aria-pressed={t === now} onClick={() => setPicked(t.id)}
             className={`press min-h-11 max-w-full rounded-xl px-4 py-2 font-semibold break-words ${t === now ? "bg-brand text-on-brand" : "bg-tint text-text"}`}>{nameOf(t.from)}</button>
         ))}
       </div>

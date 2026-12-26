@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { loadName, nextName, saveName } from "../../../core/web/name.ts";
 import { request } from "../../../core/web/request.ts";
+import { track } from "../../../core/web/track.ts";
 import type { Group } from "../shared.ts";
 import { GroupForm } from "./GroupForm.tsx";
 import { knownGroups, loadDraft, rememberGroup, saveDraft } from "./store.ts";
@@ -25,6 +26,7 @@ export function Start() {
         onChange={(title, members) => saveDraft({ title, names: members.map((m) => m.name) })}
         onSave={async (title, members) => {
           const { group, token } = await request<{ group: Group; token: string }>("POST", "/split/groups", { data: { title, members } });
+          track("split-co-nhom");
           rememberGroup(group.id, { title: group.title, token, me: group.members.find((m) => m.name === name)?.id });
           saveDraft(null);
           go(`/split/${group.id}`);
@@ -36,7 +38,7 @@ export function Start() {
           <ul className="sheet mt-2 divide-y divide-line py-1">
             {mine.map((g) => (
               <li key={g.id}>
-                <Link href={`/split/${g.id}`} className="flex min-h-12 items-center justify-between gap-3">
+                <Link data-track="split-mo-cu" href={`/split/${g.id}`} className="flex min-h-12 items-center justify-between gap-3">
                   <span className="min-w-0 truncate">{g.title}</span>
                   <span className="shrink-0 text-soft">{new Date(g.at).toLocaleDateString("vi-VN")}</span>
                 </Link>

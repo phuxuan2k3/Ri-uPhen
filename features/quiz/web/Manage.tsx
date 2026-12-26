@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
+import { CopyButton } from "../../../core/web/CopyButton.tsx";
 import { haptic } from "../../../core/web/feel.ts";
 import { messageOf, request } from "../../../core/web/request.ts";
 import { copyText, shareNative } from "../../../core/web/share.ts";
@@ -16,7 +17,6 @@ export function Manage({ id }: { id: string }) {
   const [token] = useState(() => location.hash.slice(1) || ownedQuizzes().find((q) => q.id === id)?.token || "");
   const [quiz, setQuiz] = useState<ManagedQuiz | null>(null);
   const [error, setError] = useState("");
-  const [copied, setCopied] = useState(false);
   const [note, setNote] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [replying, setReplying] = useState<number | null>(null);
@@ -46,12 +46,11 @@ export function Manage({ id }: { id: string }) {
 
   const link = `${location.origin}/q/${id}`;
   const total = quiz.questions.length;
-  async function copy() {
+  const copyNote = (ok: boolean) => (ok ? "Đã copy link." : "Chưa copy được, bạn nhấn giữ link ở trên rồi copy tay nhé.");
+  async function copyLink() { // máy không có bảng chia sẻ
     const ok = await copyText(link);
     haptic(ok ? "success" : "error");
-    setNote(ok ? "" : "Chưa copy được, bạn nhấn giữ link ở trên rồi copy tay nhé.");
-    setCopied(ok);
-    if (ok) setTimeout(() => setCopied(false), 2000);
+    setNote(copyNote(ok));
   }
 
   function edit(asCopy: boolean) {
@@ -73,12 +72,12 @@ export function Manage({ id }: { id: string }) {
       <div className="sheet mt-4">
         <div className="flex gap-2">
           <input readOnly className="field min-w-0 flex-1" value={link} aria-label="Link quiz" onFocus={(e) => e.target.select()} />
-          <button data-track="quiz-copy" className="btn-line min-w-24 shrink-0" onClick={copy}><span aria-live="polite">{copied ? "Đã copy" : "Copy"}</span></button>
+          <CopyButton track="quiz-copy" text={link} onDone={(ok) => setNote(copyNote(ok))} />
         </div>
         <button data-track="quiz-gui" className="btn-main mt-3 w-full" onClick={async () => {
           // Chỉ gửi đúng cái link: tiêu đề đã có trong thẻ xem trước
           if (await shareNative({ url: link })) haptic("success");
-          else await copy();
+          else await copyLink();
         }}>Gửi link</button>
         <p role="status" className="mt-2">{note}</p>
       </div>

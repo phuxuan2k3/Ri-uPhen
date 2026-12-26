@@ -52,7 +52,7 @@ export function VoteForm({ plan, form, error, sending, onChange, onError, onAnsw
         <p role="alert" className="text-red">{error}</p>
         <div className="grid grid-cols-3 gap-2">
           {ANSWERS.map((a) => (
-            <button key={a} data-haptic="strong" disabled={sending} onClick={() => answer(a)} className={`${a === "go" ? "btn-main" : "btn-line"} min-h-14 px-2 text-lg`}>{ANSWER_LABEL[a]}</button>
+            <button data-track="plan-tra-loi" key={a} data-haptic="strong" disabled={sending} onClick={() => answer(a)} className={`${a === "go" ? "btn-main" : "btn-line"} min-h-14 px-2 text-lg`}>{ANSWER_LABEL[a]}</button>
           ))}
         </div>
       </Bar>
@@ -70,7 +70,7 @@ export function Reasons({ error, sending, onPick }: { error: string; sending: bo
       </div>
       <div className="mt-5 grid gap-3">
         {REASONS.map((reason) => (
-          <button key={reason} data-haptic="strong" disabled={sending} onClick={() => onPick(reason)} className="press min-h-16 rounded-xl bg-tint px-4 text-left text-xl font-bold text-ink">{reason}</button>
+          <button data-track="plan-ly-do" key={reason} data-haptic="strong" disabled={sending} onClick={() => onPick(reason)} className="press min-h-16 rounded-xl bg-tint px-4 text-left text-xl font-bold text-ink">{reason}</button>
         ))}
       </div>
       <p role="alert" className="mt-3 text-red">{error}</p>

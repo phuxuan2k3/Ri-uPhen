@@ -9,14 +9,14 @@ export const Reaction = ({ r }: { r: number }) => (REACTIONS[r]!.emoji ? <>{REAC
 /** Chạm vào một tin: thả cảm xúc, và những việc làm được với tin đó. */
 export function MessageSheet({ m, mine, owner, onReact, onAction, onClose }: { m: Message; mine: boolean; owner: boolean; onReact: (r: number) => void; onAction: (action: Action) => void; onClose: () => void }) {
   const row = (action: Action, text: string, red = false) => (
-    <button className={`press block min-h-12 w-full text-left font-semibold ${red ? "text-red" : "text-ink"}`} onClick={() => onAction(action)}>{text}</button>
+    <button data-track="chat-voi-tin" className={`press block min-h-12 w-full text-left font-semibold ${red ? "text-red" : "text-ink"}`} onClick={() => onAction(action)}>{text}</button>
   );
   return (
     <Sheet label="Thả cảm xúc hoặc báo cáo" onClose={onClose}>
       <p className="truncate text-soft">{nameOf(m.who)}: {m.text}</p>
       <div className="mt-2 flex justify-between gap-1">
         {REACTIONS.map((x, r) => (
-          <button key={x.label} aria-label={x.label} aria-pressed={m.mine === r} data-haptic="strong" onClick={() => onReact(m.mine === r ? -1 : r)}
+          <button data-track="chat-tha-tim" key={x.label} aria-label={x.label} aria-pressed={m.mine === r} data-haptic="strong" onClick={() => onReact(m.mine === r ? -1 : r)}
             className={`press grid aspect-square max-h-16 min-h-13 flex-1 place-items-center rounded-xl text-3xl ${m.mine === r ? "bg-tint-strong" : "bg-tint"}`}>
             <span aria-hidden><Reaction r={r} /></span>
           </button>

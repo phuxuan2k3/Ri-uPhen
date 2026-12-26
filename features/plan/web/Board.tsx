@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link } from "wouter";
+import { CopyButton } from "../../../core/web/CopyButton.tsx";
 import { ANSWER_LABEL, decide, tally, vnTime, type PlanView } from "../shared.ts";
-import { copyLink, Leaf, sendLink } from "./parts.tsx";
+import { copyNote, Leaf, sendLink } from "./parts.tsx";
 import type { Screen } from "./Plan.tsx";
 
 /** Đang bầu: phương án nào dẫn, ai đã trả lời. */
@@ -16,8 +17,8 @@ export function Board({ plan, onOpen }: { plan: PlanView; onOpen: (screen: Scree
       {plan.owner && (
         <>
           <div className="mt-4 flex gap-2">
-            <button className="btn-main flex-1" onClick={async () => setNote(await sendLink(link))}>Gửi link</button>
-            <button className="btn-line" onClick={async () => setNote(await copyLink(link))}>Copy</button>
+            <button data-track="plan-gui" className="btn-main flex-1" onClick={async () => setNote(await sendLink(link))}>Gửi link</button>
+            <CopyButton track="plan-copy" text={link} onDone={(ok) => setNote(copyNote(ok, link))} />
           </div>
           <p role="status" className="mt-2 break-words">{note || (waiting && "Mới có mình bạn. Quăng link vào nhóm chat đi.")}</p>
         </>
@@ -25,7 +26,7 @@ export function Board({ plan, onOpen }: { plan: PlanView; onOpen: (screen: Scree
       {mine && (
         <p className="mt-2 flex flex-wrap items-center gap-x-3">
           <span>Bạn chọn <b className="font-semibold">{ANSWER_LABEL[mine.answer]}</b>{mine.reason && `: ${mine.reason}`}.</span>
-          <button className="link" onClick={() => onOpen("edit")}>Sửa phiếu</button>
+          <button data-track="plan-sua-phieu" className="link" onClick={() => onOpen("edit")}>Sửa phiếu</button>
         </p>
       )}
 
@@ -43,8 +44,8 @@ export function Board({ plan, onOpen }: { plan: PlanView; onOpen: (screen: Scree
       )}
       <People plan={plan} />
       {plan.owner
-        ? <button className="btn-line mt-6 w-full" onClick={() => onOpen("pick")}>Chốt luôn</button>
-        : <Link href={`/plan?from=${plan.id}`} className="btn-line mt-6 w-full">Rủ kèo của bạn</Link>}
+        ? <button data-track="plan-nut-chot" className="btn-line mt-6 w-full" onClick={() => onOpen("pick")}>Chốt luôn</button>
+        : <Link data-track="plan-ru-tiep" href={`/plan?from=${plan.id}`} className="btn-line mt-6 w-full">Rủ kèo của bạn</Link>}
     </>
   );
 }

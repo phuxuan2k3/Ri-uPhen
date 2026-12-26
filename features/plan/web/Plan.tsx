@@ -7,6 +7,7 @@ import { ApiError, messageOf, request } from "../../../core/web/request.ts";
 import { historyExtra, useScreens } from "../../../core/web/screens.ts";
 import { copyText } from "../../../core/web/share.ts";
 import { cleanText } from "../../../core/text.ts";
+import { track } from "../../../core/web/track.ts";
 import { LIMITS, span, vnLabel, type Answer, type PlanView } from "../shared.ts";
 import { Board } from "./Board.tsx";
 import { Final } from "./Final.tsx";
@@ -69,7 +70,7 @@ export function Plan({ id }: { id: string }) {
 
   if (!plan) {
     return error
-      ? <><h1>Chưa mở được kèo</h1><p className="mt-3 text-lg">{error}</p><Link href="/plan" className="btn-main mt-6">Rủ kèo của bạn</Link></>
+      ? <><h1>Chưa mở được kèo</h1><p className="mt-3 text-lg">{error}</p><Link data-track="plan-ru-tiep" href="/plan" className="btn-main mt-6">Rủ kèo của bạn</Link></>
       : <p role="status" className="text-lg">Đang mở kèo…</p>;
   }
 
@@ -80,6 +81,7 @@ export function Plan({ id }: { id: string }) {
     setError("");
     try {
       await request("PUT", `/plans/${id}/${path}`, { data, token });
+      if (path === "vote") track("plan-da-tra-loi");
       haptic("success");
       await refresh();
       screens.returnTo("main", historyExtra("base") as number);
@@ -127,7 +129,7 @@ export function Plan({ id }: { id: string }) {
       {screen === "main" && owner && (
         <section className="mt-6">
           <p className="text-sm text-soft">Máy này tự nhớ kèo của bạn. Muốn chốt từ máy khác thì chép link quản lý, đừng gửi link đó cho tụi nó.</p>
-          <button className="link" onClick={async () => setCopied((await copyText(manageLink(id))) ? "Đã chép link quản lý." : "Chưa chép được link quản lý.")}>Chép link quản lý</button>
+          <button data-track="plan-link-quan-ly" className="link" onClick={async () => setCopied((await copyText(manageLink(id))) ? "Đã chép link quản lý." : "Chưa chép được link quản lý.")}>Chép link quản lý</button>
           <p role="status">{copied}</p>
         </section>
       )}

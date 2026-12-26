@@ -45,25 +45,25 @@ export function Final({ plan, decided, onOpen }: { plan: PlanView; decided: NonN
         </p>
         {!past && (
           <div className="mt-4 flex flex-wrap gap-2">
-            <button className="btn-main grow" onClick={addToCalendar}>Thêm vào lịch</button>
-            {place && <a className="btn-line grow" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`}>Mở bản đồ</a>}
+            <button data-track="plan-lich" className="btn-main grow" onClick={addToCalendar}>Thêm vào lịch</button>
+            {place && <a data-track="plan-ban-do" className="btn-line grow" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`}>Mở bản đồ</a>}
           </div>
         )}
-        {past && plan.owner && !called && coming.length > 0 && <button className="btn-main mt-4 w-full" onClick={() => onOpen("roll")}>Điểm danh</button>}
+        {past && plan.owner && !called && coming.length > 0 && <button data-track="plan-nut-diem-danh" className="btn-main mt-4 w-full" onClick={() => onOpen("roll")}>Điểm danh</button>}
       </div>
       <p role="status" className="mt-2 break-words">{note}</p>
       {plan.owner && (
         <div className="flex flex-wrap gap-x-5">
-          {plan.times.some((t) => t > plan.now) && <button className="link" onClick={() => onOpen("pick")}>Đổi giờ, chỗ</button>}
-          {!past && <button className="link" onClick={async () => setNote(await sendLink(`${location.origin}/plan/${plan.id}`))}>Gửi link</button>}
-          {called && <button className="link" onClick={() => onOpen("roll")}>Điểm danh lại</button>}
+          {plan.times.some((t) => t > plan.now) && <button data-track="plan-doi" className="link" onClick={() => onOpen("pick")}>Đổi giờ, chỗ</button>}
+          {!past && <button data-track="plan-gui" className="link" onClick={async () => setNote(await sendLink(`${location.origin}/plan/${plan.id}`))}>Gửi link</button>}
+          {called && <button data-track="plan-nut-diem-danh" className="link" onClick={() => onOpen("roll")}>Điểm danh lại</button>}
         </div>
       )}
 
       {gone.length > 0 && <Tickets gone={gone} title={plan.title} me={plan.me} />}
       {called && !gone.length && <p className="sheet mt-4 text-lg font-semibold text-green">Đủ mặt hết, không đứa nào xù. Uy tín.</p>}
       <People plan={plan} />
-      {!plan.owner && <Link href={`/plan?from=${plan.id}`} className="btn-line mt-6 w-full">Rủ kèo của bạn</Link>}
+      {!plan.owner && <Link data-track="plan-ru-tiep" href={`/plan?from=${plan.id}`} className="btn-line mt-6 w-full">Rủ kèo của bạn</Link>}
     </>
   );
 }
@@ -100,7 +100,7 @@ function Tickets({ gone, title, me }: { gone: Vote[]; title: string; me: number 
       <div style={{ aspectRatio: `${TICKET.width}/${TICKET.height}` }} className="mx-auto mt-3 max-w-sm">
         {image && <img key={image.url} src={image.url} alt={`Phiếu Trùm xù kèo của ${player}`} className="stamp w-full" />}
       </div>
-      <button className="btn-main mt-3 w-full" disabled={!image} onClick={async () => { if (image) { haptic("success"); setNote(await shareImage(image, `${player} vừa nhận phiếu Trùm xù kèo.`)); } }}>Chia sẻ phiếu</button>
+      <button data-track="plan-chia-phieu" className="btn-main mt-3 w-full" disabled={!image} onClick={async () => { if (image) { haptic("success"); setNote(await shareImage(image, `${player} vừa nhận phiếu Trùm xù kèo.`)); } }}>Chia sẻ phiếu</button>
       <p role="status" className="mt-2">{note}</p>
     </section>
   );
