@@ -10,7 +10,7 @@ import { insight as quiz, sampleCode } from "../../quiz/insight.ts";
 import { TEMPLATES } from "../../quiz/content/templates.ts";
 import { BUSY, forgetCount, kept } from "../api/index.ts";
 import { GOALS } from "../content/rules.ts";
-import { addDays, allowList, DAY, dayOf, marksOf, parseSession, visibleTimes, type Report, type SessionRow } from "../shared.ts";
+import { RAW_PAGE, addDays, allowList, DAY, dayOf, marksOf, parseSession, visibleTimes, type Report, type SessionRow } from "../shared.ts";
 import { findIssues, funnelsOf, nearShare, returnsOf, screenName, stopsOf, todayOf } from "../web/analyze.ts";
 
 const KEY = "khoa-thu-nghiem";
@@ -207,6 +207,30 @@ it("xem các phiên theo dấu, lọc theo máy", async () => {
   expect((await get(`sessions?mark=${encodeURIComponent("x:/q/:id#-1")}&os=android`, KEY)).body).toEqual([]);
   expect((await get("sessions?mark=all&place=web", KEY)).body).toHaveLength(1);
   expect((await get(`sessions?mark=${encodeURIComponent('a") OR 1=1 --')}`, KEY)).status).toBe(400);
+});
+
+it("dữ liệu thô: cần khóa, lọc được, xem tiếp không sót không trùng", async () => {
+  expect((await get("raw")).status).toBe(401);
+  await send(session(full));
+  await send(session(quit, { os: "iphone", place: "zalo" }));
+  const [one] = (await get("raw?os=iphone", KEY)).body;
+  expect(one).toMatchObject({ os: "iphone", place: "zalo", weight: 1, sends: 1, steps: quit, marks: { all: expect.any(Number) } });
+  expect((await get("raw?app=quiz", KEY)).body).toHaveLength(2);
+  expect((await get("raw?app=chat", KEY)).body).toEqual([]);
+  for (const bad of ["after=x", `app=${encodeURIComponent('a") OR 1=1')}`]) expect((await get(`raw?${bad}`, KEY)).status).toBe(400);
+  // 120 phiên, nhiều phiên trùng giờ bắt đầu và nằm ở hai ngày
+  await env.DB.prepare(`WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c WHERE x < 120) INSERT INTO insight_sessions (day, id, started_at, weight, size, os, place, info, steps, marks)
+    SELECT CASE WHEN x > 60 THEN ?1 ELSE ?2 END, 'z' || printf('%015d', x), CASE WHEN x > 60 THEN ?3 ELSE ?4 END, 1, 1, 'khac', '', '{}', '[]', '{}' FROM c`)
+    .bind(dayOf(Date.now()), dayOf(Date.now() - DAY), Date.now(), Date.now() - DAY).run();
+  const ids: string[] = [];
+  for (let after = "", n = RAW_PAGE; n === RAW_PAGE;) {
+    const { body } = await get(`raw?os=khac&after=${after}`, KEY);
+    n = body.length;
+    ids.push(...body.map((r: { id: string }) => r.id));
+    after = `${body.at(-1)?.startedAt}.${body.at(-1)?.id}`;
+  }
+  expect(ids).toHaveLength(120);
+  expect(new Set(ids).size).toBe(120);
 });
 
 it("dọn mỗi giờ: chốt số tổng của ngày cũ, xóa chi tiết sau 30 ngày, số xem được không đổi", async () => {
