@@ -6,6 +6,8 @@ export type App = { Bindings: Env };
 
 /** Phần máy chủ của một app. Khai trong worker/features.ts. */
 export interface ApiFeature {
+  /** Tên app trong số liệu vận hành. Thiếu thì lấy đoạn đầu của đường dẫn API. */
+  name?: string;
   /** Các đường dẫn sau /api. */
   routes: Hono<App>;
   /** Đường dẫn nhận dữ liệu lớn hơn 64 KB: { "/api/images": số byte }. */

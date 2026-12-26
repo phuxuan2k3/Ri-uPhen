@@ -25,11 +25,27 @@ migrations/          cơ sở dữ liệu, dùng chung cho mọi app
 ## Luật chung
 
 - App không import từ app khác. Hai app cùng cần thì chuyển lên `core/`.
-- Tìm trong `core/` trước khi viết hàm mới. Đã có: gọi API, lưu máy, chia sẻ, haptic, vuốt lùi, chuyển màn, nén ảnh, danh sách rê tay, con cua, vẽ phiếu (`core/web/ticket.ts`), thông báo đẩy (`core/push.ts` ở máy chủ, `addPushTargets` ở giao diện).
+- Tìm trong `core/` trước khi viết hàm mới. Đã có: gọi API, lưu máy, chia sẻ, haptic, vuốt lùi, chuyển màn, nén ảnh, danh sách rê tay, con cua, vẽ phiếu (`core/web/ticket.ts`), thông báo đẩy (`core/push.ts` ở máy chủ, `addPushTargets` ở giao diện), ghi số liệu vận hành (`core/metrics.ts`).
 - `app/`, `core/`, `worker/` ảnh hưởng mọi app: sửa ít, nói rõ trong báo cáo, và chạy bài thử của mọi app.
 - Migration: thêm file mới tên `<ngày giờ>_<app>_<việc>.sql`, ví dụ `202612281030_split_init.sql`. Không sửa file đã chạy.
 - Màu chỉ lấy từ token trong `app/styles.css`. Điện thoại trước, ít nút, chữ đời thường.
 - Không deploy và không chạy lệnh có `--remote` khi chủ dự án chưa đồng ý.
+
+## Ghi số liệu
+
+Mọi lượt API và trang đã được đếm sẵn ở `worker/measure.ts`, app mới chỉ cần khai `name` trong `ApiFeature`. Muốn ghi thêm thì gọi ở máy chủ, không cần `await`, không bao giờ ném lỗi:
+
+```ts
+recordMetric(env, { app: "chat", name: "chat_messages", value: 12 });
+```
+
+- `name` và `detail` là chữ cố định, không dấu, viết sẵn trong code. Không ghi mã, tên người, nội dung hay đường dẫn thật.
+- Gói miễn phí nhận 100.000 điểm mỗi ngày: gom lại rồi ghi, đừng ghi theo từng tin.
+- Grafana đang chờ các tên này:
+  - `chat_messages`: số tin của một phòng từ lần ghi trước, ghi nhiều nhất mỗi phút một lần.
+  - `chat_online`: số người đang nối trong một phòng, mỗi phút một lần khi phòng có hoạt động. Không đánh thức phòng đang ngủ chỉ để ghi.
+  - `client_error`: một lượt mở gặp lỗi trên máy người dùng, mỗi lượt mở ghi nhiều nhất một lần; `detail` là tên API theo mẫu và loại lỗi.
+- Thêm số liệu mới thì thêm biểu đồ trong `features/monitor/grafana/dashboard.json`. Không đổi thứ tự cột trong `core/metrics.ts`.
 
 ## Git
 
