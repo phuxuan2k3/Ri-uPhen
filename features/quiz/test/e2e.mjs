@@ -3,6 +3,7 @@
 // "iphone" dùng WebKit (nhân Safari), cần cài trước: npx playwright-core install webkit
 import assert from "node:assert/strict";
 import { chromium, devices, webkit } from "playwright-core";
+import { settle } from "../../../core/test/settle.mjs";
 const base = process.argv[2] ?? "http://localhost:8787";
 const shots = process.argv[3];
 const mode = process.argv[4] ?? "android";
@@ -19,8 +20,7 @@ async function phone() {
   return page;
 }
 async function shot(page, name, fullPage = false) {
-  // Máy chậm thì màn còn đang phóng to: đợi hiệu ứng chạy xong rồi mới đo
-  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getComputedTiming().endTime === Infinity));
+  await settle(page);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   assert.ok(overflow <= 0, `${name}: tràn ngang ${overflow}px`);
   // Mọi thứ bấm được phải cao ít nhất 44px, ô nhập phải từ 16px để iPhone không tự phóng to
@@ -67,6 +67,7 @@ const bigPhoto = async (page) => ({ name: "anh.png", mimeType: "image/png", buff
 const name0 = (page) => page.getByLabel("Hôm nay bạn là");
 /** Chữ phải đủ tương phản với nền (4.5:1) ở mọi theme. */
 async function contrast(page, where) {
+  await settle(page);
   const bad = await page.evaluate(() => {
     const rgb = (c) => { const x = document.createElement("canvas").getContext("2d"); x.fillStyle = c; x.fillRect(0, 0, 1, 1); return x.getImageData(0, 0, 1, 1).data; };
     const lum = (c) => [0, 1, 2].map((i) => { const v = c[i] / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
@@ -164,6 +165,7 @@ try {
   await slide("pointerdown", 0);
   for (const i of [1, 1, 2]) await slide("pointermove", i);
   await owner.waitForTimeout(350);
+  await settle(owner);
   const heights = await owner.evaluate(() => [...document.querySelectorAll(".slide-item")].map((el) => el.getBoundingClientRect().height / el.offsetHeight));
   assert.ok(heights[2] > 1.2 && heights[1] < 1 && heights[3] < 1, `mục đang rê phải to lên: ${heights}`);
   assert.equal(await owner.evaluate(() => window.buzz), 3, "mỗi mục rung đúng một lần");

@@ -50,17 +50,18 @@ export function Room({ id }: { id: string }) {
   const inner = useRef<HTMLDivElement>(null);
   const stuck = useRef(true);
   const top = useRef(0);
+  const touching = useRef(false); // tay còn trên màn hình thì không tự cuộn
   const [unseen, setUnseen] = useState(0);
   const lastId = lines.at(-1)?.m.id ?? 0;
   const seenId = useRef(0);
   const toEnd = () => { stuck.current = true; list.current?.scrollTo(0, list.current.scrollHeight); };
   useLayoutEffect(() => {
-    if (stuck.current) { toEnd(); seenId.current = lastId; } else setUnseen(lines.filter((l) => l.m.id > seenId.current).length);
+    if (stuck.current) { if (!touching.current) toEnd(); seenId.current = lastId; } else setUnseen(lines.filter((l) => l.m.id > seenId.current).length);
   }, [lines, s.outbox.length]);
   const ready = !s.stop && !!s.room;
   useEffect(() => { // bàn phím mở hay cảm xúc làm tin cao thêm thì vẫn ở cuối
     if (!list.current || !inner.current) return;
-    const watch = new ResizeObserver(() => { if (stuck.current) toEnd(); });
+    const watch = new ResizeObserver(() => { if (stuck.current && !touching.current) toEnd(); });
     watch.observe(list.current);
     watch.observe(inner.current);
     return () => watch.disconnect();
@@ -138,7 +139,8 @@ export function Room({ id }: { id: string }) {
       )}
 
       <div className="relative min-h-0 flex-1">
-        <div ref={list} className="h-full overflow-y-auto overscroll-contain" onScroll={(e) => {
+        <div ref={list} className="h-full overflow-y-auto overscroll-contain" onTouchStart={() => { touching.current = true; }}
+          onTouchEnd={(e) => { touching.current = e.touches.length > 0; }} onTouchCancel={() => { touching.current = false; }} onScroll={(e) => {
           const el = e.currentTarget;
           // Khung co lại vì bàn phím cũng rời đáy, nên chỉ thôi bám khi người dùng thật sự cuộn lên
           if (el.scrollHeight - el.scrollTop - el.clientHeight < 60) stuck.current = true;
@@ -146,7 +148,7 @@ export function Room({ id }: { id: string }) {
           top.current = el.scrollTop;
           if (stuck.current) { seenId.current = lastId; if (unseen) setUnseen(0); }
         }}>
-          <div ref={inner} className="flex min-h-full flex-col justify-end py-3">
+          <div ref={inner} className="flex min-h-[calc(100%+1px)] flex-col justify-end py-3">{/* cao hơn khung 1px để ít tin vẫn cuộn được trong khung */}
             {blocked.length > 0 && (
               <button data-track="chat-bo-chan" className="press mx-auto min-h-11 px-3 text-sm text-soft underline underline-offset-4" onClick={() => { setBlocked([]); saveBlocked(id, []); }}>Đang chặn {blocked.length} người. Bỏ chặn</button>
             )}

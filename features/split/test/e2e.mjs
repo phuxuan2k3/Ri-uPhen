@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import jsQR from "jsqr";
 import { chromium, devices, webkit } from "playwright-core";
+import { settle } from "../../../core/test/settle.mjs";
 const base = process.argv[2] ?? "http://localhost:8787";
 const shots = process.argv[3];
 const mode = process.argv[4] ?? "android";
@@ -63,6 +64,7 @@ async function look(page, name) {
   for (const theme of ["thuong", "noel"]) {
     await page.getByRole("switch", { name: "Giáng sinh" }).evaluate((el, on) => { if ((el.getAttribute("aria-checked") === "true") !== on) el.click(); }, theme === "noel");
     await page.waitForTimeout(400);
+    await settle(page);
     await check(page, `${name}, ${theme}`);
     await contrast(page, `${name}, ${theme}`);
     if (shots) await page.screenshot({ path: `${shots}/${name}-${theme}.png`, fullPage: true });
