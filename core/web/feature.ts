@@ -13,8 +13,10 @@ export interface WebFeature {
   routes: [string, (params: Record<string, string>) => ReactNode][];
   /** Số tin mới hiện trên icon. */
   useBadge?: () => number;
-  /** Nút thêm vào thanh góc phải. */
-  Toolbar?: ComponentType;
+  /** Các tin của app trong trang Thông báo. Không có tin thì không vẽ gì. Mở ra là tính đã xem. */
+  Notices?: ComponentType;
+  /** Một câu ở chân trang khi đang trong app, ví dụ bao lâu thì xóa dữ liệu. */
+  footer?: string;
   /** Chạy một lần lúc mở trang. */
   start?: () => void;
 }

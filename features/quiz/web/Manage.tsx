@@ -5,7 +5,8 @@ import { messageOf, request } from "../../../core/web/request.ts";
 import { copyText, shareNative } from "../../../core/web/share.ts";
 import { verdict, type ManagedQuiz } from "../shared.ts";
 import { CommentForm } from "./CommentForm.tsx";
-import { enablePush, markSeen, pushState } from "./inbox.ts";
+import { enablePush, pushState } from "../../../core/web/push.ts";
+import { markSeen } from "./inbox.ts";
 import { forgetQuiz, ownedQuizzes, saveDraft, withKey } from "./store.ts";
 
 export function Manage({ id }: { id: string }) {

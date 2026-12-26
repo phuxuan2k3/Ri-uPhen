@@ -1,9 +1,10 @@
 import type { WebFeature } from "../../../core/web/feature.ts";
+import { addPushTargets } from "../../../core/web/push.ts";
+import { ownedQuizzes } from "./store.ts";
 import { Crab } from "../../../core/web/icons.tsx";
-import { BellButton } from "./BellButton.tsx";
 import { Editor } from "./Editor.tsx";
 import { Manage } from "./Manage.tsx";
-import { Notifications } from "./Notifications.tsx";
+import { Notices } from "./Notices.tsx";
 import { Play } from "./Play.tsx";
 import { RieuPhen } from "./RieuPhen.tsx";
 import { countNews, useInbox, watchInbox } from "./inbox.ts";
@@ -18,9 +19,12 @@ export const quiz: WebFeature = {
     ["/create", () => <Editor />],
     ["/q/:id", ({ id }) => <Play key={id} id={id!} />],
     ["/manage/:id", ({ id }) => <Manage key={id} id={id!} />],
-    ["/notifications", () => <Notifications />],
   ],
   useBadge: () => countNews(useInbox()),
-  Toolbar: BellButton,
-  start: watchInbox,
+  Notices,
+  footer: "Quiz tự xóa sau 1 ngày không ai làm.",
+  start() {
+    addPushTargets(() => ownedQuizzes().slice(0, 20).map(({ id, token }) => ({ path: `/quizzes/${id}/push`, token })));
+    watchInbox();
+  },
 };

@@ -1,5 +1,5 @@
 // Thông báo đẩy (Web Push). Gửi tín hiệu rỗng, không kèm tên hay điểm, nên không phải mã hóa nội dung
-// và máy chủ của Google/Apple/Mozilla không biết gì về quiz. Câu chữ nằm trong public/sw.js.
+// và máy chủ của Google/Apple/Mozilla không biết nội dung. Câu chữ nằm trong public/sw.js.
 
 type PushEnv = Env & { VAPID_PRIVATE_KEY?: string }; // khóa riêng dạng JWK; thiếu thì tắt thông báo đẩy
 
@@ -27,14 +27,17 @@ export function pushKey(env: Env): string | null {
   return jwk && base64url(`\x04${fromBase64url(jwk.x!)}${fromBase64url(jwk.y!)}`);
 }
 
-export async function notifyOwner(env: Env, quizId: string, origin: string): Promise<void> {
+/**
+ * Báo tới các máy đã đăng ký. Mỗi app tự giữ bảng địa chỉ của mình.
+ * topic: nhiều tin cùng topic dồn lại thì máy đang tắt chỉ nhận một. Trả về các địa chỉ đã chết để app xóa.
+ */
+export async function sendPush(env: Env, endpoints: string[], topic: string, origin: string): Promise<string[]> {
   const jwk = privateKey(env);
-  if (!jwk) return;
-  const { results } = await env.DB.prepare("SELECT endpoint FROM push_subs WHERE quiz_id = ?").bind(quizId).all<{ endpoint: string }>();
-  if (!results.length) return;
+  if (!jwk || !endpoints.length) return [];
+  const dead: string[] = [];
   const key = await crypto.subtle.importKey("jwk", jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
 
-  await Promise.allSettled(results.map(async ({ endpoint }) => {
+  await Promise.allSettled(endpoints.map(async (endpoint) => {
     const claims = { aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: origin };
     const unsigned = `${base64url('{"typ":"JWT","alg":"ES256"}')}.${base64url(JSON.stringify(claims))}`;
     const signature = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(unsigned));
@@ -44,11 +47,12 @@ export async function notifyOwner(env: Env, quizId: string, origin: string): Pro
       headers: {
         Authorization: `vapid t=${unsigned}.${base64url(new Uint8Array(signature))}, k=${pushKey(env)}`,
         TTL: "86400",
-        Topic: quizId, // nhiều người làm liền nhau thì máy đang tắt chỉ nhận một thông báo
+        Topic: topic,
       },
     });
     if (res.status === 404 || res.status === 410) // người dùng đã tắt thông báo
-      await env.DB.prepare("DELETE FROM push_subs WHERE endpoint = ?").bind(endpoint).run();
+      dead.push(endpoint);
     else if (!res.ok) console.warn("push", res.status);
   }));
+  return dead;
 }

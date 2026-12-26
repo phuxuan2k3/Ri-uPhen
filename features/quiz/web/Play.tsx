@@ -7,7 +7,7 @@ import { loadName, saveName } from "../../../core/web/name.ts";
 import { openPhoto, type Picture } from "../../../core/web/photo.ts";
 import { ApiError, messageOf, request } from "../../../core/web/request.ts";
 import { useScreens } from "../../../core/web/screens.ts";
-import { inAppBrowser, shareNative } from "../../../core/web/share.ts";
+import { shareImage } from "../../../core/web/share.ts";
 import { imageUrl, isAboutOwner, optionLabel, parseComment, quizTitle, verdict, type AttemptResult, type PublicQuestion, type PublicQuiz } from "../shared.ts";
 import { CommentBar, CommentForm } from "./CommentForm.tsx";
 import { OptionButton, StepFrame } from "./StepFrame.tsx";
@@ -210,11 +210,7 @@ function Result({ quiz, played }: { quiz: PublicQuiz; played: Played }) {
   async function share() {
     if (!image) return;
     const link = location.origin + location.pathname;
-    if (await shareNative({ files: [image.file], text: `Mình đúng ${score}/${total} câu ${isAboutOwner(quiz.kind) ? "về" : "đố của"} ${quiz.name}. Bạn thử xem: ${link}` })) return;
-    if (inAppBrowser()) return setNote("Nhấn giữ vào phiếu để lưu, hoặc chụp màn hình nhé.");
-    const a = Object.assign(document.createElement("a"), { href: image.url, download: image.file.name });
-    a.click();
-    setNote("Nếu ảnh chưa tải về, bạn nhấn giữ vào phiếu hoặc chụp màn hình.");
+    setNote(await shareImage(image, `Mình đúng ${score}/${total} câu ${isAboutOwner(quiz.kind) ? "về" : "đố của"} ${quiz.name}. Bạn thử xem: ${link}`));
   }
 
   return (

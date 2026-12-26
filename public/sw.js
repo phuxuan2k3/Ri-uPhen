@@ -1,8 +1,9 @@
 // Chỉ dùng để nhận thông báo, không lưu trang để chạy ngoại tuyến.
-const LINES = ["Có nạn nhân mới sập bẫy quiz của bạn", "Có đứa vừa làm quiz, vào coi nó sai cỡ nào", "Có biến ở quiz của bạn, vào hóng liền"];
+// Tín hiệu báo không kèm nội dung nên câu chữ phải hợp với mọi app.
+const LINES = ["Có biến, vào hóng liền", "Có đứa vừa đụng tới bạn, vào coi", "Tụi nó réo bạn kìa"];
 addEventListener("push", (e) => {
   e.waitUntil(registration.showNotification("RiêuPhen", {
-    body: LINES[Math.floor(Math.random() * LINES.length)], icon: "/icon-192.png", tag: "quiz", renotify: true, data: "/notifications",
+    body: LINES[Math.floor(Math.random() * LINES.length)], icon: "/icon-192.png", tag: "tin", renotify: true, data: "/notifications",
   }));
 });
 addEventListener("notificationclick", (e) => {

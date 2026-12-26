@@ -1,7 +1,7 @@
 import { body, DAY, randomId, sha256, type App } from "../../../core/api.ts";
 import { Hono, type Context } from "hono";
 import { cleanText, parseName } from "../../../core/text.ts";
-import { isPushEndpoint, notifyOwner, pushKey } from "./push.ts";
+import { isPushEndpoint, sendPush } from "../../../core/push.ts";
 import { grade, imagesOf, LIMITS, parseComment, parseQuiz, type AttemptResult, type Inbox, type InboxItem, type Kind, type ManagedQuiz, type PublicQuiz, type Question } from "../shared.ts";
 
 export interface QuizRow {
@@ -31,6 +31,13 @@ async function findOwned(c: Context<App>, id: string): Promise<QuizRow | null> {
   const row = await findQuiz(c.env.DB, id);
   if (!row) return null;
   return (await sha256(c.req.header("x-owner-token") ?? "")) === row.owner_hash ? row : null;
+}
+
+/** Báo cho các máy của chủ quiz. */
+async function notifyOwner(env: Env, quizId: string, origin: string): Promise<void> {
+  const { results } = await env.DB.prepare("SELECT endpoint FROM push_subs WHERE quiz_id = ?").bind(quizId).all<{ endpoint: string }>();
+  for (const endpoint of await sendPush(env, results.map((r) => r.endpoint), quizId, origin))
+    await env.DB.prepare("DELETE FROM push_subs WHERE endpoint = ?").bind(endpoint).run();
 }
 
 const NOT_FOUND = { message: "Không tìm thấy quiz. Có thể quiz đã hết hạn hoặc bị xóa." };
@@ -236,8 +243,6 @@ routes.post("/inbox", async (c) => {
   inbox.items = inbox.items.sort((a, b) => b.createdAt - a.createdAt).slice(0, 30);
   return c.json(inbox);
 });
-
-routes.get("/push-key", (c) => c.json({ key: pushKey(c.env) }));
 
 routes.post("/quizzes/:id/push", async (c) => {
   const row = await findOwned(c, c.req.param("id"));

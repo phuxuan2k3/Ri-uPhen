@@ -48,31 +48,3 @@ export function watchInbox() {
   setInterval(check, 60_000);
   document.addEventListener("visibilitychange", check);
 }
-
-const hasPush = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
-/** iPhone chỉ cho nhận thông báo khi app được thêm vào màn hình chính. */
-export type PushState = "off" | "on" | "blocked" | "iphone" | "none";
-export function pushState(): PushState {
-  if (!hasPush()) return /iPhone/.test(navigator.userAgent) && !matchMedia("(display-mode: standalone)").matches ? "iphone" : "none";
-  if (Notification.permission === "denied") return "blocked";
-  return Notification.permission === "granted" && load("push", true) ? "on" : "off";
-}
-
-/** Báo về máy này khi quiz của mình có tin. Phải gọi từ cú chạm nếu chưa được cấp quyền. */
-export async function enablePush(): Promise<PushState> {
-  if ((await Notification.requestPermission()) !== "granted") return pushState();
-  const { key } = await request<{ key: string | null }>("GET", "/push-key");
-  if (!key) return "none";
-  await navigator.serviceWorker.register("/sw.js");
-  const worker = await navigator.serviceWorker.ready;
-  const sub = (await worker.pushManager.getSubscription()) ?? (await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }));
-  await Promise.allSettled(ownedQuizzes().slice(0, 20).map(({ id, token }) => request("POST", `/quizzes/${id}/push`, { data: { endpoint: sub.endpoint }, token })));
-  save("push", true);
-  return "on";
-}
-export async function disablePush(): Promise<PushState> {
-  save("push", false);
-  const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
-  await sub?.unsubscribe(); // địa chỉ hết hiệu lực, máy chủ tự xóa ở lần gửi kế tiếp
-  return "off";
-}
