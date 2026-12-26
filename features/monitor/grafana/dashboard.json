@@ -241,7 +241,7 @@
     {
       "id": 4,
       "type": "stat",
-      "title": "Cao nhất một phút (24 giờ)",
+      "title": "Phút đông nhất, trung bình (24 giờ)",
       "datasource": {
         "type": "vertamedia-clickhouse-datasource",
         "uid": "rieuphen-ae"
@@ -259,7 +259,7 @@
             "type": "vertamedia-clickhouse-datasource",
             "uid": "rieuphen-ae"
           },
-          "query": "SELECT max(luot) AS cao_nhat FROM (SELECT intDiv(toUInt32(timestamp), 60) AS moc, sum(_sample_interval * double1) AS luot FROM rieuphen_metrics WHERE timestamp > now() - INTERVAL '1' DAY AND blob1 IN ('api', 'page') GROUP BY moc)",
+          "query": "SELECT max(luot) / 60 AS cao_nhat FROM (SELECT intDiv(toUInt32(timestamp), 60) AS moc, sum(_sample_interval * double1) AS luot FROM rieuphen_metrics WHERE timestamp > now() - INTERVAL '1' DAY AND blob1 IN ('api', 'page') GROUP BY moc)",
           "rawQuery": true,
           "editorMode": "sql",
           "format": "table",
@@ -289,7 +289,8 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "short"
+          "unit": "reqps",
+          "decimals": 2
         },
         "overrides": []
       }
@@ -297,7 +298,7 @@
     {
       "id": 5,
       "type": "stat",
-      "title": "Cao nhất một giây (24 giờ)",
+      "title": "Giây đông nhất (24 giờ)",
       "datasource": {
         "type": "vertamedia-clickhouse-datasource",
         "uid": "rieuphen-ae"
@@ -345,7 +346,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "short"
+          "unit": "reqps"
         },
         "overrides": []
       }
@@ -385,7 +386,7 @@
     {
       "id": 7,
       "type": "timeseries",
-      "title": "Lượt gọi mỗi phút, tách thành công và lỗi",
+      "title": "Lưu lượng, tách thành công và lỗi",
       "datasource": {
         "type": "vertamedia-clickhouse-datasource",
         "uid": "rieuphen-ae"
@@ -403,7 +404,7 @@
             "type": "vertamedia-clickhouse-datasource",
             "uid": "rieuphen-ae"
           },
-          "query": "SELECT $timeSeries AS t, blob5 AS nhom, sum(_sample_interval * double1) * 60 / $interval AS luot FROM rieuphen_metrics WHERE $timeFilter AND blob1 IN ('api', 'page') GROUP BY t, nhom ORDER BY t",
+          "query": "SELECT $timeSeries AS t, blob5 AS nhom, sum(_sample_interval * double1) / $interval AS luot FROM rieuphen_metrics WHERE $timeFilter AND blob1 IN ('api', 'page') GROUP BY t, nhom ORDER BY t",
           "rawQuery": true,
           "editorMode": "sql",
           "format": "time_series",
@@ -431,7 +432,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "reqps",
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
@@ -442,7 +443,8 @@
               "mode": "normal",
               "group": "A"
             }
-          }
+          },
+          "decimals": 2
         },
         "overrides": [
           {
@@ -707,7 +709,7 @@
     {
       "id": 10,
       "type": "timeseries",
-      "title": "Lượt mỗi phút từng API",
+      "title": "Lưu lượng từng API",
       "datasource": {
         "type": "vertamedia-clickhouse-datasource",
         "uid": "rieuphen-ae"
@@ -725,7 +727,7 @@
             "type": "vertamedia-clickhouse-datasource",
             "uid": "rieuphen-ae"
           },
-          "query": "SELECT $timeSeries AS t, blob2 AS api, sum(_sample_interval * double1) * 60 / $interval AS luot FROM rieuphen_metrics WHERE $timeFilter AND blob1 = 'api' AND blob2 LIKE '${api:raw}' AND blob7 LIKE '${version:raw}' GROUP BY t, api ORDER BY t",
+          "query": "SELECT $timeSeries AS t, blob2 AS api, sum(_sample_interval * double1) / $interval AS luot FROM rieuphen_metrics WHERE $timeFilter AND blob1 = 'api' AND blob2 LIKE '${api:raw}' AND blob7 LIKE '${version:raw}' GROUP BY t, api ORDER BY t",
           "rawQuery": true,
           "editorMode": "sql",
           "format": "time_series",
@@ -753,14 +755,15 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "reqps",
           "custom": {
             "drawStyle": "line",
             "lineWidth": 2,
             "fillOpacity": 10,
             "showPoints": "never",
             "spanNulls": true
-          }
+          },
+          "decimals": 2
         },
         "overrides": []
       }
