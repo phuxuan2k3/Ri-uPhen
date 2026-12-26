@@ -86,7 +86,7 @@ npx wrangler d1 execute quiz-db --remote --command="$(cat features/chat/scripts/
 
 ## Tự deploy
 
-Đẩy code lên `main` là GitHub chạy mọi bài thử, đạt hết thì tự cập nhật cơ sở dữ liệu và deploy (`.github/workflows/deploy.yml`). Trượt thì không deploy. Pull request chỉ chạy bài thử.
+Đẩy code lên `main` là GitHub build và chạy `npm test`, đạt thì tự cập nhật cơ sở dữ liệu và deploy (`.github/workflows/deploy.yml`). Trượt thì không deploy. Các bài bấm thử trên điện thoại giả lập chạy song song, tạm thời chỉ để báo. Pull request chỉ chạy bài thử.
 
 Cài một lần:
 
