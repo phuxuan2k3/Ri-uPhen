@@ -22,6 +22,7 @@ npm run test:e2e   # cả luồng trên Chrome, cần `npm run dev` đang chạy
 ## Sửa ở đâu
 
 - `features/quiz/`: app RiêuPhen. Bộ câu hỏi ở `content/templates.ts`, giới hạn và lời phê ở `shared.ts`, hình phiếu ở `web/ticket.ts`
+- `features/split/`: app Chia tiền. Luật chia ở `shared.ts`, mã QR ở `web/vietqr.ts`, danh sách ngân hàng ở `content/banks.ts`, câu cua nói ở `content/lines.ts`
 - `core/names.ts`: tên gợi ý
 - `app/`: màn hình chính, theme
 - `core/`: đồ dùng chung cho mọi app
@@ -46,6 +47,14 @@ Lần sau chỉ cần `npm run deploy`. Đổi `name` trong `wrangler.jsonc` tr�
 npm run stats      # số quiz, lượt mở, lượt làm xong, mỗi quiz kéo về bao nhiêu quiz mới
 npm run reports    # quiz bị báo cáo
 npx wrangler d1 execute quiz-db --remote --command "UPDATE quizzes SET hidden = 1 WHERE id = 'MÃ_QUIZ'"   # gỡ quiz
+```
+
+App Chia tiền:
+
+```sh
+npm run stats:split   # số nhóm, nhóm có từ 2 người mở link, nhóm có người bấm "Chuyển rồi"
+npx wrangler d1 execute quiz-db --remote --command "DELETE FROM split_groups WHERE id = 'MÃ_NHÓM'"   # gỡ nhóm
+node features/split/test/e2e.mjs http://localhost:8787   # cả luồng trên Chrome
 ```
 
 Số liệu chỉ tính quiz đang còn: quiz tự xóa sau 1 ngày không ai làm (tối đa 30 ngày).

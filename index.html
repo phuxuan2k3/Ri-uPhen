@@ -5,6 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#ffffff" />
     <script>
+      // Ngay sau khi lên bản mới, trong vài giây có máy chủ chưa có file mới và trang bị trắng: tự tải lại, tối đa 5 lần
+      (function () {
+        function retry() {
+          try {
+            var n = Number(sessionStorage.reloads || 0);
+            if (n >= 5) return;
+            sessionStorage.reloads = n + 1;
+            setTimeout(function () { location.reload(); }, 800 * (n + 1));
+          } catch (e) {} // không nhớ được số lần thì thôi, kẻo tải lại mãi
+        }
+        addEventListener("error", function (e) { if (/^(SCRIPT|LINK)$/.test(e.target.tagName) && /\/assets\//.test(e.target.src || e.target.href)) retry(); }, true);
+        addEventListener("vite:preloadError", retry);
+        addEventListener("load", function () { try { if (document.getElementById("root").firstChild) sessionStorage.removeItem("reloads"); } catch (e) {} });
+      })();
       // Chọn theme trước khi vẽ. Người dùng bật tắt ở màn hình chính, hoặc thêm ?theme=noel, ?theme=thuong
       (function () {
         var now = new Date(), pick = new URLSearchParams(location.search).get("theme");

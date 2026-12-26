@@ -198,6 +198,40 @@ try {
   await look(bell, "8-chuong");
   await bell.close();
 
+  // --- Link quản lý: mở ở máy khác là có quyền, mã không nằm lại trên thanh địa chỉ ---
+  await owner.goto(link);
+  await owner.evaluate(() => { navigator.clipboard.writeText = async (text) => void (window.copied = text); });
+  await button(owner, "Chép link quản lý").click();
+  await owner.getByText("Đã chép link quản lý.").waitFor();
+  await look(owner, "9-link-quan-ly");
+  const manage = await owner.evaluate(() => window.copied);
+  assert.match(manage, new RegExp(`/plan/${id}#[a-z0-9]{32}$`));
+  assert.equal(await button(na, "Chép link quản lý").count(), 0, "khách không có link quản lý");
+  const laptop = await phone("");
+  const sent = [];
+  laptop.on("request", (r) => sent.push(r.url()));
+  await laptop.goto(manage);
+  await button(laptop, "Chốt luôn").waitFor();
+  assert.equal(laptop.url(), link, "mã quản lý phải biến khỏi thanh địa chỉ");
+  assert.ok(!sent.some((url) => url.split("#")[0].includes(manage.split("#")[1])), "mã quản lý nằm trong đường dẫn gửi lên máy chủ");
+  await laptop.reload();
+  await button(laptop, "Chốt luôn").waitFor(); // máy này nhớ luôn quyền
+  await laptop.goto(`${base}/plan`);
+  await laptop.getByRole("link", { name: "Nhậu mừng Tí hết ế" }).waitFor();
+  assert.equal((await api("GET", `/plans/${id}`)).body.votes.length, 3, "mở link quản lý không tạo thêm phiếu");
+  // Mã sai thì chỉ là khách, và không làm mất phiếu của máy đó
+  await na.goto(`${base}/plan`);
+  await na.goto(`${link}#${"0".repeat(32)}`);
+  await na.getByText("Link quản lý không đúng").waitFor();
+  await na.getByText("Bạn chọn Đi.").waitFor();
+  assert.equal(await button(na, "Chốt luôn").count(), 0);
+  // Dán link quản lý ngay lúc đang xem kèo cũng nhận
+  const tablet = await phone("");
+  await tablet.goto(link);
+  await tablet.getByLabel("Bạn là").waitFor();
+  await tablet.evaluate((url) => { location.href = url; }, manage);
+  await button(tablet, "Chốt luôn").waitFor();
+
   // --- Người tạo chốt sớm rồi đổi ---
   await owner.goto(link);
   await button(owner, "Chốt luôn").click();
