@@ -1,4 +1,5 @@
 import type { WebFeature } from "../../../core/web/feature.ts";
+import { insight } from "../insight.ts";
 import { PUBLIC_ROOM } from "../shared.ts";
 import { NewRoom } from "./NewRoom.tsx";
 import { Room } from "./Room.tsx";
@@ -17,6 +18,7 @@ export const chat: WebFeature = {
   tagline: "Vô chợ tám cho vui",
   Icon: Bubbles,
   path: "/chat",
+  insight,
   routes: [
     ["/chat", () => <Room key={PUBLIC_ROOM} id={PUBLIC_ROOM} />],
     ["/chat/new", () => <NewRoom />],

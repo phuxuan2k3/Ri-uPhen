@@ -4,6 +4,7 @@ import { CopyButton } from "../../../core/web/CopyButton.tsx";
 import { haptic } from "../../../core/web/feel.ts";
 import { messageOf, request } from "../../../core/web/request.ts";
 import { copyText, shareNative } from "../../../core/web/share.ts";
+import { track } from "../../../core/web/track.ts";
 import { verdict, type ManagedQuiz } from "../shared.ts";
 import { CommentForm } from "./CommentForm.tsx";
 import { enablePush, pushState } from "../../../core/web/push.ts";
@@ -34,6 +35,8 @@ export function Manage({ id }: { id: string }) {
     document.addEventListener("visibilitychange", check);
     return () => { clearInterval(timer); document.removeEventListener("visibilitychange", check); };
   }, [refresh]);
+  const opened = !!quiz?.views;
+  useEffect(() => { if (opened) track("quiz-co-nguoi-mo"); }, [opened]);
 
   if (!quiz) {
     return error
@@ -69,9 +72,9 @@ export function Manage({ id }: { id: string }) {
       <div className="sheet mt-4">
         <div className="flex gap-2">
           <input readOnly className="field min-w-0 flex-1" value={link} aria-label="Link quiz" onFocus={(e) => e.target.select()} />
-          <CopyButton text={link} onDone={(ok) => setNote(copyNote(ok))} />
+          <CopyButton track="quiz-copy" text={link} onDone={(ok) => setNote(copyNote(ok))} />
         </div>
-        <button className="btn-main mt-3 w-full" onClick={async () => {
+        <button data-track="quiz-gui" className="btn-main mt-3 w-full" onClick={async () => {
           // Chỉ gửi đúng cái link: tiêu đề đã có trong thẻ xem trước
           if (await shareNative({ url: link })) haptic("success");
           else await copyLink();
@@ -110,8 +113,8 @@ export function Manage({ id }: { id: string }) {
                   <>
                     {c.reply && <p className="mt-1 rounded-xl bg-tint px-3 py-2 break-words">Bạn trả lời: {c.reply}</p>}
                     <div className="flex gap-5">
-                      <button className="link" aria-label={`${c.reply ? "Sửa trả lời" : "Trả lời"} ${c.name} câu ${c.question + 1}`} onClick={() => setReplying(c.id)}>{c.reply ? "Sửa trả lời" : "Trả lời"}</button>
-                      <button className="link text-red" aria-label={`Xóa bình luận của ${c.name}`} onClick={() => {
+                      <button data-track="quiz-tra-loi" className="link" aria-label={`${c.reply ? "Sửa trả lời" : "Trả lời"} ${c.name} câu ${c.question + 1}`} onClick={() => setReplying(c.id)}>{c.reply ? "Sửa trả lời" : "Trả lời"}</button>
+                      <button data-track="quiz-xoa-binh-luan" className="link text-red" aria-label={`Xóa bình luận của ${c.name}`} onClick={() => {
                         request("DELETE", `/quizzes/${id}/comments/${c.id}`, { token }).then(refresh, (err) => setError(messageOf(err)));
                       }}>Xóa</button>
                     </div>
@@ -123,22 +126,22 @@ export function Manage({ id }: { id: string }) {
         </>
       )}
 
-      <details className="sheet mt-6">
+      <details data-track="quiz-tuy-chon" className="sheet mt-6">
       <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-ink">Tùy chọn khác</summary>
       <p className="mt-2">Trình duyệt này tự nhớ quiz của bạn. Muốn mở ở máy khác thì chép link quản lý, và đừng gửi link đó cho người chơi.</p>
       <div className="mt-2 flex flex-wrap gap-x-5">
-        <Link href={`/q/${id}`} className="link">Chơi thử</Link>
-        {quiz.attempts.length === 0 && <button className="link" onClick={() => edit(false)}>Sửa câu hỏi</button>}
-        <button className="link" onClick={() => edit(true)}>Nhân bản thành quiz mới</button>
-        <button className="link" onClick={async () => setNote((await copyText(`${location.origin}/manage/${id}#${token}`)) ? "Đã chép link quản lý." : "Chưa chép được link quản lý.")}>Chép link quản lý</button>
-        {!confirming && <button className="link text-red" onClick={() => setConfirming(true)}>Xóa quiz</button>}
+        <Link href={`/q/${id}`} data-track="quiz-choi-thu" className="link">Chơi thử</Link>
+        {quiz.attempts.length === 0 && <button data-track="quiz-sua" className="link" onClick={() => edit(false)}>Sửa câu hỏi</button>}
+        <button data-track="quiz-nhan-ban" className="link" onClick={() => edit(true)}>Nhân bản thành quiz mới</button>
+        <button data-track="quiz-link-quan-ly" className="link" onClick={async () => setNote((await copyText(`${location.origin}/manage/${id}#${token}`)) ? "Đã chép link quản lý." : "Chưa chép được link quản lý.")}>Chép link quản lý</button>
+        {!confirming && <button data-track="quiz-xoa" className="link text-red" onClick={() => setConfirming(true)}>Xóa quiz</button>}
       </div>
       {quiz.attempts.length > 0 && <p className="text-soft">Đã có người chơi nên câu hỏi bị khóa, để điểm không bị lệch.</p>}
       {confirming && (
         <div className="sheet mt-3 border-red">
           <p>Xóa quiz và toàn bộ bảng điểm? Không khôi phục được.</p>
           <div className="mt-3 flex gap-3">
-            <button className="btn bg-danger text-white" onClick={remove}>Xóa quiz</button>
+            <button data-track="quiz-xoa" className="btn bg-danger text-white" onClick={remove}>Xóa quiz</button>
             <button className="btn-line" onClick={() => setConfirming(false)}>Giữ lại</button>
           </div>
         </div>

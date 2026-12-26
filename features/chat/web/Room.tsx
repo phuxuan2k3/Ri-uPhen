@@ -7,6 +7,7 @@ import { loadName, nextName, saveName } from "../../../core/web/name.ts";
 import { copyText, shareNative } from "../../../core/web/share.ts";
 import { load, save } from "../../../core/web/storage.ts";
 import { useViewHeight } from "../../../core/web/viewport.ts";
+import { track } from "../../../core/web/track.ts";
 import { LIMITS, messageProblem, nameOf, PUBLIC_ROOM, REACTIONS, tidy, typingLine, type Message } from "../shared.ts";
 import { Connection } from "./connection.ts";
 import { MessageSheet, Reaction, type Action } from "./MessageSheet.tsx";
@@ -103,7 +104,7 @@ export function Room({ id }: { id: string }) {
         <span className="size-28"><Crab mood={stop.mood} /></span>
         <h1 className="mt-2">{stop.title}</h1>
         <p className="mt-2 max-w-sm">{stop.text}</p>
-        {stop.button === "new" ? <Link href="/chat/new" className="btn-main mt-5">Mở phòng riêng</Link> : <button className="btn-main mt-5" onClick={() => setNaming(true)}>Đổi tên</button>}
+        {stop.button === "new" ? <Link data-track="chat-phong-rieng" href="/chat/new" className="btn-main mt-5">Mở phòng riêng</Link> : <button data-track="chat-doi-ten" className="btn-main mt-5" onClick={() => setNaming(true)}>Đổi tên</button>}
         {naming && <NameSheet name={name} onClose={() => setNaming(false)} onSave={rename} />}
       </div>
     );
@@ -118,20 +119,20 @@ export function Room({ id }: { id: string }) {
           <p className="truncate text-sm text-soft" aria-live="polite">{s.link === "on" ? `${s.online} người đang ở đây` : s.link === "lost" ? "Mất mạng, đang nối lại..." : "Đang vô chợ..."}</p>
         </div>
         {isPublic
-          ? <Link href="/chat/new" className="press flex min-h-11 shrink-0 items-center rounded-xl bg-tint px-3.5 font-semibold text-ink">Mở phòng riêng</Link>
+          ? <Link data-track="chat-phong-rieng" href="/chat/new" className="press flex min-h-11 shrink-0 items-center rounded-xl bg-tint px-3.5 font-semibold text-ink">Mở phòng riêng</Link>
           : <>
             {s.room?.owner && (
-              <button role="switch" aria-checked={s.room.locked} aria-label="Khóa phòng" onClick={() => { link.act({ t: "lock", on: !s.room!.locked }); link.note(s.room!.locked ? "Mở cửa rồi, ai có link vô được" : "Khóa cửa rồi, người mới không vô được"); }}
+              <button data-track="chat-khoa" role="switch" aria-checked={s.room.locked} aria-label="Khóa phòng" onClick={() => { link.act({ t: "lock", on: !s.room!.locked }); link.note(s.room!.locked ? "Mở cửa rồi, ai có link vô được" : "Khóa cửa rồi, người mới không vô được"); }}
                 className={`press grid size-11 shrink-0 place-items-center rounded-xl ${s.room.locked ? "bg-brand text-on-brand" : "bg-tint text-ink"}`}><Lock on={s.room.locked} /></button>
             )}
-            <button className="press min-h-11 shrink-0 rounded-xl bg-tint px-3.5 font-semibold text-ink" onClick={shareLink}>Gửi link</button>
+            <button data-track="chat-gui-link" className="press min-h-11 shrink-0 rounded-xl bg-tint px-3.5 font-semibold text-ink" onClick={shareLink}>Gửi link</button>
           </>}
       </div>
 
       {!warned && (
         <div className="mt-2 flex items-center gap-2 rounded-xl bg-tint-strong py-1 pl-4 text-sm">
           <p className="flex-1">Ở đây ai cũng đọc được, đừng để lộ thông tin riêng nha.</p>
-          <button className="press min-h-11 px-4 font-semibold text-ink" onClick={() => { setWarned(true); save("chat:warned", true); }}>Ok</button>
+          <button data-track="chat-da-hieu" className="press min-h-11 px-4 font-semibold text-ink" onClick={() => { setWarned(true); save("chat:warned", true); }}>Ok</button>
         </div>
       )}
 
@@ -143,7 +144,7 @@ export function Room({ id }: { id: string }) {
         }}>
           <div ref={inner} className="flex min-h-full flex-col justify-end py-3">
             {blocked.length > 0 && (
-              <button className="press mx-auto min-h-11 px-3 text-sm text-soft underline underline-offset-4" onClick={() => { setBlocked([]); saveBlocked(id, []); }}>Đang chặn {blocked.length} người. Bỏ chặn</button>
+              <button data-track="chat-bo-chan" className="press mx-auto min-h-11 px-3 text-sm text-soft underline underline-offset-4" onClick={() => { setBlocked([]); saveBlocked(id, []); }}>Đang chặn {blocked.length} người. Bỏ chặn</button>
             )}
             {s.link === "on" && !lines.length && !s.outbox.length && (
               <div className="m-auto text-center">
@@ -158,7 +159,7 @@ export function Room({ id }: { id: string }) {
                 <div key={m.id} className={`flex flex-col ${mine ? "items-end" : "items-start"} ${first ? "mt-3" : "mt-0.5"}`}>
                   {time && <p className="mb-2 self-center text-xs text-soft">{time}</p>}
                   {first && !mine && <p className="mb-0.5 max-w-[82%] truncate px-1 text-sm font-semibold" style={{ color: `var(--name-${m.who.color})` }}>{nameOf(m.who)}</p>}
-                  <button onClick={() => setPicked(m)} aria-haspopup="dialog"
+                  <button data-track="chat-mo-tin" onClick={() => setPicked(m)} aria-haspopup="dialog"
                     className={`press min-h-11 max-w-[82%] rounded-xl px-3.5 py-2 text-left leading-snug [overflow-wrap:anywhere] ${mine ? "origin-right bg-brand text-on-brand" : "origin-left bg-tint"} ${m.fresh ? "pop" : ""}`}>
                     {m.text}
                   </button>
@@ -172,7 +173,7 @@ export function Room({ id }: { id: string }) {
             })}
             {s.outbox.map((p) => (
               <div key={p.cid} className="mt-0.5 flex flex-col items-end">
-                <button disabled={!p.why} onClick={() => redo(p)} className={`press min-h-11 max-w-[82%] rounded-xl px-3.5 py-2 text-left leading-snug [overflow-wrap:anywhere] disabled:opacity-100 ${p.why ? "border-2 border-red bg-surface" : "bg-tint-strong"}`}>{p.text}</button>
+                <button data-track="chat-gui-lai" disabled={!p.why} onClick={() => redo(p)} className={`press min-h-11 max-w-[82%] rounded-xl px-3.5 py-2 text-left leading-snug [overflow-wrap:anywhere] disabled:opacity-100 ${p.why ? "border-2 border-red bg-surface" : "bg-tint-strong"}`}>{p.text}</button>
                 <p className={`mt-0.5 max-w-[82%] px-1 text-right text-sm text-balance ${p.why ? "text-red" : "text-soft"}`}>{p.why ? `${p.why}. ${p.refused ? "Chạm để sửa." : "Chạm để gửi lại."}` : "Đang gửi..."}</p>
               </div>
             ))}
@@ -190,11 +191,12 @@ export function Room({ id }: { id: string }) {
         if (wrong) { haptic("error"); return setProblem(wrong); }
         stuck.current = true;
         link.say(clean);
+        track("chat-nhan");
         setText("");
       }}>
         <CommentBar label="Tin nhắn" placeholder="Nhắn gì đi..." maxLength={LIMITS.text} value={text} onChange={(next) => { setText(next); setProblem(""); if (next.trim()) link.typing(); }}>
           {/* Giữ con trỏ ở ô nhập để bàn phím không cụp xuống sau mỗi tin */}
-          <button className="press min-h-12 shrink-0 px-5 font-semibold text-ink disabled:opacity-40" onMouseDown={(e) => e.preventDefault()} disabled={!text.trim()}>Gửi</button>
+          <button data-track="chat-gui" className="press min-h-12 shrink-0 px-5 font-semibold text-ink disabled:opacity-40" onMouseDown={(e) => e.preventDefault()} disabled={!text.trim()}>Gửi</button>
         </CommentBar>
         <button type="button" className="mt-0.5 flex min-h-11 max-w-full items-center px-5 text-sm text-soft" onClick={() => setNaming(true)}>
           <span className="truncate">Bạn là <b className="font-semibold text-text underline underline-offset-4">{s.me ? nameOf(s.me) : name}</b></span>

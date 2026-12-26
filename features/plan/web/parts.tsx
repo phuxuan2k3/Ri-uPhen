@@ -24,7 +24,7 @@ const Check = ({ on }: { on: boolean }) => (
 /** Ô chọn một mốc giờ hoặc một chỗ. single: chỉ được chọn một. */
 export function Choice(props: { on: boolean; onPick: () => void; disabled?: boolean; single?: boolean; note?: string; at?: number; text?: string; label: string }) {
   return (
-    <button type="button" data-haptic="strong" disabled={props.disabled} onClick={props.onPick} aria-label={props.label}
+    <button data-track="plan-chon" type="button" data-haptic="strong" disabled={props.disabled} onClick={props.onPick} aria-label={props.label}
       {...(props.single ? { role: "radio", "aria-checked": props.on } : { "aria-pressed": props.on })}
       className={`press flex min-h-14 w-full items-center gap-3 rounded-xl py-2 pr-4 text-left ${props.at === undefined ? "pl-4" : "pl-2"} ${props.on ? "bg-brand text-on-brand" : "bg-tint text-text"}`}>
       {props.at !== undefined && <Leaf at={props.at} />}

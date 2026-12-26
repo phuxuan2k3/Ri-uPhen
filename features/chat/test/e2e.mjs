@@ -58,10 +58,10 @@ const ready = (page) => page.getByText(/người đang ở đây/).waitFor();
 const inputSeen = (page) => box(page).evaluate((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= visualViewport.height + visualViewport.offsetTop + 1; });
 const sql = (command) => execFileSync("npx", ["wrangler", "d1", "execute", "quiz-db", "--local", "--json", "--command", command], { encoding: "utf8" });
 
-/** Một người vào bằng script, mỗi người một địa chỉ mạng giả (chỉ giả được khi chạy trên máy, Cloudflare tự ghi đè). */
+/** Một người vào bằng script, mỗi người một địa chỉ mạng giả (chỉ giả được khi chạy trên máy, Cloudflare chặn hẳn yêu cầu tự khai địa chỉ). */
 function robot(room, name) {
   const ip = `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 250)).join(".")}`;
-  const ws = new WebSocket(`${base.replace("http", "ws")}/api/chat/ws/${room}`, { headers: { Origin: base, "CF-Connecting-IP": ip } });
+  const ws = new WebSocket(`${base.replace("http", "ws")}/api/chat/ws/${room}`, { headers: { Origin: base, ...(base.includes("localhost") && { "CF-Connecting-IP": ip }) } });
   const got = [];
   const bot = { ws, got, code: 0, send: (e) => ws.send(JSON.stringify(e)) };
   ws.onmessage = (e) => got.push(JSON.parse(e.data));

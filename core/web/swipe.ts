@@ -1,5 +1,6 @@
 import { haptic } from "./feel.ts";
 import { canGoBack } from "./screens.ts";
+import { trackCard } from "./track.ts";
 
 const EDGE = 24; // sát mép để cho cử chỉ có sẵn của iPhone và Android, khỏi lùi hai lần
 
@@ -63,6 +64,7 @@ export function enableSwipeBack() {
       if (isCard) dispatchEvent(new CustomEvent("cardmove", { detail: move }));
       go = move.go ?? (side > 0 && canGoBack() ? () => history.back() : undefined);
     }
+    if (isCard && !cancelled && far >= 30) trackCard(go ? (side < 0 ? "next" : "previous") : "hut");
     if (!go) return place(el, 0, true);
     haptic();
     (document.activeElement as HTMLElement | null)?.blur(); // cất bàn phím

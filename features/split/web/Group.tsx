@@ -5,6 +5,7 @@ import { haptic } from "../../../core/web/feel.ts";
 import { ApiError, messageOf, request } from "../../../core/web/request.ts";
 import { useScreens } from "../../../core/web/screens.ts";
 import { copyText, shareNative } from "../../../core/web/share.ts";
+import { track } from "../../../core/web/track.ts";
 import { nagLine } from "../content/lines.ts";
 import { LIMITS, money, totalOf, type Expense, type Group as GroupInfo, type Transfer } from "../shared.ts";
 import { readHash, toHash, type Account } from "./account.ts";
@@ -76,7 +77,7 @@ export function Group({ id }: { id: string }) {
 
   if (!group) {
     return error
-      ? <><h1>Chưa mở được nhóm</h1><p className="mt-3 text-lg">{error}</p><Link href="/split" className="btn-main mt-6">Tạo nhóm mới</Link></>
+      ? <><h1>Chưa mở được nhóm</h1><p className="mt-3 text-lg">{error}</p><Link data-track="split-tao-tu-loi" href="/split" className="btn-main mt-6">Tạo nhóm mới</Link></>
       : <p role="status" className="text-lg">Đang mở nhóm…</p>;
   }
 
@@ -99,6 +100,7 @@ export function Group({ id }: { id: string }) {
       return;
     }
     haptic("success");
+    if (patch.expenses) track("split-ghi-xong");
     if (patch.title) remember({ title: patch.title });
     back();
   }
@@ -191,7 +193,7 @@ export function Group({ id }: { id: string }) {
               </>
             );
             const shape = "flex min-h-14 w-full items-center justify-between gap-3 py-2 text-left";
-            return <li key={i}>{token ? <button className={`press ${shape}`} onClick={() => open(`expense:${i}`)}>{row}</button> : <div className={shape}>{row}</div>}</li>;
+            return <li key={i}>{token ? <button data-track="split-sua-khoan" className={`press ${shape}`} onClick={() => open(`expense:${i}`)}>{row}</button> : <div className={shape}>{row}</div>}</li>;
           })}
         </ul>
       )}
@@ -202,19 +204,19 @@ export function Group({ id }: { id: string }) {
         </div>
       )}
       {token && expenses.length < LIMITS.expenses && (
-        <button className={`${expenses.length ? "btn-line" : "btn-main"} mt-3 w-full`} onClick={() => open(`expense:${expenses.length}`)}>Thêm khoản</button>
+        <button data-track="split-them-khoan" className={`${expenses.length ? "btn-line" : "btn-main"} mt-3 w-full`} onClick={() => open(`expense:${expenses.length}`)}>Thêm khoản</button>
       )}
       {token && expenses.length > 0 && <>{transferList()}{myPart}</>}
 
-      {expenses.length > 0 && <button className="link mt-4" onClick={() => open("ticket")}>Xem phiếu tổng kết</button>}
+      {expenses.length > 0 && <button data-track="split-tong-ket" className="link mt-4" onClick={() => open("ticket")}>Xem phiếu tổng kết</button>}
       {token && (
         <details className="sheet mt-4">
-          <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-ink">Tùy chọn khác</summary>
+          <summary data-track="split-tuy-chon" className="flex min-h-11 cursor-pointer items-center font-semibold text-ink">Tùy chọn khác</summary>
           <p className="mt-2">Chỉ máy này sửa được nhóm. Muốn sửa ở máy khác thì chép link sửa, và đừng gửi link đó vào nhóm.</p>
           <div className="mt-2 flex flex-wrap gap-x-5">
-            <button className="link" onClick={() => open("group")}>Sửa tên, thêm người</button>
-            <button className="link" onClick={async () => setNote((await copyText(`${location.origin}/split/${id}#sua=${token}`)) ? "Đã chép link sửa. Giữ cho riêng bạn." : "Chưa chép được link sửa.")}>Chép link sửa</button>
-            {!confirming && <button className="link text-red" onClick={() => setConfirming(true)}>Xóa nhóm</button>}
+            <button data-track="split-sua-nhom" className="link" onClick={() => open("group")}>Sửa tên, thêm người</button>
+            <button data-track="split-link-sua" className="link" onClick={async () => setNote((await copyText(`${location.origin}/split/${id}#sua=${token}`)) ? "Đã chép link sửa. Giữ cho riêng bạn." : "Chưa chép được link sửa.")}>Chép link sửa</button>
+            {!confirming && <button data-track="split-xoa" className="link text-red" onClick={() => setConfirming(true)}>Xóa nhóm</button>}
           </div>
           {confirming && (
             <div className="mt-3">
@@ -239,7 +241,7 @@ export function Group({ id }: { id: string }) {
           <div className="bottom-bar sticky bottom-0 -mx-4 mt-5 border-t border-line bg-paper px-4 pt-3">
             <p role="alert" className="text-red">{error}</p>
             <p role="status">{note}</p>
-            <button className="btn-main w-full" onClick={send}>{first && known.shared === hash ? "Nhắc khéo" : "Gửi link vào nhóm"}</button>
+            <button data-track="split-gui" className="btn-main w-full" onClick={send}>{first && known.shared === hash ? "Nhắc khéo" : "Gửi link vào nhóm"}</button>
           </div>
         )
         : <><p role="alert" className="mt-3 text-red">{error}</p><p role="status">{note}</p></>}
@@ -268,7 +270,7 @@ export function Group({ id }: { id: string }) {
                     <span className="block font-semibold tabular-nums">{money(t.amount)}</span>
                   </span>
                   {token
-                    ? <button aria-pressed={t.paid} aria-label={`${nameOf(t.from)} chuyển ${nameOf(t.to)}: ${state}`} onClick={() => mark(t, !t.paid)}
+                    ? <button data-track="split-doi-trang-thai" aria-pressed={t.paid} aria-label={`${nameOf(t.from)} chuyển ${nameOf(t.to)}: ${state}`} onClick={() => mark(t, !t.paid)}
                         className={`press min-h-11 shrink-0 rounded-xl px-3 text-sm font-semibold ${t.paid ? "bg-good text-green" : "border-2 border-line"}`}>{state}</button>
                     : <span className={`shrink-0 text-sm font-semibold ${t.paid ? "rounded-xl bg-good px-3 py-1 text-green" : "text-soft"}`}>{state}</span>}
                 </li>

@@ -34,7 +34,7 @@ export function Pick({ plan, error, sending, onSend }: Props & { onSend: (choice
       <Bar>
         <p role="alert" className="text-red">{error}</p>
         {!plan.decided && <p className="mb-2 text-sm">Chốt xong là khóa phiếu, không ai sửa được nữa.</p>}
-        <button data-haptic="strong" className="btn-main w-full" disabled={sending || choice.time < 0} onClick={() => onSend(choice)}>{sending ? "Đang chốt…" : "Chốt kèo"}</button>
+        <button data-track="plan-chot" data-haptic="strong" className="btn-main w-full" disabled={sending || choice.time < 0} onClick={() => onSend(choice)}>{sending ? "Đang chốt…" : "Chốt kèo"}</button>
       </Bar>
     </>
   );
@@ -52,7 +52,7 @@ export function RollCall({ plan, error, sending, onSend }: Props & { onSend: (ab
         {coming.map((v) => {
           const gone = absent.includes(v.id);
           return (
-            <button key={v.id} data-haptic="strong" aria-pressed={gone} onClick={() => setAbsent(gone ? absent.filter((id) => id !== v.id) : [...absent, v.id])}
+            <button data-track="plan-vang" key={v.id} data-haptic="strong" aria-pressed={gone} onClick={() => setAbsent(gone ? absent.filter((id) => id !== v.id) : [...absent, v.id])}
               className={`press flex min-h-14 w-full items-center justify-between gap-3 rounded-xl px-4 text-left text-lg font-semibold ${gone ? "bg-danger text-white" : "bg-tint text-text"}`}>
               <span className="min-w-0 break-words">{v.name}</span><span key={String(gone)} className="pop shrink-0 text-base">{gone ? "Mất tích" : "Có mặt"}</span>
             </button>
@@ -61,7 +61,7 @@ export function RollCall({ plan, error, sending, onSend }: Props & { onSend: (ab
       </div>
       <Bar>
         <p role="alert" className="text-red">{error}</p>
-        <button className="btn-main w-full" disabled={sending} onClick={() => onSend(absent)}>{sending ? "Đang ghi sổ…" : absent.length ? `Phát ${absent.length} phiếu` : "Đủ mặt hết"}</button>
+        <button data-track="plan-diem-danh" className="btn-main w-full" disabled={sending} onClick={() => onSend(absent)}>{sending ? "Đang ghi sổ…" : absent.length ? `Phát ${absent.length} phiếu` : "Đủ mặt hết"}</button>
       </Bar>
     </>
   );

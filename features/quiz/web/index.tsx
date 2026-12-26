@@ -7,6 +7,7 @@ import { Manage } from "./Manage.tsx";
 import { Notices } from "./Notices.tsx";
 import { Play } from "./Play.tsx";
 import { RieuPhen } from "./RieuPhen.tsx";
+import { insight } from "../insight.ts";
 import { countNews, useInbox, watchInbox } from "./inbox.ts";
 
 export const quiz: WebFeature = {
@@ -14,6 +15,7 @@ export const quiz: WebFeature = {
   tagline: "Đố bạn bè, coi ai tối cổ",
   Icon: Crab,
   path: "/rieuphen",
+  insight,
   routes: [
     ["/rieuphen", () => <RieuPhen />],
     ["/create", () => <Editor />],

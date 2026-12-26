@@ -162,7 +162,7 @@ it("bảng và luật hợp lệ, chỉ dùng cột có thật và luôn nhân t
 });
 
 it("tên số liệu trong bảng và luật khớp tên mà code ghi", () => {
-  const code = ["core/push.ts", "core/metrics.ts", "features/monitor/api/collect.ts", "features/quiz/api/index.ts"].map((f) => readFileSync(f, "utf8")).join("\n");
+  const code = ["core/push.ts", "core/metrics.ts", "features/monitor/api/collect.ts", "features/quiz/api/index.ts", "features/bug/api/index.ts", "features/insight/api/index.ts"].map((f) => readFileSync(f, "utf8")).join("\n");
   const later = ["client_error", "chat_messages", "chat_online"]; // app khác ghi, đã nêu trong CLAUDE.md
   const guide = readFileSync("CLAUDE.md", "utf8");
   for (const name of later) expect(guide).toContain(name);

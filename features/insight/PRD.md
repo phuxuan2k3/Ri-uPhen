@@ -50,7 +50,7 @@ Dưới 100 lượt ở một bước thì ghi "chưa đủ số liệu", không
 
 ## Kỹ thuật
 - Gom trên máy, gửi khi rời trang hoặc mỗi 20 giây bằng `sendBeacon`. **Một dòng D1 cho một lượt mở**, chuỗi bước nén trong một ô, để không tốn hạn mức ghi. Không bao giờ làm chậm thao tác; gửi hỏng thì bỏ.
-- Tối đa 200 bước và 8 KB một lượt. Giới hạn tốc độ riêng. Vượt 30.000 lượt một ngày thì chỉ ghi 1/10 và nhân lại khi tính.
+- Tối đa 200 bước và 8 KB một lượt. Giới hạn tốc độ riêng. Vượt 10.000 lượt một ngày (đo thật: mỗi phiên tốn 2 đến 3 dòng ghi, 30.000 sẽ hết hạn mức ghi miễn phí của cả app) thì chỉ ghi 1/10 và nhân lại khi tính.
 - Bỏ lượt của bài thử tự động và của chủ dự án (đánh dấu trên máy).
 - Khóa vào `/soi` là secret của Worker, so sánh an toàn, sai 5 lần thì chờ.
 

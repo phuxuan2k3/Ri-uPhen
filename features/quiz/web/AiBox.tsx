@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { haptic } from "../../../core/web/feel.ts";
 import { Crab, Sparkles } from "../../../core/web/icons.tsx";
 import { messageOf, request } from "../../../core/web/request.ts";
+import { track } from "../../../core/web/track.ts";
 import { LIMITS, type Question } from "../shared.ts";
 import { CommentBar } from "../../../core/web/CommentBar.tsx";
 
@@ -28,13 +29,16 @@ export function AiBox({ onDone }: { onDone: (questions: Question[]) => void }) {
       (document.activeElement as HTMLElement | null)?.blur();
       setError("");
       setWaiting(0);
+      track("quiz-ai-soan");
       try {
         const { questions } = await request<{ questions: Question[] }>("POST", "/quiz/ai-questions", { data: { topic }, timeout: 60_000 });
         if (!alive.current) return; // đã sang màn khác
         haptic("success");
+        track("quiz-ai-xong");
         onDone(questions);
       } catch (err) {
         haptic("error");
+        track("quiz-ai-hong");
         setError(messageOf(err));
         setWaiting(-1);
       }
@@ -48,7 +52,7 @@ export function AiBox({ onDone }: { onDone: (questions: Question[]) => void }) {
         </p></div>
       ) : (
         <div className="ai-ring mt-3"><CommentBar label="Chủ đề cho AI soạn" placeholder="Trà sữa, Sơn Tùng, học thêm..." maxLength={LIMITS.topic} value={topic} onChange={setTopic}>
-          <button className="ai-fill press m-1 min-h-11 shrink-0 rounded-full px-5 font-semibold" disabled={!topic.trim()}>Soạn</button>
+          <button data-track="quiz-nut-soan" className="ai-fill press m-1 min-h-11 shrink-0 rounded-full px-5 font-semibold" disabled={!topic.trim()}>Soạn</button>
         </CommentBar></div>
       )}
       <p role="alert" className="mt-1 text-red">{error}</p>

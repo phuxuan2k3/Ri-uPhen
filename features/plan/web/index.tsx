@@ -1,4 +1,5 @@
 import type { WebFeature } from "../../../core/web/feature.ts";
+import { insight } from "../insight.ts";
 import { addPushTargets } from "../../../core/web/push.ts";
 import { Create } from "./Create.tsx";
 import { countNews, useInbox, watchInbox } from "./inbox.ts";
@@ -17,6 +18,7 @@ export const plan: WebFeature = {
   tagline: "Hết để coi, hết sao cũng được",
   Icon,
   path: "/plan",
+  insight,
   routes: [
     ["/plan", () => <Create />],
     ["/plan/:id", ({ id }) => <Plan key={id} id={id!} />],

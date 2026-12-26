@@ -25,7 +25,7 @@ export function CommentForm(props: { label: string; placeholder: string; initial
       }
     }}>
       <CommentBar autoFocus maxLength={LIMITS.comment} label={props.label} placeholder={props.placeholder} value={text} onChange={setText}>
-        <button className="press min-h-11 shrink-0 px-4 font-semibold disabled:opacity-50" aria-label={props.button} disabled={busy || !text.trim()}>{busy ? "Đang gửi" : "Gửi"}</button>
+        <button data-track="quiz-gui-binh-luan" className="press min-h-11 shrink-0 px-4 font-semibold disabled:opacity-50" aria-label={props.button} disabled={busy || !text.trim()}>{busy ? "Đang gửi" : "Gửi"}</button>
       </CommentBar>
       <p role="alert" className="mt-1 text-red">{error}</p>
     </form>

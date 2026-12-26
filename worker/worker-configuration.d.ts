@@ -6,6 +6,7 @@ interface __BaseEnv_Env {
 	WRITE_LIMIT: RateLimit;
 	IMAGE_LIMIT: RateLimit;
 	ROOM_LIMIT: RateLimit;
+	INSIGHT_LIMIT: RateLimit;
 	AI: Ai;
 	ASSETS: Fetcher;
 	METRICS: AnalyticsEngineDataset;

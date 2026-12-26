@@ -4,10 +4,12 @@ import { aiRoutes, sweepAiUses } from "./ai.ts";
 import { quizPage } from "./page.ts";
 import { expiry, routes, sweepImages } from "./routes.ts";
 import { LIMITS } from "../shared.ts";
+import { insight } from "../insight.ts";
 
 export const quiz: ApiFeature = {
   name: "quiz",
   routes: routes.route("/", aiRoutes),
+  insight,
   bodyLimits: { "/api/images": LIMITS.imageBytes },
   pages: { "/q/": quizPage },
   async cleanup(env) {

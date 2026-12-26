@@ -8,7 +8,7 @@
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
     // Các đường dẫn này phải qua Worker: API, trang chủ và trang quiz (để chèn thẻ xem trước)
-    "run_worker_first": ["/", "/rieuphen", "/api/*", "/q/*", "/chat", "/chat/*", "/split/*", "/plan/*"]
+    "run_worker_first": ["/", "/rieuphen", "/api/*", "/q/*", "/chat", "/chat/*", "/split/*", "/plan/*", "/soi"]
   },
   "d1_databases": [
 
@@ -24,7 +24,8 @@
     { "name": "WRITE_LIMIT", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } },
     { "name": "IMAGE_LIMIT", "namespace_id": "1002", "simple": { "limit": 40, "period": 60 } },
     // Mở phòng chat riêng: mỗi phòng là một kho dữ liệu nên giữ chặt
-    { "name": "ROOM_LIMIT", "namespace_id": "1003", "simple": { "limit": 6, "period": 60 } }
+    { "name": "ROOM_LIMIT", "namespace_id": "1003", "simple": { "limit": 6, "period": 60 } },
+    { "name": "INSIGHT_LIMIT", "namespace_id": "1004", "simple": { "limit": 60, "period": 60 } }
   ],
   // Số liệu vận hành cho Grafana, xem features/monitor/. Bỏ hai mục này thì app vẫn chạy, chỉ không ghi số liệu
   "analytics_engine_datasets": [{ "binding": "METRICS", "dataset": "rieuphen_metrics" }],

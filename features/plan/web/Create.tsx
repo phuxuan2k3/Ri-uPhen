@@ -6,6 +6,7 @@ import { loadName, nextName, saveName } from "../../../core/web/name.ts";
 import { messageOf, request } from "../../../core/web/request.ts";
 import { useScreens } from "../../../core/web/screens.ts";
 import { SlideList } from "../../../core/web/SlideList.tsx";
+import { track } from "../../../core/web/track.ts";
 import { KINDS, TEMPLATES, type Kind } from "../content/templates.ts";
 import { closeLeads, defaultLead, fromVnInput, HOUR, LIMITS, parsePlan, quickDays, span, toVnInput, vnLabel, vnMidnight } from "../shared.ts";
 import { useInbox } from "./inbox.ts";
@@ -54,7 +55,7 @@ function Kinds({ name, source, onPick, onResume }: { name: string; source?: stri
   return (
     <>
       <h1>Rủ gì đây?</h1>
-      <p className="mt-1">Bạn đang là <b className="font-semibold">{name}</b>. <Link href={`/${source ? `?from=${source}` : ""}`} className="link">Đổi tên</Link></p>
+      <p className="mt-1">Bạn đang là <b className="font-semibold">{name}</b>. <Link data-track="plan-doi-ten" href={`/${source ? `?from=${source}` : ""}`} className="link">Đổi tên</Link></p>
       <div className="mt-4">
         <SlideList items={KINDS} onPick={onPick}>
           {(kind) => (
@@ -67,14 +68,14 @@ function Kinds({ name, source, onPick, onResume }: { name: string; source?: stri
           )}
         </SlideList>
       </div>
-      {onResume && <button className="link mt-3" onClick={onResume}>Làm tiếp kèo đang dở</button>}
+      {onResume && <button data-track="plan-lam-tiep" className="link mt-3" onClick={onResume}>Làm tiếp kèo đang dở</button>}
       {mine.length > 0 && (
         <section className="mt-6">
           <h2>Kèo của bạn</h2>
           <ul className="sheet mt-2 divide-y divide-line py-1">
             {mine.map((p) => (
               <li key={p.id}>
-                <Link href={`/plan/${p.id}`} className="flex min-h-12 items-center justify-between gap-3">
+                <Link data-track="plan-mo-cu" href={`/plan/${p.id}`} className="flex min-h-12 items-center justify-between gap-3">
                   <span className="min-w-0 truncate">{p.title}</span>
                   {fresh[p.id] && <span className="shrink-0 rounded-full bg-danger px-2.5 py-0.5 text-sm font-semibold text-white">{fresh[p.id]} mới</span>}
                 </Link>
@@ -125,7 +126,7 @@ function When({ draft, change, onNext }: StepProps & { onNext: () => void }) {
         {days.map((d, i) => {
           const count = draft.times.filter((t) => vnMidnight(t) === d.at).length;
           return (
-            <button key={d.at} aria-pressed={i === day} onClick={() => setDay(i)} aria-label={`${i ? d.label : evening ? "Tối nay" : "Hôm nay"}, ${vnLabel(d.at).slice(6)}${count ? `, đã chọn ${count} giờ` : ""}`}
+            <button data-track="plan-ngay" key={d.at} aria-pressed={i === day} onClick={() => setDay(i)} aria-label={`${i ? d.label : evening ? "Tối nay" : "Hôm nay"}, ${vnLabel(d.at).slice(6)}${count ? `, đã chọn ${count} giờ` : ""}`}
               className={`press relative flex justify-center rounded-xl border-2 px-0.5 py-1 ${i === day ? "border-ink bg-tint" : "border-transparent"}`}>
               <Leaf fit at={d.at} label={i ? d.label : evening ? "Tối nay" : "Hôm nay"} />
               {count > 0 && <span key={count} className="pop absolute -top-2.5 -right-1.5 min-w-6 rounded-full border-2 border-paper bg-brand px-1 text-center text-sm leading-5 font-semibold text-on-brand">{count}</span>}
@@ -137,19 +138,19 @@ function When({ draft, change, onNext }: StepProps & { onNext: () => void }) {
         {hours.map((h) => {
           const at = days[day]!.at + h * HOUR, on = draft.times.includes(at);
           return (
-            <button key={h} aria-pressed={on} disabled={at <= now} onClick={() => toggle(at)}
+            <button data-track="plan-gio" key={h} aria-pressed={on} disabled={at <= now} onClick={() => toggle(at)}
               className={`press min-h-12 rounded-xl text-lg font-semibold tabular-nums ${on ? "bg-brand text-on-brand" : "bg-tint text-text"}`}>{h}:00</button>
           );
         })}
       </div>
 
       {custom === null
-        ? <button className="link mt-1" onClick={() => setCustom(toVnInput(days[1]!.at + 19 * HOUR))}>Ngày giờ khác</button>
+        ? <button data-track="plan-gio-khac" className="link mt-1" onClick={() => setCustom(toVnInput(days[1]!.at + 19 * HOUR))}>Ngày giờ khác</button>
         : (
           <div className="enter mt-3 flex flex-wrap gap-2">
             <input type="datetime-local" aria-label="Ngày giờ khác" className="field min-h-12 min-w-0 grow basis-52 appearance-none px-2.5 in-data-[theme=noel]:scheme-dark" value={custom}
               min={toVnInput(now)} max={toVnInput(now + LIMITS.aheadDays * 24 * HOUR)} onChange={(e) => { setCustom(e.target.value); setError(""); }} />
-            <button className="btn-line grow px-4" onClick={addCustom}>Thêm</button>
+            <button data-track="plan-them-gio" className="btn-line grow px-4" onClick={addCustom}>Thêm</button>
           </div>
         )}
       {new Date().getTimezoneOffset() !== -420 && <p className="text-sm text-soft">Mọi giờ ở đây là giờ Việt Nam.</p>}
@@ -158,7 +159,7 @@ function When({ draft, change, onNext }: StepProps & { onNext: () => void }) {
       <ul className="mt-2 flex flex-wrap gap-2">
         {draft.times.map((at) => (
           <li key={at} className="pop">
-            <button className="press flex min-h-11 items-center gap-2 rounded-xl border-2 border-line pr-2.5 pl-3 font-semibold tabular-nums" aria-label={`Bỏ ${vnLabel(at)}`} onClick={() => toggle(at)}>
+            <button data-track="plan-bo-gio" className="press flex min-h-11 items-center gap-2 rounded-xl border-2 border-line pr-2.5 pl-3 font-semibold tabular-nums" aria-label={`Bỏ ${vnLabel(at)}`} onClick={() => toggle(at)}>
               {vnLabel(at)}
               <svg viewBox="0 0 24 24" aria-hidden className="size-4 text-soft" stroke="currentColor" strokeWidth="3.500" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
             </button>
@@ -200,6 +201,8 @@ function Where({ draft, change, name, leave }: StepProps & { name: string; leave
     setError("");
     try {
       const { id, token } = await request<{ id: string; token: string }>("POST", "/plans", { data: { ...input, source: draft.source } });
+      track("plan-co-link");
+      if (draft.source) track("plan-lan");
       rememberPlan({ id, token, title: parsed.plan.title, createdAt: Date.now() });
       saveDraft(null);
       if (!alive.current) return;
@@ -233,7 +236,7 @@ function Where({ draft, change, name, leave }: StepProps & { name: string; leave
         <p id="lead" className="mt-3 font-semibold">Chốt trước mốc sớm nhất</p>
         <div role="group" aria-labelledby="lead" className="mt-2 grid grid-cols-3 gap-2">
           {leads.map((l) => (
-            <button key={l} aria-pressed={l === lead} onClick={() => change({ lead: l })}
+            <button data-track="plan-gio-chot" key={l} aria-pressed={l === lead} onClick={() => change({ lead: l })}
               className={`press min-h-12 rounded-xl font-semibold ${l === lead ? "bg-brand text-on-brand" : "bg-tint text-text"}`}>{l === 24 * HOUR ? "1 ngày" : span(l)}</button>
           ))}
         </div>
@@ -242,7 +245,7 @@ function Where({ draft, change, name, leave }: StepProps & { name: string; leave
       <Bar>
         <p role="alert" className="text-red">{error}</p>
         <p className="mb-2 text-sm">Ai có link cũng thấy giờ, chỗ hẹn và tên người trả lời. Kèo tự xóa 3 ngày sau giờ hẹn.</p>
-        <button className="btn-main w-full" disabled={saving} onClick={create}>{saving ? "Đang tạo…" : "Tạo link"}</button>
+        <button data-track="plan-nut-tao" className="btn-main w-full" disabled={saving} onClick={create}>{saving ? "Đang tạo…" : "Tạo link"}</button>
       </Bar>
     </>
   );

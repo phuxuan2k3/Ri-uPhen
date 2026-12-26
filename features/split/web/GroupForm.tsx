@@ -52,12 +52,12 @@ export function GroupForm(props: {
           maxLength={LIMITS.members * NAME_MAX}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); add(); } }}
           onChange={(e) => { setTyping(e.target.value); setError(""); }} />
-        <button className="btn-line shrink-0" onClick={() => { add(); nameField.current?.focus(); }}>Thêm</button>
+        <button data-track="split-them-nguoi" className="btn-line shrink-0" onClick={() => { add(); nameField.current?.focus(); }}>Thêm</button>
       </div>
       <ul className="mt-3 flex flex-wrap gap-2">
         {members.map((m, i) => (
           <li key={m.name} className="pop max-w-full">
-            <button className="press flex min-h-11 max-w-full items-center gap-2 rounded-xl bg-tint px-4 text-left font-semibold" aria-label={`Bỏ ${m.name}`} onClick={() => update(title, members.toSpliced(i, 1))}>
+            <button data-track="split-bo-nguoi" className="press flex min-h-11 max-w-full items-center gap-2 rounded-xl bg-tint px-4 text-left font-semibold" aria-label={`Bỏ ${m.name}`} onClick={() => update(title, members.toSpliced(i, 1))}>
               <span className="min-w-0 break-words">{m.name}</span><span aria-hidden className="text-xl leading-none text-soft">×</span>
             </button>
           </li>
@@ -65,7 +65,7 @@ export function GroupForm(props: {
       </ul>
       <div className="mt-5">
         <p role="alert" className="text-red">{error}</p>
-        <button className="btn-main w-full" disabled={saving} onClick={submit}>{saving ? "Chờ xíu…" : props.button}</button>
+        <button data-track="split-luu-nhom" className="btn-main w-full" disabled={saving} onClick={submit}>{saving ? "Chờ xíu…" : props.button}</button>
       </div>
     </>
   );
