@@ -73,7 +73,7 @@ function BugSheet({ note, setNote, photo, setPhoto, onClose }: { note: string; s
             onChange={(e) => { setNote(e.target.value); setError(""); }} />
           <div className="mt-2 flex items-center gap-3">
             {preview && <img src={preview} alt="Ảnh sẽ gửi" className="size-12 rounded-xl border border-line object-cover" />}
-            {photo ? <button type="button" className="link" onClick={() => setPhoto(null)}>Bỏ ảnh</button>
+            {photo ? <button type="button" className="link shrink-0" onClick={() => setPhoto(null)}>Bỏ ảnh</button>
               : (
                 <PhotoButton label="Thêm ảnh chụp màn hình" className="press grid size-12 shrink-0 place-items-center rounded-xl bg-tint text-ink" onError={setError}
                   onPick={async (file) => { setPhoto(await compress(file, 1600, LIMITS.photoBytes)); setError(""); }}><Camera /></PhotoButton>
