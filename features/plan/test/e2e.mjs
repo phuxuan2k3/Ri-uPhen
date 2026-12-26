@@ -139,6 +139,10 @@ try {
   const link = owner.url(), id = link.split("/").pop();
   await button(owner, "Gửi link").click();
   assert.deepEqual(await owner.evaluate(() => window.shared), [{ url: link }], "chỉ gửi đúng link, không kèm chữ");
+  await owner.evaluate(() => { navigator.clipboard.writeText = async (text) => void (window.copied = text); });
+  await button(owner, "Copy link").click();
+  await owner.getByText("Đã copy link, dán vào nhóm chat đi.").waitFor();
+  assert.equal(await owner.evaluate(() => window.copied), link);
   await look(owner, "4-vua-tao");
 
   // --- Thẻ xem trước: chỉ có tên kèo ---
