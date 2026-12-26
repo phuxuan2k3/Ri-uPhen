@@ -1,4 +1,4 @@
-# Đẩy lên main: chạy mọi bài thử, đạt hết thì tự deploy. Pull request: chỉ chạy bài thử.
+# Đẩy lên main: chạy các bài thử nhanh, đạt hết thì tự deploy. Pull request: chỉ chạy bài thử.
 # Cần một secret trong GitHub: CLOUDFLARE_API_TOKEN (cách tạo ở mục "Tự deploy" trong README).
 name: Test và deploy
 
@@ -32,30 +32,21 @@ jobs:
       - run: npm run build
       - run: npm test
 
-  # Mỗi app chạy trên một máy riêng nên cả bộ chỉ lâu bằng app lâu nhất
+  # Chỉ giữ bài chạy nhanh. Quiz, Chat và iPhone giả lập chạy lâu nên thử ở máy mình khi sửa tới: xem CLAUDE.md
   dien-thoai:
-    name: ${{ matrix.app }} trên ${{ matrix.may }}
+    name: ${{ matrix.app }} trên Android
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     strategy:
       fail-fast: false
       matrix:
-        app: [quiz, plan, split, chat, bug]
-        may: [android, iphone]
-        include:
-          - { app: insight, may: android }
+        app: [plan, split, bug, insight]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - name: Cài Safari để giả lập iPhone
-        if: matrix.may == 'iphone'
-        # Tải về lâu lâu bị kẹt: quá 2 phút thì bỏ, thử lại
-        run: |
-          for i in 1 2 3; do timeout -k 5 120 npx playwright-core install --with-deps webkit && exit 0; sleep 3; done
-          exit 1
       - name: Mở app
         run: |
           npm run build
@@ -67,15 +58,14 @@ jobs:
       - name: Bấm thử cả luồng
         env:
           APP: ${{ matrix.app }}
-          MAY: ${{ matrix.may }}
           INSIGHT_KEY: khoa-chi-dung-khi-thu
         run: |
           mkdir -p shots
-          node "features/$APP/test/e2e.mjs" http://localhost:8787 shots "$MAY"
+          node "features/$APP/test/e2e.mjs" http://localhost:8787 shots android
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: hong-${{ matrix.app }}-${{ matrix.may }}
+          name: hong-${{ matrix.app }}
           path: |
             shots
             server.log

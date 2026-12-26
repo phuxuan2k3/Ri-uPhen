@@ -68,6 +68,8 @@ Mỗi tính năng một nhánh và một pull request vào `main`. Không commit
 
 ## Kiểm tra trước khi báo xong
 
+GitHub chỉ chạy bài nhanh. Sửa quiz, chat, `core/` hay thứ liên quan iPhone thì tự chạy `features/<app>/test/e2e.mjs` ở máy, thêm `iphone` ở cuối lệnh để thử iPhone.
+
 ```sh
 npm run build && npm test
 npm run test:e2e                      # cần máy chủ đang chạy

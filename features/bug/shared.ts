@@ -1,4 +1,4 @@
-export const LIMITS = { note: 500, steps: 30, photoBytes: 300 * 1024, photos: 100, perNetwork: 5, perDay: 300, keepDays: 30 };
+export const LIMITS = { note: 500, steps: 30, photoBytes: 300 * 1024, photos: 100, perDay: 300, keepDays: 30 };
 
 /** Phần app tự gửi kèm. Không có tên, nội dung, hay mã trong link. */
 export interface Detail {
