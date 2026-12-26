@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { chromium, devices, webkit } from "playwright-core";
 const base = process.argv[2] ?? "http://localhost:8787";
+const local = new URL(base).hostname === "localhost"; // link thật thì chỉ thử phòng riêng, không nhắn vào phòng chung
 const shots = process.argv[3];
 const mode = process.argv[4] ?? "android";
 const browser = mode === "iphone" ? await webkit.launch() : await chromium.launch({ channel: "chrome" });
@@ -255,6 +256,7 @@ try {
   await guest.getByRole("heading", { name: "Bạn bị mời ra rồi" }).waitFor();
   await owner.getByText("1 người đang ở đây").waitFor();
 
+  if (local) {
   // --- Phòng chung: đổi tên tại chỗ, báo cáo 3 người thì ẩn, 3 tin bị ẩn thì khóa gửi ---
   await owner.goto(`${base}/chat`);
   await ready(owner);
@@ -312,9 +314,15 @@ try {
   await owner.goBack(); // lùi thẳng về phòng chung, không qua ô đặt tên
   await owner.getByRole("heading", { name: "Phòng chung đang nghỉ" }).waitFor();
 
+  } else {
+    await owner.goto(`${base}/chat`);
+    await ready(owner);
+    await owner.getByRole("link", { name: "Mở phòng riêng" }).waitFor();
+  }
+
   assert.deepEqual(errors, []);
-  console.log(`E2E chat đạt (${mode})`);
+  console.log(`E2E chat đạt (${mode}${local ? "" : ", chỉ phòng riêng"})`);
 } finally {
-  sql("UPDATE chat_config SET value = 'on' WHERE key = 'public_room'");
+  if (local) sql("UPDATE chat_config SET value = 'on' WHERE key = 'public_room'");
   await browser.close();
 }
