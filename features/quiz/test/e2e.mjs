@@ -19,6 +19,8 @@ async function phone() {
   return page;
 }
 async function shot(page, name, fullPage = false) {
+  // Máy chậm thì màn còn đang phóng to: đợi hiệu ứng chạy xong rồi mới đo
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getComputedTiming().endTime === Infinity));
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   assert.ok(overflow <= 0, `${name}: tràn ngang ${overflow}px`);
   // Mọi thứ bấm được phải cao ít nhất 44px, ô nhập phải từ 16px để iPhone không tự phóng to

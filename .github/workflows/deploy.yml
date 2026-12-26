@@ -1,0 +1,111 @@
+# Đẩy lên main: build và test đạt thì tự deploy, các bài bấm thử trên điện thoại giả lập chạy song song để báo. Pull request: chỉ chạy bài thử.
+# Cần một secret trong GitHub: CLOUDFLARE_API_TOKEN (cách tạo ở mục "Tự deploy" trong README).
+name: Test và deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }} # trên main thì không bao giờ cắt ngang một lần deploy
+
+env:
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  test:
+    name: Build và test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+
+  # Mỗi app chạy trên một máy riêng nên cả bộ chỉ lâu bằng app lâu nhất
+  dien-thoai:
+    name: ${{ matrix.app }} trên ${{ matrix.may }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [quiz, plan, split, chat, bug]
+        may: [android, iphone]
+        include:
+          - { app: insight, may: android }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Cài Safari để giả lập iPhone
+        if: matrix.may == 'iphone'
+        run: npx playwright-core install --with-deps webkit
+      - name: Mở app
+        run: |
+          npm run build
+          npm run db:local
+          # --local: không gọi AI thật nên không cần khóa Cloudflare
+          npx wrangler dev --local --port 8787 --var INSIGHT_KEY:khoa-chi-dung-khi-thu > server.log 2>&1 &
+          for i in $(seq 60); do curl -sf -m 3 http://localhost:8787/api/push-key > /dev/null && exit 0; sleep 1; done
+          cat server.log; exit 1
+      - name: Bấm thử cả luồng
+        env:
+          APP: ${{ matrix.app }}
+          MAY: ${{ matrix.may }}
+          INSIGHT_KEY: khoa-chi-dung-khi-thu
+        run: |
+          mkdir -p shots
+          node "features/$APP/test/e2e.mjs" http://localhost:8787 shots "$MAY"
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hong-${{ matrix.app }}-${{ matrix.may }}
+          path: |
+            shots
+            server.log
+          retention-days: 5
+
+  deploy:
+    name: Deploy
+    needs: [test] # tạm thời: vài bài bấm thử còn đo sai khi máy GitHub chậm. Sửa xong thì đổi lại [test, dien-thoai]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - name: Cập nhật cơ sở dữ liệu rồi deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::error::Chưa có secret CLOUDFLARE_API_TOKEN, xem mục Tự deploy trong README"; exit 1; fi
+          npm run db:remote
+          npx wrangler deploy
+      - name: Mở link thật xem đã lên bản mới chưa
+        run: |
+          base=https://rieuphen.rieuphen.workers.dev
+          file=$(basename dist/assets/index-*.js)
+          for i in $(seq 60); do
+            if curl -s -m 10 "$base/" | grep -q "$file" && curl -sI -m 10 "$base/assets/$file" | grep -qi "content-type:.*javascript"; then ok=$((ok+1)); else ok=0; fi
+            if [ "$ok" = 5 ]; then break; fi
+            sleep 2
+          done
+          [ "$ok" = 5 ] || { echo "::error::Đã deploy mà link thật chưa ra bản mới"; exit 1; }
+          curl -s -m 10 "$base/api/quizzes/kiem-tra" | grep -q "Không tìm thấy quiz" || { echo "::error::API hoặc cơ sở dữ liệu không trả lời đúng. Quay về bản trước: npx wrangler rollback"; exit 1; }

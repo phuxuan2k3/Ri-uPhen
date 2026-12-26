@@ -84,6 +84,17 @@ npx wrangler d1 execute quiz-db --remote --command="$(cat features/chat/scripts/
 - Muốn gỡ một tin chưa ai báo cáo: bấm "Báo cáo tin này" trong phòng, tin sẽ có trong danh sách kèm mã. Gỡ được khi tin còn trong phòng (24 giờ, 100 tin gần nhất).
 - Từ chặn viết có dấu thì chỉ khớp khi gõ đúng dấu hoặc không dấu. Từ viết không dấu thì khớp mọi kiểu dấu, nên `trai bao` sẽ chặn nhầm cả "trái bao nhiêu". Cân nhắc trước khi thêm từ không dấu.
 
+## Tự deploy
+
+Đẩy code lên `main` là GitHub build và chạy `npm test`, đạt thì tự cập nhật cơ sở dữ liệu và deploy (`.github/workflows/deploy.yml`). Trượt thì không deploy. Các bài bấm thử trên điện thoại giả lập chạy song song, tạm thời chỉ để báo. Pull request chỉ chạy bài thử.
+
+Cài một lần:
+
+1. Cloudflare > My Profile > API Tokens > Create Token, chọn mẫu *Edit Cloudflare Workers*. Thêm quyền *Account > D1 > Edit*, chọn đúng tài khoản, *Zone Resources* chọn *All zones from an account*.
+2. GitHub > repo này > Settings > Secrets and variables > Actions > New repository secret, tên `CLOUDFLARE_API_TOKEN`, dán token vào.
+
+Bản mới hỏng thì quay về bản trước bằng `npx wrangler rollback`.
+
 ## Theo dõi sức khỏe
 
 Xem và báo động bằng Grafana Cloud (gói miễn phí). Thiếu token thì app vẫn chạy bình thường, chỉ không có số liệu CPU và hạn mức.

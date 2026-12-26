@@ -198,7 +198,9 @@ try {
   await guest.setViewportSize({ width: size.width, height: Math.round(size.height * 0.55) });
   await guest.waitForTimeout(300);
   assert.ok(await inputSeen(guest), "bàn phím che ô nhập");
-  assert.ok(await bubble(guest, "nhắn lúc rớt mạng").evaluate((el) => el.getBoundingClientRect().bottom <= document.querySelector("form").getBoundingClientRect().top), "tin cuối phải còn thấy");
+  const last = () => bubble(guest, "nhắn lúc rớt mạng").evaluate((el) => el.getBoundingClientRect().bottom <= document.querySelector("form").getBoundingClientRect().top);
+  for (let i = 0; i < 20 && !(await last()); i++) await guest.waitForTimeout(100);
+  assert.ok(await last(), "tin cuối phải còn thấy");
   await shot(guest, "5-keyboard-noel");
   await guest.setViewportSize(size);
   await shot(guest, "5-room-noel");
