@@ -14,6 +14,9 @@ export function Privacy() {
       <p>Ai có link quiz đều xem được câu hỏi và ảnh trong đó. Chỉ người giữ link quản lý xem được bảng điểm và bình luận. Câu trả lời của chủ quiz chỉ người bình luận đó đọc được. Người chơi thấy đáp án sau khi nộp bài.</p>
       <h2>Lưu bao lâu</h2>
       <p>Quiz tự xóa sau 1 ngày không có ai làm, kèm bảng điểm, bình luận và ảnh. Có người mở làm thì tính lại từ đầu, nhưng tối đa 30 ngày. Người tạo có thể xóa sớm hơn ở trang quản lý.</p>
+      <h2>Chốt kèo</h2>
+      <p>App lưu tên kèo, các mốc giờ, chỗ hẹn, biệt danh và phiếu của người trả lời, cùng kết quả điểm danh. Ai có link kèo đều thấy hết những thứ này. Thẻ xem trước link chỉ hiện tên kèo. Kèo tự xóa 3 ngày sau giờ hẹn, tối đa 60 ngày từ lúc tạo.</p>
+      <p>Bấm Mở bản đồ thì chỗ hẹn được gửi tới Google Maps. File lịch được tạo ngay trên máy bạn.</p>
       <h2>Trên máy của bạn</h2>
       <p>Trình duyệt nhớ quiz bạn đã tạo, bản nháp và kết quả đã chơi. Xóa dữ liệu trang web là mất các thông tin này.</p>
       <h2>Khi viết câu hỏi và bình luận</h2>
