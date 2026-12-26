@@ -16,13 +16,13 @@ function iosTick() {
 }
 
 // Web không chỉnh được độ mạnh, chỉ chỉnh được độ dài: rung dài và dồn hai nhịp thì tay thấy mạnh hơn.
-const PATTERN = { tap: 12, strong: [45, 30, 65], success: [20, 50, 40], error: [40, 40, 40] };
+const PATTERN = { tap: 12, strong: [70, 25, 110], success: [20, 50, 40], error: [40, 40, 40] };
 export function haptic(kind: keyof typeof PATTERN = "tap") {
   try {
     if (typeof navigator.vibrate === "function") navigator.vibrate(PATTERN[kind]);
     else if (/iPhone/.test(navigator.userAgent)) {
       iosTick();
-      if (kind === "strong") for (const wait of [55, 110]) setTimeout(iosTick, wait); // iPhone chỉ có một nhịp nhẹ, dồn ba nhịp
+      if (kind === "strong") for (let i = 1; i < 6; i++) setTimeout(iosTick, i * 40); // iPhone chỉ có một nhịp nhẹ, dồn sáu nhịp cho đã tay
     }
   } catch { /* có trình duyệt chặn rung */ }
 }

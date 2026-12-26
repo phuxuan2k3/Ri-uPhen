@@ -33,7 +33,7 @@ export function Home() {
 
   return (
     <div className="flex flex-col items-center text-center">
-      <label htmlFor="name" className="mt-5 text-soft">Hôm nay bạn là</label>
+      <label htmlFor="name" className="mt-14 text-soft">Hôm nay bạn là</label>
       <div className="flex w-full flex-col items-center">
         <input id="name" ref={field} key={spins} value={name} maxLength={NAME_MAX} autoComplete="off" autoCapitalize="words" enterKeyHint="done"
           className={`${spins ? "pop" : ""} mt-1 w-full outline-offset-0 border-b-2 border-dotted border-edge bg-transparent py-2 text-center font-bold text-ink`}
