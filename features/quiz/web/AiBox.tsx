@@ -4,7 +4,7 @@ import { Crab, Sparkles } from "../../../core/web/icons.tsx";
 import { messageOf, request } from "../../../core/web/request.ts";
 import { track } from "../../../core/web/track.ts";
 import { LIMITS, type Question } from "../shared.ts";
-import { CommentBar } from "./CommentForm.tsx";
+import { CommentBar } from "../../../core/web/CommentBar.tsx";
 
 const WAITING = ["Đang vắt óc...", "Đang bịa đáp án sai...", "Đang lướt mạng lấy cảm hứng...", "Đang cười một mình...", "Sắp xong rồi..."];
 

@@ -33,7 +33,7 @@ export const FRAME: Insight = {
   screens: { "/": "Màn hình chính", "/notifications": "Thông báo", "/privacy": "Quyền riêng tư", "/404": "Trang không có" },
   ends: ["/notifications", "/privacy"],
   events: {
-    "ten-khac": "Tên khác", "mo-app": "Mở app", "sap-co": "App sắp có", "chuong": "Chuông", "noel": "Giáng sinh",
+    "ten-khac": "Tên khác", "mo-app": "Mở app", "chuong": "Chuông", "noel": "Giáng sinh",
     "ve-nha": "Về màn hình chính", "ten-app": "Tên app trên cùng", "rieng-tu": "Quyền riêng tư", "bat-bao": "Bật tắt báo về máy",
   },
 };

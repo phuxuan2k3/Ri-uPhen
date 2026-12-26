@@ -19,7 +19,7 @@ migrations/          cơ sở dữ liệu, dùng chung cho mọi app
 Đọc `features/<app>/PRD.md` trước. Chỉ bắt đầu khi dòng trạng thái ghi "đã duyệt". PRD không nói rõ thì hỏi, đừng tự thêm tính năng.
 
 1. Tạo `features/<app>/` theo khuôn trên.
-2. Thêm app vào `app/features.ts` và `worker/features.ts`, mỗi nơi hai dòng. Xóa app khỏi `COMING` trong `app/Home.tsx`.
+2. Thêm app vào `app/features.ts` và `worker/features.ts`, mỗi nơi hai dòng.
 3. Đặt đường dẫn giao diện là `/<app>/...`, API là `/api/<app>/...`, khóa lưu trên máy là `<app>:...`, tên bảng bắt đầu bằng `<app>_`.
 
 ## Luật chung

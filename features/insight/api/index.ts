@@ -6,7 +6,7 @@ import { checkKey, sweepGuard } from "./guard.ts";
 
 export const KEEP_DAYS = 30; // giữ chi tiết từng phiên
 export const CHART_DAYS = 28;
-export const BUSY = 30_000; // quá số phiên này trong ngày thì chỉ ghi 1/10
+export const BUSY = 10_000; // quá số phiên này trong ngày thì chỉ ghi 1/10
 const SAMPLE = 10;
 
 // Gộp các dấu của một ngày thành một chuỗi JSON ngay trong SQL, để máy chủ không phải đọc từng phiên

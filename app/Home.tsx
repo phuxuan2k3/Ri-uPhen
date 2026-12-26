@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { FEATURES } from "./features.ts";
 import { cleanText, NAME_MAX, parseName } from "../core/text.ts";
@@ -6,19 +6,6 @@ import type { WebFeature } from "../core/web/feature.ts";
 import { haptic } from "../core/web/feel.ts";
 import { Shuffle } from "../core/web/icons.tsx";
 import { loadName, nextName, saveName } from "../core/web/name.ts";
-
-const glyph = (children: ReactNode) => (
-  <svg viewBox="0 0 48 48" aria-hidden className="size-full" fill="none" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">{children}</svg>
-);
-const GLYPHS = {
-  split: glyph(<><circle cx="24" cy="24" r="13" /><path d="M28 16v14M23.5 19H31M28 26a4 4 0 1 0 0 .500M19 34h10" strokeWidth="2.8" /></>),
-  plan: glyph(<><rect x="11" y="13" width="26" height="24" rx="3" /><path d="M11 20h26M18 9v7M30 9v7M18.5 28.5l4 4 7-8" /></>),
-};
-// App chưa làm. Làm xong thì xóa dòng ở đây rồi khai trong app/features.ts
-const COMING = [
-  { label: "Chia tiền", icon: GLYPHS.split },
-  { label: "Chốt kèo", icon: GLYPHS.plan },
-];
 
 const [MAIN, ...OTHERS] = FEATURES;
 const useNoBadge = () => 0;
@@ -69,12 +56,6 @@ export function Home() {
           <span className="mt-2 text-lg font-semibold text-ink">{MAIN.name}</span>
         </button>
         {OTHERS.map((app) => <SmallApp key={app.name} app={app} onOpen={() => openApp(app.path)} />)}
-        {COMING.map((app) => (
-          <button key={app.label} data-track="sap-co" className="press flex flex-col items-center" onClick={() => setNote(`${app.label} đang làm. Mở ${MAIN.name} trước nha!`)}>
-            <span className="app-icon aspect-square w-full max-w-17 bg-[#a39d99] p-1.5">{app.icon}</span>
-            <span className="mt-1 text-sm leading-tight">{app.label}<span className="block text-xs text-soft">Sắp có</span></span>
-          </button>
-        ))}
         <span className="flex flex-col items-center">
           <span className="aspect-square w-full max-w-17 rounded-[23%] border-2 border-dashed border-edge" />
           <span className="mt-1 text-sm leading-tight text-soft">Còn nữa</span>

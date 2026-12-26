@@ -30,7 +30,7 @@ function App() {
   return (
     <>
     <Snow />
-    <div className="page relative mx-auto flex min-h-dvh max-w-xl flex-col">
+    <div className={`page mx-auto flex max-w-xl flex-col ${app.fill ? "fixed inset-x-0 top-(--view-top,0px) h-(--view-height,100dvh)" : "relative min-h-dvh"}`}>
       {/* Luôn ghim trên cùng. Ở màn hình chính chỉ có thanh điều chỉnh và không chiếm chỗ. */}
       <header className={`sticky top-0 z-10 -mx-4 flex px-4 ${path === "/" ? "h-0 items-start justify-end" : "items-center justify-between bg-paper py-2"}`}>
         {path !== "/" && (
@@ -49,7 +49,7 @@ function App() {
           )}
         </div>
       </header>
-      <main key={path} className={`${motion} flex-1 pb-10`}>
+      <main key={path} className={`${motion} flex-1 ${app.fill ? "min-h-0" : "pb-10"}`}>
         <Switch>
           <Route path="/"><Home /></Route>
           {FEATURES.flatMap((f) => f.routes).map(([at, screen]) => <Route key={at} path={at}>{(params) => screen(params as Record<string, string>)}</Route>)}
@@ -62,9 +62,11 @@ function App() {
           </Route>
         </Switch>
       </main>
-      <footer className="border-t border-line py-4 text-sm text-soft">
-        {app.footer} <Link href="/privacy" data-track="rieng-tu" className="link">Dữ liệu và quyền riêng tư</Link>
-      </footer>
+      {!app.fill && (
+        <footer className="border-t border-line py-4 text-sm text-soft">
+          {app.footer} <Link href="/privacy" data-track="rieng-tu" className="link">Dữ liệu và quyền riêng tư</Link>
+        </footer>
+      )}
     </div>
     </>
   );
