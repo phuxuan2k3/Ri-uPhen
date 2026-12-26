@@ -8,12 +8,23 @@ export function useViewHeight() {
     const fit = () => {
       if (view.scale > 1.01) return; // đang phóng to để đọc thì đừng co
       root.setProperty("--view-height", `${view.height}px`);
-      root.setProperty("--view-top", `${view.offsetTop}px`); // iPhone đẩy cả trang lên khi mở bàn phím
+      // iPhone đẩy cả trang lên khi mở bàn phím. Không có bàn phím thì đừng chạy theo, kẻo kéo tay là cả màn nhảy
+      root.setProperty("--view-top", `${innerHeight - view.height > 120 ? Math.max(0, view.offsetTop) : 0}px`);
     };
+    // Kéo ở chỗ không cuộn được thì iPhone kéo cả trang: chặn lại, chỉ khung cuộn được mới nhận
+    const hold = (e: TouchEvent) => {
+      if (e.touches.length > 1 || !e.cancelable) return;
+      for (let el = e.target as Element | null; el && el !== document.body; el = el.parentElement) {
+        if (el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY)) return;
+      }
+      e.preventDefault();
+    };
+    document.addEventListener("touchmove", hold, { passive: false });
     fit();
     view.addEventListener("resize", fit);
     view.addEventListener("scroll", fit);
     return () => {
+      document.removeEventListener("touchmove", hold);
       view.removeEventListener("resize", fit);
       view.removeEventListener("scroll", fit);
       root.removeProperty("--view-height");

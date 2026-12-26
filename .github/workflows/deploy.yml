@@ -1,4 +1,4 @@
-# Đẩy lên main: build và test đạt thì tự deploy, các bài bấm thử trên điện thoại giả lập chạy song song để báo. Pull request: chỉ chạy bài thử.
+# Đẩy lên main: chạy mọi bài thử, đạt hết thì tự deploy. Pull request: chỉ chạy bài thử.
 # Cần một secret trong GitHub: CLOUDFLARE_API_TOKEN (cách tạo ở mục "Tự deploy" trong README).
 name: Test và deploy
 
@@ -80,7 +80,7 @@ jobs:
 
   deploy:
     name: Deploy
-    needs: [test] # tạm thời: vài bài bấm thử còn đo sai khi máy GitHub chậm. Sửa xong thì đổi lại [test, dien-thoai]
+    needs: [test, dien-thoai]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
