@@ -82,3 +82,32 @@ npx wrangler d1 execute quiz-db --remote --command="$(cat features/chat/scripts/
 
 - Muốn gỡ một tin chưa ai báo cáo: bấm "Báo cáo tin này" trong phòng, tin sẽ có trong danh sách kèm mã. Gỡ được khi tin còn trong phòng (24 giờ, 100 tin gần nhất).
 - Từ chặn viết có dấu thì chỉ khớp khi gõ đúng dấu hoặc không dấu. Từ viết không dấu thì khớp mọi kiểu dấu, nên `trai bao` sẽ chặn nhầm cả "trái bao nhiêu". Cân nhắc trước khi thêm từ không dấu.
+
+## Theo dõi sức khỏe
+
+Xem và báo động bằng Grafana Cloud (gói miễn phí). Thiếu token thì app vẫn chạy bình thường, chỉ không có số liệu CPU và hạn mức.
+
+**Cài một lần**
+
+1. Cloudflare: tạo token chỉ có quyền *Account Analytics: Read*, rồi đưa cho Worker:
+   ```sh
+   npx wrangler secret put CF_ANALYTICS_TOKEN
+   npx wrangler secret put CF_ACCOUNT_ID       # 32 ký tự trong địa chỉ trang quản trị Cloudflare
+   ```
+2. Grafana: cài plugin *Altinity plugin for ClickHouse*, tạo service account quyền Admin và lấy token.
+3. Đặt `GRAFANA_URL`, `GRAFANA_TOKEN`, `CF_ANALYTICS_TOKEN`, `CF_ACCOUNT_ID` trong môi trường của máy (không ghi vào file trong repo), thêm `ALERT_EMAIL` là nơi nhận báo động. Grafana miễn phí chỉ gửi email được cho người có tài khoản trong Grafana đó.
+4. Deploy, đợi hơn một giờ cho lần dọn đầu tiên chạy xong, rồi:
+   ```sh
+   npm run monitor:grafana              # thử một luật báo động, chạy được mới dựng bảng và luật. Chạy lại không tạo trùng
+   npm run monitor:grafana -- --check   # thử từng truy vấn
+   ```
+
+**Thử báo động:** `npx wrangler secret put MONITOR_TEST` (gõ gì cũng được) thì mỗi 10 phút có 100 lượt lỗi giả tên `/thu-bao-dong`. Xong thì `npx wrangler secret delete MONITOR_TEST`, Grafana sẽ báo hết lỗi.
+
+**Sửa bảng, luật:** sửa file trong `features/monitor/grafana/` rồi chạy lại lệnh trên. Sửa thẳng trong Grafana sẽ bị ghi đè.
+
+**Tắt**
+
+- Tắt báo động và bảng: `npm run monitor:grafana -- --remove`
+- Ngừng ghi số liệu: bỏ `analytics_engine_datasets` và lịch `*/10 * * * *` trong `wrangler.jsonc` rồi deploy
+- Ngừng gọi thử link mỗi 15 phút: tắt workflow *Kiểm tra link* trong tab Actions trên GitHub. GitHub cũng tự tắt lịch này khi repo công khai 60 ngày không có thay đổi, lúc đó bật lại ở cùng chỗ

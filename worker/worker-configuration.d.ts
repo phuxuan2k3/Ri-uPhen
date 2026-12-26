@@ -8,6 +8,8 @@ interface __BaseEnv_Env {
 	ROOM_LIMIT: RateLimit;
 	AI: Ai;
 	ASSETS: Fetcher;
+	METRICS: AnalyticsEngineDataset;
+	VERSION: WorkerVersionMetadata;
 	VAPID_PRIVATE_KEY: string;
 	CHAT_ROOMS: DurableObjectNamespace<import("./index").ChatRoom>;
 }

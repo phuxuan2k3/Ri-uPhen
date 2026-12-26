@@ -3,6 +3,7 @@ import { chatPage } from "./page.ts";
 import { routes } from "./routes.ts";
 
 export const chat: ApiFeature = {
+  name: "chat",
   routes,
   pages: { "/chat": chatPage },
   async cleanup(env) { // tin nhắn và phòng tự dọn trong Durable Object
