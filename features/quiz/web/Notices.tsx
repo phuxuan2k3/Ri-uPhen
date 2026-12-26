@@ -29,7 +29,7 @@ export function Notices() {
           {items.map((item, i) => (
             <li key={i}>
               <Link href={item.reply ? `/q/${item.quiz}` : `/manage/${item.quiz}#${mine.find((q) => q.id === item.quiz)?.token ?? ""}`}
-                className={`press block rounded-xl px-4 py-3 ${item.createdAt > seenAt(item.reply ? `play:${item.quiz}` : item.quiz) ? "bg-tint-strong" : "bg-tint"}`}>
+                data-track="quiz-tin" className={`press block rounded-xl px-4 py-3 ${item.createdAt > seenAt(item.reply ? `play:${item.quiz}` : item.quiz) ? "bg-tint-strong" : "bg-tint"}`}>
                 <span className="block break-words">
                   <b className="font-semibold">{item.name}</b>{" "}
                   {item.reply

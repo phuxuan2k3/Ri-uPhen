@@ -11,6 +11,7 @@ const device = mode === "iphone" ? devices["iPhone 13"] : { ...devices["Pixel 5"
 const errors = [];
 async function phone() {
   const context = await browser.newContext({ ...device, locale: "vi-VN" });
+  await context.addInitScript(() => { try { localStorage.setItem("insight:off", "test"); } catch { /* trang trống */ } }); // bài thử không tính vào số liệu
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
   page.on("pageerror", (e) => errors.push(e.message));

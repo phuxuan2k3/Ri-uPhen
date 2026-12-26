@@ -53,7 +53,7 @@ export function Home() {
           style={{ fontSize: `clamp(16px, calc((min(100vw, 36rem) - 44px) / ${Math.max(name.length, 1) * 0.56}), 32px)` }} // tên dài thì chữ nhỏ lại
           onFocus={(e) => e.target.select()} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
           onChange={(e) => { setName(e.target.value); setNote(""); }} />
-        <button className="press mt-3 flex min-h-11 items-center gap-2 rounded-xl bg-tint px-5 font-semibold text-ink"
+        <button data-track="ten-khac" data-fast className="press mt-3 flex min-h-11 items-center gap-2 rounded-xl bg-tint px-5 font-semibold text-ink"
           onClick={() => { setName(nextName()); setSpins(spins + 1); setNote(""); }}>
           <span className="spin" style={{ transform: `rotate(${spins * -180}deg)` }}><Shuffle /></span>Tên khác
         </button>
@@ -61,7 +61,7 @@ export function Home() {
 
       {/* Lưới 4 cột: RiêuPhen chiếm 2x2, app khác mỗi app một ô */}
       <div className="mt-7 grid w-full max-w-sm grid-cols-4 items-start gap-x-3 gap-y-4">
-        <button className="press col-span-2 row-span-2 flex flex-col items-center" onClick={() => openApp()}>
+        <button data-track="mo-app" className="press col-span-2 row-span-2 flex flex-col items-center" onClick={() => openApp()}>
           <span className="hero relative block aspect-square w-full">
             <span className="app-icon relative size-full p-3" style={{ backgroundColor: "var(--color-icon)" }}><MAIN.Icon /></span>
             <span className="absolute -top-2 -right-2 rounded-full border-2 border-paper bg-danger px-2.5 py-0.5 text-sm font-semibold text-white">{news > 0 ? <><span aria-hidden>{news > 99 ? "99+" : news}</span><span className="sr-only">{news} tin mới</span></> : "Mới"}</span>
@@ -70,7 +70,7 @@ export function Home() {
         </button>
         {OTHERS.map((app) => <SmallApp key={app.name} app={app} onOpen={() => openApp(app.path)} />)}
         {COMING.map((app) => (
-          <button key={app.label} className="press flex flex-col items-center" onClick={() => setNote(`${app.label} đang làm. Mở ${MAIN.name} trước nha!`)}>
+          <button key={app.label} data-track="sap-co" className="press flex flex-col items-center" onClick={() => setNote(`${app.label} đang làm. Mở ${MAIN.name} trước nha!`)}>
             <span className="app-icon aspect-square w-full max-w-17 bg-[#a39d99] p-1.5">{app.icon}</span>
             <span className="mt-1 text-sm leading-tight">{app.label}<span className="block text-xs text-soft">Sắp có</span></span>
           </button>
@@ -81,7 +81,7 @@ export function Home() {
         </span>
       </div>
 
-      <button className="btn-main mt-6 w-full max-w-sm flex-col py-3" onClick={() => openApp()}>
+      <button data-track="mo-app" className="btn-main mt-6 w-full max-w-sm flex-col py-3" onClick={() => openApp()}>
         <span className="text-lg">Mở {MAIN.name}</span>
         <span className="text-sm font-normal">{MAIN.tagline}</span>
       </button>
@@ -93,7 +93,7 @@ export function Home() {
 function SmallApp({ app, onOpen }: { app: WebFeature; onOpen: () => void }) {
   const news = (app.useBadge ?? useNoBadge)();
   return (
-    <button className="press flex flex-col items-center" onClick={onOpen}>
+    <button data-track="mo-app" className="press flex flex-col items-center" onClick={onOpen}>
       <span className="relative w-full max-w-17">
         <span className="app-icon aspect-square w-full bg-icon p-1.5"><app.Icon /></span>
         {news > 0 && <span className="absolute -top-1.5 -right-1.5 rounded-full bg-danger px-1.5 text-sm font-semibold text-white">{news > 99 ? "99+" : news}</span>}

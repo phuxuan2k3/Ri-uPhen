@@ -5,6 +5,7 @@ interface __BaseEnv_Env {
 	DB: D1Database;
 	WRITE_LIMIT: RateLimit;
 	IMAGE_LIMIT: RateLimit;
+	INSIGHT_LIMIT: RateLimit;
 	AI: Ai;
 	ASSETS: Fetcher;
 	VAPID_PRIVATE_KEY: string;

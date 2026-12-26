@@ -1,4 +1,5 @@
 import type { ComponentType, ReactNode } from "react";
+import type { Insight } from "../insight.ts";
 
 /** Phần giao diện của một app. Khai trong app/features.ts. */
 export interface WebFeature {
@@ -17,6 +18,8 @@ export interface WebFeature {
   Notices?: ComponentType;
   /** Một câu ở chân trang khi đang trong app, ví dụ bao lâu thì xóa dữ liệu. */
   footer?: string;
+  /** Mã sự kiện và phễu để soi hành vi. Bỏ trống thì vẫn có số liệu chung. */
+  insight?: Insight;
   /** Chạy một lần lúc mở trang. */
   start?: () => void;
 }

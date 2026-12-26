@@ -4,7 +4,7 @@ import { setNoel, useNoel } from "../core/web/theme.ts";
 export function NoelButton() {
   const on = useNoel();
   return (
-    <button role="switch" aria-checked={on} aria-label="Giáng sinh" className="press grid h-11 w-10 place-items-center" onClick={() => setNoel(!on)}>
+    <button role="switch" data-track="noel" aria-checked={on} aria-label="Giáng sinh" className="press grid h-11 w-10 place-items-center" onClick={() => setNoel(!on)}>
       <svg viewBox="0 0 24 24" aria-hidden className={`tree size-7 ${on ? "" : "tree-off"}`}>
         <g className="tree-body">
           <path d="M10.7 18h2.6v3.5h-2.6z" fill="#a8693f" />

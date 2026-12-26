@@ -7,10 +7,12 @@ import { loadName, saveName } from "../../../core/web/name.ts";
 import { openPhoto, type Picture } from "../../../core/web/photo.ts";
 import { ApiError, messageOf, request } from "../../../core/web/request.ts";
 import { useScreens } from "../../../core/web/screens.ts";
+import { track, trackItem, trackPart } from "../../../core/web/track.ts";
 import { shareImage } from "../../../core/web/share.ts";
 import { imageUrl, isAboutOwner, optionLabel, parseComment, quizTitle, verdict, type AttemptResult, type PublicQuestion, type PublicQuiz } from "../shared.ts";
 import { CommentBar, CommentForm } from "./CommentForm.tsx";
 import { OptionButton, StepFrame } from "./StepFrame.tsx";
+import { sampleCode } from "../insight.ts";
 import { markSeen } from "./inbox.ts";
 import { loadPlayed, loadProgress, savePlayed, saveProgress, type Played } from "./store.ts";
 import { drawTicket, TICKET } from "./ticket.ts";
@@ -31,12 +33,13 @@ export function Play({ id }: { id: string }) {
     return () => { active = false; };
   }, [id]);
 
+  useEffect(() => { if (error) trackPart("hong"); }, [error]);
   if (error) {
     return (
       <>
         <h1>Chưa mở được quiz</h1>
         <p className="mt-3 text-lg">{error}</p>
-        <Link href="/rieuphen" className="btn-main mt-6">Tạo quiz của bạn</Link>
+        <Link href="/rieuphen" data-track="quiz-tao-tu-loi" className="btn-main mt-6">Tạo quiz của bạn</Link>
       </>
     );
   }
@@ -72,6 +75,11 @@ function Questions({ quiz, onDone }: { quiz: PublicQuiz; onDone: (played: Played
     if (step < 0) return;
     saveProgress(quiz.id, { name, answers, step, version: quiz.version, comments });
   }, [step, comments]);
+  useEffect(() => { // đặt sau useScreens để màn được ghi trước
+    if (step < 0) return;
+    trackItem(sampleCode(quiz.kind, quiz.questions[step]!.text));
+    if (step === total - 1) track("quiz-cau-cuoi");
+  }, [step]);
 
   async function send(all: number[]) {
     setSending(true);
@@ -135,6 +143,7 @@ function Questions({ quiz, onDone }: { quiz: PublicQuiz; onDone: (played: Played
           if ("problem" in parsed) return setError(parsed.problem.message);
           if (!loadName()) saveName(parsed.name); // lát tạo quiz khỏi nhập lại
           setError("");
+          track("quiz-bat-dau");
           screens.push(0);
         }}>
           <label htmlFor="player" className="font-semibold">Biệt danh của bạn</label>
@@ -142,7 +151,7 @@ function Questions({ quiz, onDone }: { quiz: PublicQuiz; onDone: (played: Played
             placeholder={`Để ${quiz.name} biết là ai`} onChange={(e) => { setName(e.target.value); setError(""); }} />
           <p role="alert" className="text-red">{error}</p>
           <p className="mt-2 text-sm text-soft">{quiz.name} sẽ thấy biệt danh và điểm của bạn.</p>
-          <button className="btn-main mt-4 w-full">Bắt đầu</button>
+          <button data-track="quiz-nut-bat-dau" className="btn-main mt-4 w-full">Bắt đầu</button>
         </form>
         <Report id={quiz.id} />
       </>
@@ -173,7 +182,7 @@ function Questions({ quiz, onDone }: { quiz: PublicQuiz; onDone: (played: Played
       <p role="alert" className="mt-1 text-red">{commentError}</p>
       <p role="status" className="mt-4">{sending && "Đang chấm bài…"}</p>
       {error && (
-        <p role="alert" className="text-red">{error} <button className="link" onClick={() => send(answers)}>Nộp lại</button></p>
+        <p role="alert" className="text-red">{error} <button data-track="quiz-nop-lai" className="link" onClick={() => send(answers)}>Nộp lại</button></p>
       )}
     </>
   );
@@ -187,6 +196,7 @@ function Result({ quiz, played }: { quiz: PublicQuiz; played: Played }) {
   const [photo, setPhoto] = useState<Picture | null>(null);
   const [replies, setReplies] = useState<Record<number, string>>({});
 
+  useEffect(() => trackPart("phieu"), []);
   useEffect(() => {
     const token = played.result.token;
     if (!token) return;
@@ -219,15 +229,15 @@ function Result({ quiz, played }: { quiz: PublicQuiz; played: Played }) {
       <div style={{ aspectRatio: `${TICKET.width}/${photo ? TICKET.storyHeight : TICKET.height}` }} className="mx-auto max-w-sm">
         {image && <img key={image.url} src={image.url} alt={`Phiếu điểm: ${score}/${total}, ${title}`} className="stamp w-full" />}
       </div>
-      <div className="mt-4 flex flex-wrap justify-center gap-x-6">
+      <div data-track="quiz-ghep-mat" className="mt-4 flex flex-wrap justify-center gap-x-6">
         <PhotoButton label={photo ? "Đổi ảnh khác" : "Thêm mặt vào phiếu"} className={photo ? "link" : "btn-line w-full"} onError={setNote}
           onPick={async (file) => { setNote(""); setPhoto(await openPhoto(file)); }}>{photo ? "Đổi ảnh khác" : "Thêm mặt vào phiếu"}</PhotoButton>
-        {photo && <button className="link" onClick={() => setPhoto(null)}>Bỏ ảnh</button>}
+        {photo && <button data-track="quiz-bo-mat" className="link" onClick={() => setPhoto(null)}>Bỏ ảnh</button>}
       </div>
       <p className="mt-1 text-center text-sm text-soft">Ảnh ghép ngay trên máy bạn, không gửi đi đâu.</p>
       <div className="mt-3 grid gap-3">
-        <Link href={`/rieuphen?from=${quiz.id}`} className="btn-main">Tạo quiz của bạn</Link>
-        <button className="btn-line" disabled={!image} onClick={share}>Chia sẻ phiếu</button>
+        <Link href={`/rieuphen?from=${quiz.id}`} data-track="quiz-tao-tu-phieu" className="btn-main">Tạo quiz của bạn</Link>
+        <button data-track="quiz-chia-phieu" className="btn-line" disabled={!image} onClick={share}>Chia sẻ phiếu</button>
       </div>
       <p role="status" className="mt-2 text-center break-words">{note}</p>
 
@@ -280,7 +290,7 @@ function Comment({ id, owner, played, question, reply }: { id: string; owner: st
     <>
       {sent && <p className="mt-1 break-words text-soft">Bạn bình luận: {sent}</p>}
       {answer && <p className="mt-1 rounded-xl bg-tint-strong px-3 py-2 break-words"><b className="font-semibold">{owner}</b> trả lời: {answer}</p>}
-      <button className="link" aria-label={`${sent ? "Sửa bình luận" : "Bình luận"} câu ${question + 1}`} onClick={() => setOpen(true)}>{sent ? "Sửa bình luận" : "Bình luận"}</button>
+      <button data-track="quiz-binh-luan" className="link" aria-label={`${sent ? "Sửa bình luận" : "Bình luận"} câu ${question + 1}`} onClick={() => setOpen(true)}>{sent ? "Sửa bình luận" : "Bình luận"}</button>
     </>
   );
 }
@@ -291,7 +301,7 @@ function Report({ id }: { id: string }) {
   const [status, setStatus] = useState("");
   const [sent, setSent] = useState(false);
   return (
-    <details className="mt-6 text-sm">
+    <details data-track="quiz-bao-cao" className="mt-6 text-sm">
       <summary className="inline-flex min-h-11 cursor-pointer items-center text-soft underline underline-offset-4">Báo cáo quiz này</summary>
       {!sent && (
         <div className="mt-1 flex flex-wrap gap-2">

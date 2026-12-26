@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { trackBack, trackPart } from "./track.ts";
 
 /**
  * Mỗi màn (từng câu, màn sửa, danh sách) là một mục trong lịch sử trình duyệt,
@@ -11,22 +12,27 @@ export const canGoBack = () => index() > 0;
 
 export type Motion = "next" | "back" | "";
 let arrival: Motion = "";
+let tidying = false; // collapse() đang tự lùi, không phải người dùng bấm lùi
 /** Cách vừa tới màn hiện tại: "" là trình duyệt đã tự làm hiệu ứng vuốt, khỏi làm thêm. */
 export const lastMotion = () => arrival;
 
 /** Đánh số từng mục lịch sử để biết còn lùi được không. Gọi một lần trước khi vẽ app. */
 export function trackHistory() {
   const push = history.pushState.bind(history), replace = history.replaceState.bind(history);
+  let last = index();
   history.replaceState = (state, title, url) => replace({ ...state, idx: index() }, title, url);
   history.pushState = (state, title, url) => {
     arrival = "next";
     // Bấm link tới đúng trang đang đứng thì không thêm mục, kẻo vuốt về mà như không có gì
     if (url != null && new URL(url, location.href).href === location.href) return history.replaceState(state, title, url);
     push({ ...state, idx: index() + 1 }, title, url);
+    last = index();
   };
   if (entry().idx === undefined) history.replaceState(history.state, "");
   addEventListener("popstate", (e) => {
     arrival = (e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition ? "" : "back";
+    if (index() < last && !tidying) trackBack();
+    last = index();
   }, true);
 }
 
@@ -47,6 +53,8 @@ export function useScreens<T>(initial: () => T, onPop: () => void) {
     addEventListener("popstate", listen);
     return () => removeEventListener("popstate", listen);
   }, []);
+
+  useEffect(() => trackPart(view.screen), [view.screen]);
 
   const base = () => entry().base ?? index();
   return {
@@ -71,8 +79,8 @@ export function useScreens<T>(initial: () => T, onPop: () => void) {
       return new Promise<void>((done) => {
         const steps = index() - base();
         if (steps <= 0) return done();
-        muted.current = true;
-        addEventListener("popstate", () => done(), { once: true });
+        muted.current = tidying = true;
+        addEventListener("popstate", () => { tidying = false; done(); }, { once: true });
         history.go(-steps);
       });
     },
