@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { body, DAY, randomId, sha256, type ApiFeature, type App } from "../../../core/api.ts";
+import { recordMetric } from "../../../core/metrics.ts";
 import { lastError, LIMITS, parseReport } from "../shared.ts";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -37,10 +38,12 @@ routes.post("/bug/reports", async (c) => {
     `INSERT INTO bug_reports (id, screen, error, note, detail, photo, created_at)
      VALUES (?1, ?2, ?3, ?4, ?5, CASE WHEN (SELECT COUNT(*) FROM bug_reports WHERE photo IS NOT NULL) < ?7 THEN ?6 END, ?8)`,
   ).bind(randomId(10), detail.screen, lastError(detail.steps), note, JSON.stringify(detail), image, LIMITS.photos, Date.now()).run();
+  recordMetric(c.env, { app: "bug", name: "bug_report" });
   return c.json({ ok: true }, 201);
 });
 
 export const bug: ApiFeature = {
+  name: "bug",
   routes,
   bodyLimits: { "/api/bug/reports": Math.ceil(LIMITS.photoBytes * 4 / 3) + 16 * 1024 },
   async cleanup(env) {

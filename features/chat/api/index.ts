@@ -4,6 +4,7 @@ import { chatPage } from "./page.ts";
 import { routes } from "./routes.ts";
 
 export const chat: ApiFeature = {
+  name: "chat",
   routes,
   insight,
   pages: { "/chat": chatPage },

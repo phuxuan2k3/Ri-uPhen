@@ -25,7 +25,7 @@ migrations/          cơ sở dữ liệu, dùng chung cho mọi app
 ## Luật chung
 
 - App không import từ app khác. Hai app cùng cần thì chuyển lên `core/`.
-- Tìm trong `core/` trước khi viết hàm mới. Đã có: gọi API, lưu máy, chia sẻ, haptic, vuốt lùi, chuyển màn, nén ảnh, danh sách rê tay, con cua, vẽ phiếu (`core/web/ticket.ts`), thông báo đẩy (`core/push.ts` ở máy chủ, `addPushTargets` ở giao diện), ghi hành vi (`core/web/track.ts`).
+- Tìm trong `core/` trước khi viết hàm mới. Đã có: gọi API, lưu máy, chia sẻ, haptic, vuốt lùi, chuyển màn, nén ảnh, danh sách rê tay, con cua, vẽ phiếu (`core/web/ticket.ts`), thông báo đẩy (`core/push.ts` ở máy chủ, `addPushTargets` ở giao diện), ghi hành vi (`core/web/track.ts`), ghi số liệu vận hành (`core/metrics.ts`).
 - `app/`, `core/`, `worker/` ảnh hưởng mọi app: sửa ít, nói rõ trong báo cáo, và chạy bài thử của mọi app.
 - Migration: thêm file mới tên `<ngày giờ>_<app>_<việc>.sql`, ví dụ `202612281030_split_init.sql`. Không sửa file đã chạy.
 - Màu chỉ lấy từ token trong `app/styles.css`. Điện thoại trước, ít nút, chữ đời thường.
@@ -45,6 +45,22 @@ App mới có số liệu chung ngay (chuyển màn, chạm, lùi, lỗi, gọi 
 - Bài thử tự động không được tính vào số liệu: đặt `localStorage["insight:off"] = "test"` trước khi mở trang (`context.addInitScript`, xem `features/quiz/test/e2e.mjs`). Trình duyệt tự nhận là đang chạy bằng máy (`navigator.webdriver`) cũng bị bỏ. Muốn thử chính phần ghi thì đặt `"0"`.
 - Máy của chủ dự án: mở `/soi` đúng khóa một lần trên trình duyệt đó là tự bị loại. Mỗi trình duyệt làm một lần, kể cả trình duyệt trong Zalo; hoặc bật "Đừng ghi hành vi của tôi" ở trang quyền riêng tư.
 - Khóa vào `/soi` là secret `INSIGHT_KEY`, tạo chuỗi dài ngẫu nhiên rồi chạy `npx wrangler secret put INSIGHT_KEY`. Thiếu thì `/soi` báo chưa cấu hình. Chạy ở máy thì thêm `--var INSIGHT_KEY:<khóa thử>` vào `npx wrangler dev`.
+
+## Ghi số liệu
+
+Mọi lượt API và trang đã được đếm sẵn ở `worker/measure.ts`, app mới chỉ cần khai `name` trong `ApiFeature`. Muốn ghi thêm thì gọi ở máy chủ, không cần `await`, không bao giờ ném lỗi:
+
+```ts
+recordMetric(env, { app: "chat", name: "chat_messages", value: 12 });
+```
+
+- `name` và `detail` là chữ cố định, không dấu, viết sẵn trong code. Không ghi mã, tên người, nội dung hay đường dẫn thật.
+- Gói miễn phí nhận 100.000 điểm mỗi ngày: gom lại rồi ghi, đừng ghi theo từng tin.
+- Grafana đang chờ các tên này:
+  - `chat_messages`: số tin của một phòng từ lần ghi trước, ghi nhiều nhất mỗi phút một lần.
+  - `chat_online`: số người đang nối trong một phòng, mỗi phút một lần khi phòng có hoạt động. Không đánh thức phòng đang ngủ chỉ để ghi.
+  - `client_error`: một lượt mở gặp lỗi trên máy người dùng, mỗi lượt mở ghi nhiều nhất một lần; `detail` là tên API theo mẫu và loại lỗi.
+- Thêm số liệu mới thì thêm biểu đồ trong `features/monitor/grafana/dashboard.json`. Không đổi thứ tự cột trong `core/metrics.ts`.
 
 ## Git
 

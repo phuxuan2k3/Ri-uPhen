@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import type { ApiFeature, App } from "../../../core/api.ts";
+import { recordMetric } from "../../../core/metrics.ts";
 import { MAX_BYTES } from "../../../core/insight.ts";
 import { addDays, allowList, DAY, dayOf, marksOf, parseSession, type Info } from "../shared.ts";
 import { checkKey, sweepGuard } from "./guard.ts";
@@ -42,6 +43,12 @@ export function insight(apps: ApiFeature[]): ApiFeature {
     const startedAt = Date.now() - s.age * 100, day = dayOf(startedAt);
     const info: Info = { width: s.width, net: s.net, theme: s.theme, visit: s.visit, days: s.days, load: s.load, age: s.age };
     const values = [day, s.id, s.steps.length, JSON.stringify(info), JSON.stringify(s.steps), JSON.stringify(marksOf(s, allowed.apps))];
+    // Lỗi trên máy người dùng, cho Grafana: mỗi phiên đếm một lần, ở lần gửi đầu tiên có lỗi. Mất mạng thì không tính
+    const broken = s.steps.findIndex(([, code]) => /^(e:|a:5)/.test(code));
+    if (broken >= 0) {
+      const before = await c.env.DB.prepare("SELECT size FROM insight_sessions WHERE day = ? AND id = ?").bind(day, s.id).first<{ size: number }>();
+      if (broken >= (before?.size ?? 0)) recordMetric(c.env, { app: "web", name: "client_error", detail: s.steps[broken]![1].split("@")[0] });
+    }
     const crowded = await busy(c.env.DB, day);
     // Gửi lặp, gửi lộn thứ tự hoặc gửi quá nhiều lần thì không ghi
     const change = "sends = sends + 1, size = ?3, info = ?4, steps = ?5, marks = ?6";
@@ -85,6 +92,7 @@ export function insight(apps: ApiFeature[]): ApiFeature {
   });
 
   return {
+    name: "insight",
     routes,
     bodyLimits: { "/api/insight/steps": MAX_BYTES + 512 },
     ownLimit: ["/api/insight/steps"],

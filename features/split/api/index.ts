@@ -4,6 +4,7 @@ import { splitPage } from "./page.ts";
 import { expiry, routes } from "./routes.ts";
 
 export const split: ApiFeature = {
+  name: "split",
   routes,
   insight,
   pages: { "/split/": splitPage },

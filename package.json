@@ -17,6 +17,7 @@
     "stats:split": "wrangler d1 execute quiz-db --remote --command=\"$(cat features/split/scripts/stats.sql)\"",
     "reports": "wrangler d1 execute quiz-db --remote --command=\"$(cat features/quiz/scripts/reports.sql)\"",
     "bugs": "node features/bug/scripts/bugs.mjs",
+    "monitor:grafana": "node features/monitor/scripts/grafana.mjs",
     "deploy": "npm run build && npm run db:remote && wrangler deploy"
   },
   "dependencies": {

@@ -27,7 +27,11 @@
     { "name": "ROOM_LIMIT", "namespace_id": "1003", "simple": { "limit": 6, "period": 60 } },
     { "name": "INSIGHT_LIMIT", "namespace_id": "1004", "simple": { "limit": 60, "period": 60 } }
   ],
-  // Mỗi giờ: xóa quiz một ngày không ai làm và ảnh không còn dùng
-  "triggers": { "crons": ["7 * * * *"] },
+  // Số liệu vận hành cho Grafana, xem features/monitor/. Bỏ hai mục này thì app vẫn chạy, chỉ không ghi số liệu
+  "analytics_engine_datasets": [{ "binding": "METRICS", "dataset": "rieuphen_metrics" }],
+  "version_metadata": { "binding": "VERSION" },
+  // Phút 7 mỗi giờ: xóa quiz một ngày không ai làm và ảnh không còn dùng.
+  // Mỗi 10 phút: lấy CPU, bộ nhớ, hạn mức từ Cloudflare (COLLECT_CRON trong features/monitor/api/collect.ts)
+  "triggers": { "crons": ["7 * * * *", "*/10 * * * *"] },
   "observability": { "enabled": true }
 }

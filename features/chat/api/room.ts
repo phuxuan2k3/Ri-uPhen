@@ -1,4 +1,5 @@
 import { DAY, randomId, sha256 } from "../../../core/api.ts";
+import { recordMetric } from "../../../core/metrics.ts";
 import { chatProblem, CLOSE, LIMITS, messageProblem, PUBLIC_ROOM, REACTIONS, tidy, type FromServer, type Message, type Who } from "../shared.ts";
 import { NAME_MAX } from "../../../core/text.ts";
 import { Counter, network, nextWake, pickColor, pickTag, RATES, REPORTS_TO_HIDE, STRIKES_TO_LOCK, vnDay } from "./rules.ts";
@@ -224,7 +225,18 @@ export class ChatRoom implements DurableObject {
     if (!this.isPublic && this.sql.exec("UPDATE members SET spoke = 1 WHERE id = ? AND spoke = 0", who.id).rowsWritten) {
       if (this.rows<{ n: number }>("SELECT COUNT(*) AS n FROM members WHERE spoke = 1")[0]!.n === 3) this.count("rooms3", now);
     }
+    this.measure(now);
     await this.wakeBy(now + DAY);
+  }
+
+  private counted = { at: 0, messages: 0 };
+  /** Số tin và số người cho Grafana, mỗi phòng nhiều nhất một phút một lần. */
+  private measure(now: number) {
+    this.counted.messages++;
+    if (now - this.counted.at < 60_000) return;
+    recordMetric(this.env, { app: "chat", name: "chat_messages", value: this.counted.messages });
+    recordMetric(this.env, { app: "chat", name: "chat_online", value: this.people().size });
+    this.counted = { at: now, messages: 0 };
   }
 
   private find(id: unknown) { return this.messages.find((m) => m.id === id); }
