@@ -17,6 +17,8 @@ export interface WebFeature {
   Notices?: ComponentType;
   /** Một câu ở chân trang khi đang trong app, ví dụ bao lâu thì xóa dữ liệu. */
   footer?: string;
+  /** Chiếm trọn màn hình, tự cuộn bên trong, không có chân trang. Chiều cao theo --view-height để bàn phím không che. */
+  fill?: boolean;
   /** Chạy một lần lúc mở trang. */
   start?: () => void;
 }

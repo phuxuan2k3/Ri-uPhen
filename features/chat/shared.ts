@@ -1,0 +1,99 @@
+import { cleanText, textProblem } from "../../core/text.ts";
+
+// Kiểu dữ liệu và luật dùng chung cho cả giao diện lẫn máy chủ. Máy chủ mới là nơi quyết định, giao diện chỉ báo sớm.
+
+/** Mã cố định của phòng chung. Mã phòng riêng luôn dài 10 ký tự nên không trùng. */
+export const PUBLIC_ROOM = "chung";
+export const ROOM_ID = /^[a-z0-9]{10}$/;
+
+export const LIMITS = {
+  text: 300,
+  roomName: 40,
+  publicSeats: 200,
+  privateSeats: 50,
+  keepMessages: 100,
+  typingEvery: 3000, // gửi tín hiệu đang nhập tối đa một lần mỗi chừng này
+  typingFor: 5000, // không có tín hiệu mới thì tự tắt
+  frame: 2000, // số ký tự tối đa của một gói gửi lên
+} as const;
+
+/** Năm cảm xúc. Mục đầu vẽ bằng con cua của app. */
+export const REACTIONS = [
+  { label: "Cua khen", emoji: "" },
+  { label: "Cười xỉu", emoji: "😂" },
+  { label: "Thương", emoji: "❤️" },
+  { label: "Khóc thét", emoji: "😭" },
+  { label: "Chết lặng", emoji: "💀" },
+] as const;
+
+export interface Who {
+  /** Mã trong phòng này, không suy ngược ra máy hay địa chỉ mạng. */
+  id: string;
+  name: string;
+  /** Đuôi số khi trùng tên, 0 là không cần. */
+  tag: number;
+  /** Số thứ tự màu tên, từ 0 tới NAME_COLORS - 1. */
+  color: number;
+}
+export const NAME_COLORS = 6;
+
+export interface Message {
+  /** Cũng là giờ gửi, máy chủ cấp, luôn tăng. */
+  id: number;
+  /** Mã do máy người gửi đặt, để gửi lại không thành hai tin. */
+  cid: string;
+  who: Who;
+  text: string;
+  /** Số người thả từng cảm xúc. */
+  reacts: number[];
+  /** Cảm xúc của mình, -1 là chưa thả. */
+  mine: number;
+}
+
+export interface RoomInfo { name: string; public: boolean; locked: boolean; owner: boolean }
+
+export type FromServer =
+  | { t: "hi"; room: RoomInfo; me: Who; online: number; messages: Message[] }
+  | { t: "msg"; m: Message }
+  | { t: "no"; cid: string; why: string; /** Chờ chừng này mili giây rồi tự gửi lại, 0 là gửi lại cũng không được. */ wait: number }
+  | { t: "note"; text: string }
+  | { t: "react"; id: number; by: string; r: number; reacts: number[] }
+  | { t: "gone"; ids: number[] }
+  | { t: "typing"; who: Who }
+  | { t: "online"; n: number }
+  | { t: "locked"; on: boolean };
+
+export type FromClient =
+  | { t: "hello"; key: string; name: string; token?: string }
+  | { t: "say"; cid: string; text: string }
+  | { t: "typing" }
+  | { t: "react"; id: number; r: number }
+  | { t: "report"; id: number }
+  | { t: "del"; id: number }
+  | { t: "kick"; by: string }
+  | { t: "lock"; on: boolean };
+
+/** Lý do máy chủ đóng kết nối. */
+export const CLOSE = { off: 4001, kicked: 4002, locked: 4003, full: 4004, gone: 4005, name: 4006, flood: 4008, stale: 4009 } as const;
+
+// Chữ tàng hình, chữ đảo chiều và dấu chồng chất dùng để phá giao diện hay lách bộ lọc. Chừa U+200D vì emoji ghép cần nó.
+const INVISIBLE = /[\u0000-\u0008\u000e-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u206f\u3164\ufeff\uffa0]/g;
+export const tidy = (value: unknown) => cleanText(typeof value === "string" ? value.replace(INVISIBLE, "").replace(/(\p{M}{3})\p{M}+/gu, "$1") : "");
+
+const DIGITS = /(?:\d[^\p{L}\d]{0,3}){9,}/u; // chặt hơn core/text.ts: "0912/345/678" cũng là số điện thoại
+
+/** Lỗi của tên, tên phòng hay tin nhắn, null là dùng được. Danh sách từ chặn chỉ máy chủ mới có. */
+export function chatProblem(text: string, label: string, max: number): string | null {
+  const plain = text.normalize("NFKC");
+  return textProblem(text, label, max) ?? (plain === text ? null : textProblem(plain, label, max * 4))
+    ?? (DIGITS.test(plain) ? `${label} không được chứa số điện thoại hay số tài khoản` : null);
+}
+export const messageProblem = (text: string) => chatProblem(text, "Tin nhắn", LIMITS.text);
+
+export const nameOf = (who: Who) => (who.tag ? `${who.name} #${who.tag}` : who.name);
+
+/** "thần cồn đang nhập...", từ 3 người thì gộp. */
+export function typingLine(names: string[]): string {
+  if (!names.length) return "";
+  return `${names.length < 3 ? names.join(" và ") : `${names.length} người`} đang nhập...`;
+}

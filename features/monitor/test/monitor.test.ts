@@ -67,7 +67,7 @@ it("mỗi lượt API ghi đúng một điểm, theo mẫu đường dẫn, khô
     ["api", "other", "GET", "core", "4xx", "404"],
     ["page", "/q/*", "GET", "q", "ok", "200"],
     ["page", "/plan/*", "GET", "plan", "4xx", "404"],
-    ["page", "other", "GET", "home", "ok", "200"],
+    ["page", "/chat*", "GET", "chat", "4xx", "404"],
     ["page", "/", "GET", "home", "ok", "200"],
   ]);
   const all = JSON.stringify(writes);

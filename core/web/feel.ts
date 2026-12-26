@@ -10,7 +10,9 @@ function iosTick() {
     iosSwitch.innerHTML = '<input type="checkbox" switch tabindex="-1">';
     document.body.append(iosSwitch);
   }
+  const focused = document.activeElement as HTMLElement | null;
   iosSwitch.click();
+  if (document.activeElement !== focused) focused?.focus({ preventScroll: true }); // công tắc giành con trỏ thì bàn phím bị cụp
 }
 
 // Web không chỉnh được độ mạnh, chỉ chỉnh được độ dài: rung dài và dồn hai nhịp thì tay thấy mạnh hơn.

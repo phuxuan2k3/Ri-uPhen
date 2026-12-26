@@ -1,0 +1,253 @@
+import { DatabaseSync } from "node:sqlite";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { ChatRoom } from "../api/room.ts";
+import { sha256 } from "../../../core/api.ts";
+import { CLOSE, LIMITS, PUBLIC_ROOM, type FromServer } from "../shared.ts";
+
+// Chạy class ChatRoom thật trên SQLite thật, chỉ giả phần kết nối và đồng hồ. Durable Object thật được thử trong e2e.mjs.
+
+class Socket {
+  readyState = 1;
+  code = 0;
+  box: FromServer[] = [];
+  private seat: unknown = null;
+  serializeAttachment(v: unknown) { this.seat = structuredClone(v); }
+  deserializeAttachment() { return structuredClone(this.seat); }
+  send(text: string) { this.box.push(JSON.parse(text) as FromServer); }
+  close(code: number) { this.readyState = 3; this.code = code; }
+}
+let sockets: Socket[], db: DatabaseSync, alarm: number | null, d1: { sql: string; args: unknown[] }[], open: boolean, words: string[], removed: string[], destroyed: boolean, room: ChatRoom;
+
+const env = {
+  DB: {
+    prepare: (sql: string) => {
+      const made = { sql, args: [] as unknown[], bind: (...args: unknown[]) => ((made.args = args), made), run: async () => void d1.push(made) };
+      return made;
+    },
+    batch: async () => [[{ value: open ? "on" : "off" }], words.map((value) => ({ value })), removed.map((value) => ({ value }))].map((results) => ({ results })),
+  },
+} as unknown as Env;
+const ctx = {
+  storage: {
+    sql: {
+      exec(sql: string, ...args: (string | number)[]) {
+        const s = db.prepare(sql);
+        if (/^\s*SELECT/i.test(sql)) { const rows = s.all(...args); return { toArray: () => rows, rowsWritten: 0 }; }
+        const { changes } = s.run(...args);
+        return { toArray: () => [], rowsWritten: Number(changes) };
+      },
+    },
+    getAlarm: async () => alarm,
+    setAlarm: async (at: number) => void (alarm = at),
+    deleteAlarm: async () => void (alarm = null),
+    deleteAll: async () => void (destroyed = true),
+  },
+  acceptWebSocket: (ws: Socket) => void sockets.push(ws),
+  getWebSockets: () => sockets.filter((s) => s.readyState === 1),
+  getWebSocketAutoResponseTimestamp: () => new Date(),
+  setWebSocketAutoResponse() {},
+  waitUntil() {},
+} as unknown as DurableObjectState;
+
+const RealResponse = Response;
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 11, 27, 3) }); // 10 giờ sáng ở Việt Nam
+  vi.stubGlobal("WebSocketRequestResponsePair", class {});
+  vi.stubGlobal("WebSocketPair", class { 0 = new Socket(); 1 = new Socket(); });
+  vi.stubGlobal("WebSocket", { READY_STATE_OPEN: 1 });
+  vi.stubGlobal("Response", class { constructor(body: null, init: ResponseInit) { return init.status === 101 ? ({ status: 101 } as Response) : new RealResponse(body, init); } });
+  [sockets, db, alarm, d1, open, words, removed, destroyed] = [[], new DatabaseSync(":memory:"), null, [], true, ["gái gọi"], [], false];
+  room = new ChatRoom(ctx, env);
+});
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+const later = (ms: number) => vi.setSystemTime(Date.now() + ms);
+/** Phòng ngủ rồi dậy: bộ nhớ mất, SQLite và kết nối còn. */
+const nap = () => { room = new ChatRoom(ctx, env); };
+const act = (ws: Socket, data: unknown) => room.webSocketMessage(ws as unknown as WebSocket, typeof data === "string" ? data : JSON.stringify(data));
+async function join(key: string, name = key, { ip = key, token }: { ip?: string; token?: string } = {}) {
+  await room.fetch(new Request("https://x/", { headers: { "cf-connecting-ip": ip, "x-room": PUBLIC_ROOM } }));
+  const ws = sockets.at(-1)!;
+  await act(ws, { t: "hello", key: key.padEnd(16, "z"), name, token });
+  return ws;
+}
+const init = async () => room.fetch(new Request("https://x/", { method: "POST", body: JSON.stringify({ id: "abcdefghjk", name: "xóm", owner: await sha256("chu") }) }));
+let n = 0;
+async function say(ws: Socket, text = `câu ${++n}`, cid = `cid0000${++n}`) {
+  await act(ws, { t: "say", cid, text });
+  return ws.box.at(-1)!;
+}
+const last = <T extends FromServer["t"]>(ws: Socket, t: T) => ws.box.filter((e) => e.t === t).at(-1) as Extract<FromServer, { t: T }>;
+
+it("tin tới mọi người, không lộ mã băm địa chỉ mạng", async () => {
+  const a = await join("an"), b = await join("binh");
+  await say(a, "hello <b>");
+  expect(last(b, "msg").m).toMatchObject({ text: "hello <b>", who: { name: "an", tag: 0 } });
+  expect(last(b, "hi")).toMatchObject({ online: 2, room: { public: true, owner: false } });
+  await act(a, { t: "typing" });
+  expect(last(b, "typing").who.name).toBe("an");
+  expect(last(a, "typing")).toBeUndefined();
+  for (const ws of sockets) expect(JSON.stringify(ws.box)).not.toMatch(/"ip|ip:|anzzz|binhzz/);
+});
+
+it("trùng tên thì có đuôi số và màu khác, vào lại vẫn số cũ", async () => {
+  const a = await join("an", "thần cồn"), b = await join("binh", "THẦN CỒN");
+  const [me, twin] = [last(a, "hi").me, last(b, "hi").me];
+  expect(me.tag).toBe(0);
+  expect(twin.tag).toBeGreaterThanOrEqual(10);
+  expect(twin.color).not.toBe(me.color);
+  nap();
+  expect(last(await join("binh", "THẦN CỒN"), "hi").me).toEqual(twin);
+});
+
+it("gửi lại cùng mã không thành hai tin, kể cả sau khi phòng ngủ", async () => {
+  const a = await join("an"), b = await join("binh");
+  await say(a, "một", "cid0000x");
+  nap();
+  await say(a, "một", "cid0000x");
+  expect(last(a, "msg").m.cid).toBe("cid0000x");
+  expect(b.box.filter((e) => e.t === "msg")).toHaveLength(1);
+  expect(last(await join("chi"), "hi").messages).toHaveLength(1);
+});
+
+it("phòng chung: 3 giây một tin, không lặp câu; giới hạn còn nguyên sau khi ngủ", async () => {
+  const a = await join("an");
+  await say(a, "mua đi");
+  nap();
+  expect(await say(a, "câu khác")).toMatchObject({ t: "no", wait: 3000 });
+  later(3000);
+  expect(await say(a, "MUA ĐIIII")).toMatchObject({ t: "no", wait: 0 });
+  expect(await say(a, "câu khác")).toMatchObject({ t: "msg" });
+});
+
+it("một mạng đổi mã liên tục vẫn bị chặn gửi dồn", async () => {
+  let refused = 0;
+  for (let i = 0; i < 80; i++) { const ws = await join(`ma${i}`, "x", { ip: "9.9.9.9" }); if ((await say(ws)).t === "no") refused++; await act(ws, {}); ws.close(1000); }
+  expect(refused).toBe(20);
+});
+
+it("từ chối nội dung cấm và gói tin hỏng", async () => {
+  const a = await join("an");
+  for (const bad of ["vô abc.com", "gọi 0912345678", "g4i g0i", "x".repeat(301), "", { a: 1 }]) expect(await say(a, bad as string)).toMatchObject({ t: "no", wait: 0 });
+  const before = a.box.length;
+  for (const junk of ["{", "null", "[]", '"x"', JSON.stringify({ t: "say", cid: "'; DROP", text: "x" }), JSON.stringify({ t: "react", id: 1, r: 99 }), "x".repeat(3000)]) await act(a, junk);
+  expect(a.box.length).toBe(before);
+  expect((await join("b", "gái gọi")).code).toBe(CLOSE.name);
+  expect((await join("c", "\u200b")).code).toBe(CLOSE.name);
+});
+
+it("gửi quá nhiều gói thì bị đóng", async () => {
+  const a = await join("an");
+  for (let i = 0; i < 45; i++) await act(a, "{");
+  expect(a.code).toBe(CLOSE.flood);
+});
+
+it("cảm xúc: mỗi người một cái, đổi được, bỏ được", async () => {
+  const a = await join("an"), b = await join("binh");
+  const { m } = await say(a) as Extract<FromServer, { t: "msg" }>;
+  await act(b, { t: "react", id: m.id, r: 1 });
+  later(1000);
+  await act(b, { t: "react", id: m.id, r: 2 });
+  expect(last(a, "react").reacts).toEqual([0, 0, 1, 0, 0]);
+  nap();
+  expect(last(await join("binh"), "hi").messages[0]).toMatchObject({ reacts: [0, 0, 1, 0, 0], mine: 2 });
+  await act(sockets.at(-1)!, { t: "react", id: m.id, r: -1 });
+  expect(last(a, "react").reacts).toEqual([0, 0, 0, 0, 0]);
+});
+
+it("3 mạng khác nhau báo cáo thì ẩn; 3 tin bị ẩn thì khóa gửi tới hết ngày", async () => {
+  const bad = await join("xau"), judges = [await join("a"), await join("b"), await join("c")];
+  const clone = await join("a2", "a2", { ip: "a" });
+  for (let i = 0; i < 3; i++) {
+    later(4000);
+    const { m } = await say(bad) as Extract<FromServer, { t: "msg" }>;
+    await act(bad, { t: "report", id: m.id }); // tự báo cáo không tính
+    await act(judges[0]!, { t: "report", id: m.id });
+    await act(judges[0]!, { t: "report", id: m.id });
+    await act(clone, { t: "report", id: m.id }); // cùng mạng với a
+    await act(judges[1]!, { t: "report", id: m.id });
+    expect(last(bad, "gone")?.ids ?? []).not.toContain(m.id);
+    await act(judges[2]!, { t: "report", id: m.id });
+    expect(last(bad, "gone").ids).toEqual([m.id]);
+  }
+  later(4000);
+  nap();
+  expect(await say(bad)).toMatchObject({ t: "no", wait: 0, why: expect.stringContaining("hết hôm nay") });
+  expect(await say(await join("xau2", "tên mới", { ip: "xau" }))).toMatchObject({ t: "no", wait: 0 }); // đổi mã cũng không thoát
+  expect(d1.filter((q) => q.sql.includes("chat_reports")).at(-1)!.args).not.toContain(expect.stringContaining("ip:"));
+  later(15 * 3_600_000); // qua 0 giờ
+  expect(await say(await join("xau"))).toMatchObject({ t: "msg" });
+});
+
+it("công tắc và lệnh gỡ có tác dụng trong một phút, dù không ai nhắn", async () => {
+  const a = await join("an"), b = await join("binh");
+  const { m } = await say(a) as Extract<FromServer, { t: "msg" }>;
+  expect(alarm! - Date.now()).toBeLessThanOrEqual(60_000);
+  removed = [`${PUBLIC_ROOM}-${m.id}`];
+  later(60_000);
+  await room.alarm();
+  expect(last(b, "gone").ids).toEqual([m.id]);
+  open = false;
+  expect(alarm! - Date.now()).toBe(60_000);
+  later(60_000);
+  await room.alarm();
+  expect([a.code, b.code]).toEqual([CLOSE.off, CLOSE.off]);
+  expect((await join("chi")).code).toBe(CLOSE.off);
+});
+
+it("chỉ chủ phòng xóa tin, mời ra, khóa cửa", async () => {
+  await init();
+  const boss = await join("chu", "chủ", { token: "chu" }), a = await join("an"), b = await join("binh", "binh", { token: "sai" });
+  const { m } = await say(a) as Extract<FromServer, { t: "msg" }>;
+  for (const e of [{ t: "del", id: m.id }, { t: "kick", by: last(a, "hi").me.id }, { t: "lock", on: true }]) await act(b, e);
+  expect([last(a, "gone"), a.code, last(a, "locked")]).toEqual([undefined, 0, undefined]);
+  expect(last(b, "hi").room.owner).toBe(false);
+  await act(boss, { t: "del", id: m.id });
+  expect(last(b, "gone").ids).toEqual([m.id]);
+  await act(boss, { t: "lock", on: true });
+  expect((await join("la")).code).toBe(CLOSE.locked);
+  expect((await join("binh")).code).toBe(0); // người cũ vẫn vào lại được
+  await act(boss, { t: "kick", by: last(a, "hi").me.id });
+  expect(a.code).toBe(CLOSE.kicked);
+  await act(boss, { t: "lock", on: false });
+  expect((await join("an")).code).toBe(CLOSE.kicked);
+});
+
+it("hết chỗ thì không cho vào, người đang ở trong nối lại được", async () => {
+  await init();
+  for (let i = 0; i < LIMITS.privateSeats; i++) expect((await join(`nguoi${i}`)).code).toBe(0);
+  expect((await join("tre")).code).toBe(CLOSE.full);
+  expect((await join("nguoi3")).code).toBe(0);
+});
+
+it("phòng chung: một mạng không chiếm quá 20 chỗ", async () => {
+  for (let i = 0; i < 20; i++) expect((await join(`k${i}`, "x", { ip: "1.1.1.1" })).code).toBe(0);
+  expect((await join("k20", "x", { ip: "1.1.1.1" })).code).toBe(CLOSE.full);
+  expect((await join("khac")).code).toBe(0);
+});
+
+it("giữ 100 tin, xóa sau 24 giờ; phòng riêng vắng 24 giờ thì xóa, phòng chung thì không", async () => {
+  await init();
+  const a = await join("an");
+  for (let i = 0; i < 130; i++) { later(3100); expect((await say(a)).t).toBe("msg"); }
+  expect(last(await join("binh"), "hi").messages).toHaveLength(100);
+  for (const ws of sockets) { ws.readyState = 3; await room.webSocketClose(ws as unknown as WebSocket); }
+  const left = Date.now();
+  while (!destroyed && alarm) { vi.setSystemTime(alarm); alarm = null; nap(); await room.alarm(); }
+  expect(destroyed).toBe(true);
+  expect(Date.now() - left).toBeGreaterThanOrEqual(24 * 3_600_000);
+  expect(Date.now() - left).toBeLessThan(24.1 * 3_600_000);
+  expect(d1.at(-1)!.sql).toContain("DELETE FROM chat_rooms");
+});
+
+it("phòng chung vắng thì dọn sạch rồi ngủ hẳn, không tự xóa", async () => {
+  const a = await join("an");
+  await say(a);
+  a.readyState = 3;
+  await room.webSocketClose(a as unknown as WebSocket);
+  let wakes = 0;
+  while (alarm && wakes++ < 20) { vi.setSystemTime(alarm); alarm = null; await room.alarm(); }
+  expect(wakes).toBeLessThan(6);
+  expect(destroyed).toBe(false);
+  expect(["messages", "reports", "strikes", "locks", "members"].map((t) => db.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get()!.n)).toEqual([0, 0, 0, 0, 0]);
+});

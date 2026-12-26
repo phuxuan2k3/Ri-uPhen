@@ -17,11 +17,13 @@ npm run dev:ui     # chạy thêm ở cửa sổ khác khi sửa giao diện: ht
 ```sh
 npm test           # chấm điểm, kiểm tra dữ liệu, API
 npm run test:e2e   # cả luồng trên Chrome, cần `npm run dev` đang chạy
+node features/chat/test/e2e.mjs   # Chợ Phèn, khoảng 3 phút
 ```
 
 ## Sửa ở đâu
 
 - `features/quiz/`: app RiêuPhen. Bộ câu hỏi ở `content/templates.ts`, giới hạn và lời phê ở `shared.ts`, hình phiếu ở `web/ticket.ts`
+- `features/chat/`: app Chợ Phèn. Giới hạn ở `shared.ts` và `api/rules.ts`, phòng chat ở `api/room.ts`, tên phòng gợi ý ở `content/rooms.ts`
 - `features/split/`: app Chia tiền. Luật chia ở `shared.ts`, mã QR ở `web/vietqr.ts`, danh sách ngân hàng ở `content/banks.ts`, câu cua nói ở `content/lines.ts`
 - `core/names.ts`: tên gợi ý
 - `app/`: màn hình chính, theme
@@ -49,6 +51,8 @@ npm run reports    # quiz bị báo cáo
 npx wrangler d1 execute quiz-db --remote --command "UPDATE quizzes SET hidden = 1 WHERE id = 'MÃ_QUIZ'"   # gỡ quiz
 ```
 
+Số liệu quiz chỉ tính quiz đang còn: quiz tự xóa sau 1 ngày không ai làm (tối đa 30 ngày).
+
 App Chia tiền:
 
 ```sh
@@ -57,7 +61,27 @@ npx wrangler d1 execute quiz-db --remote --command "DELETE FROM split_groups WHE
 node features/split/test/e2e.mjs http://localhost:8787   # cả luồng trên Chrome
 ```
 
-Số liệu chỉ tính quiz đang còn: quiz tự xóa sau 1 ngày không ai làm (tối đa 30 ngày).
+### Chợ Phèn
+
+Chạy `npx wrangler login` một lần trước. Công tắc, gỡ tin và từ chặn có tác dụng trong vòng một phút, không cần deploy.
+
+```sh
+# Tắt, bật phòng chung (đổi 'off' thành 'on')
+npx wrangler d1 execute quiz-db --remote --command "UPDATE chat_config SET value = 'off' WHERE key = 'public_room'"
+# Xem 50 tin bị báo cáo gần nhất (giữ 7 ngày). hidden = 1 là đã tự ẩn vì đủ 3 người báo
+npx wrangler d1 execute quiz-db --remote --command="$(cat features/chat/scripts/reports.sql)"
+# Gỡ một tin, lấy MÃ_TIN ở cột id của lệnh trên
+npx wrangler d1 execute quiz-db --remote --command "UPDATE chat_reports SET removed = 1 WHERE id = 'MÃ_TIN'"
+# Từ chặn: xem, thêm, bỏ
+npx wrangler d1 execute quiz-db --remote --command "SELECT word FROM chat_words"
+npx wrangler d1 execute quiz-db --remote --command "INSERT INTO chat_words (word) VALUES ('từ mới')"
+npx wrangler d1 execute quiz-db --remote --command "DELETE FROM chat_words WHERE word = 'từ mới'"
+# Số phòng có từ 3 người nhắn (rooms3), số người quay lại phòng vào ngày khác (back)
+npx wrangler d1 execute quiz-db --remote --command="$(cat features/chat/scripts/stats.sql)"
+```
+
+- Muốn gỡ một tin chưa ai báo cáo: bấm "Báo cáo tin này" trong phòng, tin sẽ có trong danh sách kèm mã. Gỡ được khi tin còn trong phòng (24 giờ, 100 tin gần nhất).
+- Từ chặn viết có dấu thì chỉ khớp khi gõ đúng dấu hoặc không dấu. Từ viết không dấu thì khớp mọi kiểu dấu, nên `trai bao` sẽ chặn nhầm cả "trái bao nhiêu". Cân nhắc trước khi thêm từ không dấu.
 
 ## Theo dõi sức khỏe
 

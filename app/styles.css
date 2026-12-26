@@ -45,6 +45,10 @@
   --color-good: #1d5744;
 }
 
+/* Màu tên trong phòng chat: đủ đọc trên nền trang của từng theme */
+:root { --name-0: #b0400f; --name-1: #1b7a4b; --name-2: #17678a; --name-3: #7d5a00; --name-4: #b3265e; --name-5: #4d6420; }
+[data-theme="noel"] { --name-0: #ffb08a; --name-1: #8fe3b6; --name-2: #96d8f2; --name-3: #ffd36b; --name-4: #ffafc6; --name-5: #cfe38c; }
+
 @layer base {
   body {
     transition: background-color 0.3s;
@@ -131,6 +135,8 @@
   .slide-item[data-pos="below"] { transform: translateY(7px) scale(0.95); }
   .launch { animation: launch 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: 30% 35%; }
   @keyframes launch { from { transform: scale(0.45); opacity: 0; } }
+  .chat-sheet { animation: sheet 0.26s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+  @keyframes sheet { from { transform: translateY(60%); opacity: 0; } }
   .pop { animation: pop 0.3s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
   .spin { transition: transform 0.4s cubic-bezier(0.2, 1.3, 0.4, 1); }
   /* RiêuPhen mời gọi: vòng sáng lan ra và hai càng vẫy */
