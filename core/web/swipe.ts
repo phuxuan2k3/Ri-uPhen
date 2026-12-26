@@ -2,6 +2,7 @@ import { haptic } from "./feel.ts";
 import { canGoBack } from "./screens.ts";
 import { trackCard } from "./track.ts";
 
+const FAR = 0.25; // kéo quá phần này của bề ngang thì qua
 const EDGE = 24; // sát mép để cho cử chỉ có sẵn của iPhone và Android, khỏi lùi hai lần
 
 /** Thẻ bài đang mở quyết định kéo tới đâu: gán go nếu đi được, để trống thì thẻ bật về. */
@@ -15,6 +16,7 @@ export function enableSwipeBack() {
   let start: { x: number; y: number; at: number } | null = null;
   let moving: HTMLElement | null = null; // khác null là đang vuốt
   let isCard = false;
+  let ready = false; // thẻ đã kéo đủ xa, thả ra là qua câu
   let dx = 0, lastX = 0, lastAt = 0, speed = 0;
 
   const place = (el: HTMLElement, x: number, animate: boolean) => {
@@ -42,11 +44,14 @@ export function enableSwipeBack() {
       // Cuộn dọc, vuốt ngược khi không có thẻ, hoặc nhấn giữ để bôi chữ thì bỏ qua
       if (e.touches.length > 1 || Math.abs(dx) < dy * 1.5 || (dx < 0 && !found) || e.timeStamp - start.at > 400) { start = null; return; }
       isCard = !!found;
+      ready = false;
       moving = found ?? document.querySelector("main");
       lastX = start.x; lastAt = start.at;
       dispatchEvent(new Event("swipeback")); // báo danh sách rê tay bỏ mục đang phồng
     }
     if (e.cancelable) e.preventDefault();
+    const past = Math.abs(dx) >= innerWidth * FAR;
+    if (isCard && past !== ready) { ready = past; haptic(); } // tay biết lúc nào thả là qua câu
     speed = (t.clientX - lastX) / Math.max(1, e.timeStamp - lastAt);
     lastX = t.clientX; lastAt = e.timeStamp;
     if (moving) place(moving, isCard ? dx : Math.max(0, dx), false);
@@ -59,14 +64,14 @@ export function enableSwipeBack() {
     if (!el) return;
     const side = Math.sign(dx), far = Math.abs(dx);
     let go: (() => void) | undefined;
-    if (!cancelled && far >= 30 && (far >= innerWidth * 0.25 || speed * side >= 0.4)) {
+    if (!cancelled && far >= 30 && (far >= innerWidth * FAR || speed * side >= 0.4)) {
       const move: CardMove = { dir: side < 0 ? "next" : "previous" };
       if (isCard) dispatchEvent(new CustomEvent("cardmove", { detail: move }));
       go = move.go ?? (side > 0 && canGoBack() ? () => history.back() : undefined);
     }
     if (isCard && !cancelled && far >= 30) trackCard(go ? (side < 0 ? "next" : "previous") : "hut");
     if (!go) return place(el, 0, true);
-    haptic();
+    if (!isCard || !ready || !("vibrate" in navigator)) haptic(); // Android kéo đủ xa thì đã rung rồi. iPhone có thể chặn rung lúc đang kéo nên rung lại lúc thả
     (document.activeElement as HTMLElement | null)?.blur(); // cất bàn phím
     place(el, side * innerWidth * (isCard ? 1.2 : 1), true);
     const reset = () => { el.style.transition = "none"; el.style.transform = el.style.opacity = ""; };

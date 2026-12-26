@@ -32,7 +32,7 @@ export const insight: Insight = {
     "quiz-co-link": "Quiz có link", "quiz-lan": "Quiz có link, do người vừa làm quiz của bạn tạo",
     "quiz-copy": "Copy link", "quiz-gui": "Gửi link", "quiz-co-nguoi-mo": "Thấy có người mở quiz", "quiz-tuy-chon": "Tùy chọn khác", "quiz-choi-thu": "Chơi thử",
     "quiz-sua": "Sửa quiz", "quiz-nhan-ban": "Nhân bản", "quiz-link-quan-ly": "Chép link quản lý", "quiz-xoa": "Xóa quiz", "quiz-tra-loi": "Trả lời bình luận", "quiz-xoa-binh-luan": "Xóa bình luận",
-    "quiz-nut-bat-dau": "Nút Bắt đầu", "quiz-bat-dau": "Bắt đầu làm", "quiz-chon": "Chọn đáp án", "quiz-lui": "Quay lại câu trước", "quiz-cau-cuoi": "Tới câu cuối", "quiz-nop-lai": "Nộp lại",
+    "quiz-nut-bat-dau": "Nút Bắt đầu", "quiz-ten-khac": "Lấy tên ngẫu nhiên", "quiz-bat-dau": "Bắt đầu làm", "quiz-chon": "Chọn đáp án", "quiz-lui": "Quay lại câu trước", "quiz-cau-cuoi": "Tới câu cuối", "quiz-nop-lai": "Nộp lại",
     "quiz-ghep-mat": "Thêm mặt vào phiếu", "quiz-bo-mat": "Bỏ mặt khỏi phiếu", "quiz-tao-tu-phieu": "Tạo quiz của bạn (dưới phiếu)", "quiz-tao-tu-loi": "Tạo quiz (từ trang báo lỗi)", "quiz-chia-phieu": "Chia sẻ phiếu",
     "quiz-binh-luan": "Mở ô bình luận", "quiz-gui-binh-luan": "Gửi bình luận", "quiz-bao-cao": "Báo cáo quiz", "quiz-tin": "Mở một tin",
   },
