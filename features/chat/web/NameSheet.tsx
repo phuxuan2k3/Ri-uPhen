@@ -3,7 +3,7 @@ import { cleanText, NAME_MAX } from "../../../core/text.ts";
 import { Shuffle } from "../../../core/web/icons.tsx";
 import { nextName } from "../../../core/web/name.ts";
 import { chatProblem } from "../shared.ts";
-import { Sheet } from "./Sheet.tsx";
+import { Sheet } from "../../../core/web/Sheet.tsx";
 
 /** Đổi tên ngay trong phòng, khỏi phải ra ngoài rồi tìm lại link. */
 export function NameSheet({ name, onClose, onSave }: { name: string; onClose: () => void; onSave: (name: string) => void }) {

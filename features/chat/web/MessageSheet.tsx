@@ -1,6 +1,6 @@
 import { Crab } from "../../../core/web/icons.tsx";
 import { nameOf, REACTIONS, type Message } from "../shared.ts";
-import { Sheet } from "./Sheet.tsx";
+import { Sheet } from "../../../core/web/Sheet.tsx";
 
 export type Action = "report" | "block" | "del" | "kick";
 

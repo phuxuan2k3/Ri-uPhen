@@ -12,6 +12,7 @@ import { Privacy } from "./Privacy.tsx";
 import { Snow } from "./Snow.tsx";
 import { BellButton } from "./BellButton.tsx";
 import { Notifications } from "./Notifications.tsx";
+import { BugButton } from "../features/bug/web/BugButton.tsx";
 import { FEATURES } from "./features.ts";
 import { enableTapHaptics } from "../core/web/feel.ts";
 import { lastMotion, trackHistory } from "../core/web/screens.ts";
@@ -31,12 +32,13 @@ function App() {
       <header className={`sticky top-0 z-10 -mx-4 flex px-4 ${path === "/" ? "h-0 items-start justify-end" : "items-center justify-between bg-paper py-2"}`}>
         {path !== "/" && (
           <Link href={app.path} className="inline-flex min-h-11 items-center gap-2 font-bold text-2xl text-ink">
-            <span className="app-icon size-8 bg-icon p-0.5"><app.Icon /></span>{app.name}
+            <span className="app-icon size-8 bg-icon p-0.5"><app.Icon /></span><span className="max-[359px]:sr-only">{app.name}</span>
           </Link>
         )}
         {/* Thanh điều chỉnh: thêm nút mới vào đây */}
         <div className={`flex rounded-xl bg-tint ${path === "/" ? "mt-2" : ""}`}>
           <BellButton />
+          <BugButton />
           <NoelButton />
           {path !== "/" && (
             <Link href="/" aria-label="Về màn hình chính" className="press grid h-11 w-10 place-items-center">

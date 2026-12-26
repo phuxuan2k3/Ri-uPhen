@@ -12,6 +12,7 @@ export function Privacy() {
       <p>Địa chỉ mạng (IP) được dùng tạm để chặn spam. App không lưu IP vào cơ sở dữ liệu.</p>
       <p>Nếu bạn bật thông báo, app lưu địa chỉ nhận thông báo do trình duyệt cấp. Thông báo đi qua Google, Apple hoặc Mozilla, không kèm tên hay điểm.</p>
       <p>Chợ Phèn: tên, tin nhắn và cảm xúc bạn thả nằm trên máy chủ của app để người trong phòng đọc. Máy bạn giữ một mã ngẫu nhiên để vô lại vẫn đúng tên. Để chặn phá, app giữ mã băm của địa chỉ mạng, không cho ai xem và xóa sau khoảng một ngày.</p>
+      <p>Báo lỗi: câu bạn viết, ảnh nếu có, loại máy, màn đang mở và mã các nút vừa bấm. Không kèm tên, tin nhắn, số tài khoản hay link. Chỉ chúng tôi xem được, tự xóa sau 30 ngày. Để chặn phá, app giữ mã băm của địa chỉ mạng khoảng một ngày.</p>
       <h2>Ai xem được</h2>
       <p>Phòng chung thì ai cũng đọc được. Phòng riêng thì ai có link đều vô đọc được, trừ khi chủ phòng khóa cửa.</p>
       <p>Ai có link quiz đều xem được câu hỏi và ảnh trong đó. Chỉ người giữ link quản lý xem được bảng điểm và bình luận. Câu trả lời của chủ quiz chỉ người bình luận đó đọc được. Người chơi thấy đáp án sau khi nộp bài.</p>
