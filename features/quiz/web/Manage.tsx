@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { CopyButton } from "../../../core/web/CopyButton.tsx";
 import { haptic } from "../../../core/web/feel.ts";
+import { PushToggle } from "../../../core/web/PushToggle.tsx";
 import { messageOf, request } from "../../../core/web/request.ts";
 import { copyText, shareNative } from "../../../core/web/share.ts";
 import { track } from "../../../core/web/track.ts";
@@ -81,6 +82,7 @@ export function Manage({ id }: { id: string }) {
         }}>Gửi link</button>
         <p role="status" className="mt-2">{note}</p>
       </div>
+      <PushToggle label="Báo về máy khi có người làm" iphone="iPhone chỉ báo được khi mở từ màn hình chính: bấm Chia sẻ, chọn Thêm vào MH chính, mở RiêuPhen từ đó rồi tạo quiz ở đó." />
 
       <h2 className="mt-8">Bảng điểm</h2>
       {quiz.attempts.length ? (

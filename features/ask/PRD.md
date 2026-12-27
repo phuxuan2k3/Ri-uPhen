@@ -14,14 +14,14 @@ Có những câu muốn hỏi mà ngại ký tên. Chủ dự án yêu cầu qua
 5. Câu không muốn trả lời thì xóa. Gặp người phá thì chặn, không cần biết họ là ai.
 
 **Người hỏi (ai có link)**
-1. Gõ câu hỏi, kèm một ảnh hoặc một đoạn ghi âm tối đa 30 giây nếu muốn. Không nhập tên.
+1. Gõ câu hỏi, kèm một ảnh và một đoạn ghi âm tối đa 30 giây nếu muốn. Không nhập tên.
 2. Gửi. Máy này nhớ câu mình đã hỏi để xem chủ hộp trả lời chưa.
 3. Đọc các câu đã được trả lời. Chạm "Báo cáo" nếu thấy bậy.
 4. Chạm "Tạo hộp của bạn".
 
 ## Luật
 - Câu hỏi tối đa 300 ký tự, trả lời tối đa 500. Không nhận đường link, số điện thoại, số tài khoản.
-- Mỗi câu chỉ một ảnh **hoặc** một ghi âm. Ảnh nén trên máy còn tối đa 200 KB. Ghi âm tối đa 30 giây và 300 KB.
+- Mỗi câu nhiều nhất một ảnh và một ghi âm, kèm cả hai cũng được (chủ dự án yêu cầu 27/12/2026). Chủ hộp bật báo về máy bằng nút ngay dưới link. Ảnh nén trên máy còn tối đa 200 KB. Ghi âm tối đa 30 giây và 300 KB.
 - Câu chưa trả lời chỉ chủ hộp thấy. Ảnh và ghi âm của câu chưa trả lời chỉ tải được bằng mã chủ hộp.
 - Một máy gửi tối đa 20 câu một ngày vào một hộp. Hộp giữ tối đa 100 câu chưa trả lời.
 - 3 máy khác nhau báo cáo thì câu đó ẩn khỏi trang công khai, chủ hộp vẫn thấy.

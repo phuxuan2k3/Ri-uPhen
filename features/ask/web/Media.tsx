@@ -1,8 +1,16 @@
 import { useEffect, useState } from "react";
 import type { MediaKind } from "../shared.ts";
 
+/** Phần kèm của một câu: có cả ảnh lẫn ghi âm thì mỗi thứ một nút. */
+export const Attachments = ({ id, media, token }: { id: string; media: MediaKind; token: string }) => (
+  <>
+    {(media === "photo" || media === "both") && <Media id={id} kind="photo" token={token} />}
+    {(media === "audio" || media === "both") && <Media id={id} kind="audio" token={token} />}
+  </>
+);
+
 /** Ảnh hoặc ghi âm của người lạ: che lại, chạm mới tải. Tải bằng fetch để gửi kèm được mã chủ hộp. */
-export function Media({ id, kind, token }: { id: string; kind: Exclude<MediaKind, "">; token: string }) {
+function Media({ id, kind, token }: { id: string; kind: "photo" | "audio"; token: string }) {
   const [url, setUrl] = useState("");
   const [state, setState] = useState<"" | "busy" | "failed">("");
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
@@ -10,7 +18,7 @@ export function Media({ id, kind, token }: { id: string; kind: Exclude<MediaKind
   async function open() {
     setState("busy");
     try {
-      const res = await fetch(`/api/ask/questions/${id}/media`, { headers: { "X-Owner-Token": token } });
+      const res = await fetch(`/api/ask/questions/${id}/media?kind=${kind}`, { headers: { "X-Owner-Token": token } });
       if (!res.ok) throw new Error();
       setUrl(URL.createObjectURL(await res.blob()));
       setState("");

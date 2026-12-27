@@ -3,10 +3,11 @@ import { Link, useLocation } from "wouter";
 import { CopyButton } from "../../../core/web/CopyButton.tsx";
 import { haptic } from "../../../core/web/feel.ts";
 import { enablePush, pushState } from "../../../core/web/push.ts";
+import { PushToggle } from "../../../core/web/PushToggle.tsx";
 import { ApiError, messageOf, request } from "../../../core/web/request.ts";
 import { copyText, shareNative } from "../../../core/web/share.ts";
 import { track } from "../../../core/web/track.ts";
-import { LIMITS, type BoxView } from "../shared.ts";
+import { LIMITS, MEDIA_LABEL, type BoxView } from "../shared.ts";
 import { AskForm } from "./AskForm.tsx";
 import { OwnerCard, PublicCard } from "./Cards.tsx";
 import { markSeen } from "./inbox.ts";
@@ -76,6 +77,7 @@ export function Box({ id }: { id: string }) {
         </div>
         <p role="status" className="break-all">{note}</p>
       </div>
+      <PushToggle label="Báo về máy khi có người hỏi" iphone="iPhone chỉ báo được khi mở từ màn hình chính: bấm Chia sẻ, chọn Thêm vào MH chính, mở RiêuPhen từ đó rồi tạo hộp ở đó." />
       <h2 className="mt-6">Chờ bạn trả lời ({box.waiting.length})</h2>
       {box.waiting.length === 0 && <p className="sheet mt-2">Chưa ai hỏi. Gửi link đi.</p>}
       <ul className="mt-2 space-y-3">{box.waiting.map((q) => <OwnerCard key={q.id} q={q} now={box.now} token={token} onChange={reload} />)}</ul>
@@ -106,7 +108,7 @@ export function Box({ id }: { id: string }) {
         <section className="mt-6">
           <h2>Bạn đã hỏi</h2>
           <ul className="sheet mt-2 divide-y divide-line py-1">
-            {box.waiting.map((q) => <li key={q.id} className="py-2"><span className="block break-words">{q.text || (q.media === "photo" ? "Một tấm ảnh" : "Một đoạn ghi âm")}</span><span className="text-sm text-soft">đang chờ trả lời</span></li>)}
+            {box.waiting.map((q) => <li key={q.id} className="py-2"><span className="block break-words">{q.text || MEDIA_LABEL[q.media]}</span><span className="text-sm text-soft">đang chờ trả lời</span></li>)}
           </ul>
         </section>
       )}

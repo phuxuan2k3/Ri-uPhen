@@ -62,12 +62,25 @@ describe("Hỏi Lén", () => {
     expect((await send(box.id, NA, { photo: photo(LIMITS.photoBytes) })).status).toBe(400);
     expect((await send(box.id, NA, { audio: photo(500, [0x3c, 0x68, 0x74]) })).status).toBe(400);
     expect((await send(box.id, NA, { audio: photo(500, [0, 0, 0, 0x20, ...Buffer.from("ftyp")]) })).status).toBe(201);
-    expect((await send(box.id, NA, { photo: photo(), audio: photo() })).status).toBe(400);
+    expect((await send(box.id, NA, { photo: photo(), audio: photo() })).status).toBe(400); // ghi âm giả thì hỏng cả câu
     expect((await send(box.id, NA, { text: "" })).status).toBe(400);
     expect((await send(box.id, NA, { text: "gọi 0901 234 567" })).status).toBe(400);
     expect((await send(box.id, NA, { text: "vào abc.com đi" })).status).toBe(400);
     expect((await send("khongco2", NA)).status).toBe(404);
     expect((await send(box.id, "ngan")).status).toBe(400);
+  });
+
+  it("kèm cả ảnh lẫn ghi âm, tải riêng từng thứ", async () => {
+    const box = await create();
+    const sound = photo(700, [0x1a, 0x45, 0xdf, 0xa3]);
+    expect((await send(box.id, NA, { photo: photo(LIMITS.photoBytes - 10), audio: photo(LIMITS.audioBytes - 10, [0x1a, 0x45, 0xdf, 0xa3]) })).status).toBe(201);
+    await env.DB.prepare("DELETE FROM ask_questions").run();
+    await send(box.id, NA, { photo: photo(), audio: sound });
+    const [q] = (await view(box.id, box.token)).waiting;
+    expect(q!.media).toBe("both");
+    const type = async (kind: string) => (await request("GET", `/ask/questions/${q!.id}/media?kind=${kind}`, undefined, box.token)).headers.get("content-type");
+    expect(await type("photo")).toBe("image/jpeg");
+    expect(await type("audio")).toBe("audio/webm");
   });
 
   it("một máy 20 câu một ngày, máy khác vẫn gửi được", async () => {

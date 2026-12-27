@@ -3,12 +3,12 @@ import { haptic } from "../../../core/web/feel.ts";
 import { messageOf, request } from "../../../core/web/request.ts";
 import { ago } from "../../../core/time.ts";
 import { LIMITS, parseAnswer, type Question } from "../shared.ts";
-import { Media } from "./Media.tsx";
+import { Attachments } from "./Media.tsx";
 
 const Asked = ({ q, now, token }: { q: Question; now: number; token: string }) => (
   <>
     {q.text && <p className="text-lg font-semibold break-words text-ink">{q.text}</p>}
-    {q.media && <Media id={q.id} kind={q.media} token={token} />}
+    <Attachments id={q.id} media={q.media} token={token} />
     <p className="mt-1 text-sm text-soft">{ago(now - q.createdAt)}{q.hidden && ", đã bị báo cáo nên người khác không thấy"}</p>
   </>
 );

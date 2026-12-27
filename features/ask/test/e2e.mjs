@@ -56,30 +56,26 @@ try {
   const png = await asker.screenshot();
   await asker.getByLabel("Thêm ảnh vào câu hỏi").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: png });
   await asker.getByRole("img", { name: "Ảnh sẽ gửi" }).waitFor();
-  await look(asker, "2-hoi");
-  await button(asker, "Gửi").click();
-  await asker.getByText("Gửi rồi. Chờ trả lời nha.").waitFor();
-  await asker.getByText("đang chờ trả lời").waitFor();
-
-  if (mode === "android") { // máy giả lập Chrome có micro giả
+  if (mode === "android") { // ghi âm thêm vào đúng câu đã có ảnh
     await button(asker, "Ghi âm").click();
     await asker.getByRole("button", { name: /^Dừng/ }).waitFor();
     await asker.waitForTimeout(1500);
     await asker.getByRole("button", { name: /^Dừng/ }).click();
     await asker.getByRole("button", { name: "Bỏ ghi âm" }).waitFor();
-    await button(asker, "Gửi").click();
-    await asker.getByText("Gửi rồi. Chờ trả lời nha.").waitFor();
   }
-  const total = mode === "android" ? 2 : 1;
+  await look(asker, "2-hoi");
+  await button(asker, "Gửi").click();
+  await asker.getByText("Gửi rồi. Chờ trả lời nha.").waitFor();
+  await asker.getByText("đang chờ trả lời").waitFor();
 
   await owner.reload();
-  await owner.getByRole("heading", { name: `Chờ bạn trả lời (${total})` }).waitFor();
+  await owner.getByRole("heading", { name: "Chờ bạn trả lời (1)" }).waitFor();
   const card = owner.locator("li.sheet").filter({ hasText: "Tấm này chụp ở đâu" });
   await card.getByRole("button", { name: "Chạm để xem ảnh" }).click();
   await card.getByRole("img", { name: "Ảnh kèm câu hỏi" }).waitFor();
   if (mode === "android") {
-    await button(owner, "Chạm để nghe").click();
-    await owner.locator("li.sheet audio").waitFor();
+    await card.getByRole("button", { name: "Chạm để nghe" }).click();
+    await card.locator("audio").waitFor();
   }
   await look(owner, "3-hop");
   await card.getByLabel("Câu trả lời", { exact: true }).fill("Ở quán ốc đầu hẻm");

@@ -7,5 +7,5 @@ import { cleanup, routes } from "./routes.ts";
 export const ask: ApiFeature = {
   name: "ask", routes, insight, cleanup,
   pages: { "/ask/": askPage },
-  bodyLimits: { "/api/ask/questions": Math.ceil(LIMITS.audioBytes * 4 / 3) + 8 * 1024 },
+  bodyLimits: { "/api/ask/questions": Math.ceil((LIMITS.photoBytes + LIMITS.audioBytes) * 4 / 3) + 8 * 1024 },
 };
