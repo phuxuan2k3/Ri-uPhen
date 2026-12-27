@@ -2,7 +2,8 @@ import { Hono, type Context } from "hono";
 import { body, DAY, randomId, sha256, type App } from "../../../core/api.ts";
 import { personOf } from "../../../core/people.ts";
 import { isPushEndpoint, sendPush } from "../../../core/push.ts";
-import { LIMITS, mediaType, parseAnswer, parseName, parseQuestion, type AnswerNews, type AskInbox, type BoxView, type MediaKind, type Question } from "../shared.ts";
+import { mediaType } from "../../../core/media.ts";
+import { LIMITS, parseAnswer, parseName, parseQuestion, type AnswerNews, type AskInbox, type BoxView, type MediaKind, type Question } from "../shared.ts";
 
 export interface BoxRow { id: string; owner_hash: string; owner_name: string }
 interface QuestionRow { id: string; box_id: string; sender_hash: string; text: string; media: MediaKind; answer: string | null; answered_at: number | null; created_at: number; reports: number }
@@ -94,7 +95,7 @@ routes.post("/ask/questions", async (c) => {
   for (const kind of ["photo", "audio"] as const) {
     if (input[kind] === undefined) continue;
     const data = decode(input[kind]);
-    const type = data && mediaType(kind, data);
+    const type = data && mediaType(kind, data, LIMITS);
     if (!type) return c.json({ message: kind === "photo" ? "Ảnh này không đọc được, thử ảnh khác nha" : "Đoạn ghi âm này không dùng được, ghi lại ngắn hơn nha" }, 400);
     files.push({ kind, data: data!, type });
   }

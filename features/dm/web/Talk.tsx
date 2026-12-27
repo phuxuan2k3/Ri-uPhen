@@ -2,6 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Avatar } from "../../../core/web/Avatar.tsx";
 import { CommentBar } from "../../../core/web/CommentBar.tsx";
 import { haptic } from "../../../core/web/feel.ts";
+import { Camera } from "../../../core/web/icons.tsx";
+import { base64, useObjectUrl } from "../../../core/web/media.ts";
+import { PhotoButton } from "../../../core/web/PhotoButton.tsx";
+import { compress } from "../../../core/web/photo.ts";
+import { canRecord, Recorder } from "../../../core/web/Recorder.tsx";
+import { TapMedia } from "../../../core/web/TapMedia.tsx";
 import { ensureMe, meKey } from "../../../core/web/me.ts";
 import { PushToggle } from "../../../core/web/PushToggle.tsx";
 import { enablePush, pushState } from "../../../core/web/push.ts";
@@ -15,6 +21,8 @@ export function Talk({ id }: { id: string }) {
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
+  const [file, setFile] = useState<{ kind: "photo" | "audio"; blob: Blob } | null>(null);
+  const fileUrl = useObjectUrl(file?.blob ?? null);
   const list = useRef<HTMLDivElement>(null);
   useViewHeight();
 
@@ -40,6 +48,19 @@ export function Talk({ id }: { id: string }) {
     watch.observe(box);
     return () => watch.disconnect();
   }, [last]);
+
+  async function sendFile() {
+    if (!file) return;
+    setSending(true);
+    setError("");
+    try {
+      await request("POST", "/dm/media", { data: { to: id, [file.kind]: await base64(file.blob) }, token: meKey(), timeout: 40_000 });
+      setFile(null);
+      track("dm-gui");
+      await refresh();
+    } catch (err) { setError(messageOf(err)); haptic("error"); }
+    setSending(false);
+  }
 
   async function send() {
     const parsed = parseMessage(text);
@@ -85,15 +106,34 @@ export function Talk({ id }: { id: string }) {
       <ul className="mt-4 flex flex-col gap-1.5" aria-live="polite">
         {talk.state === "open" && !talk.messages.length && <li className="text-soft">Chưa ai nói gì. Mở lời đi.</li>}
         {talk.messages.map((m) => (
-          <li key={m.id} className={`max-w-[82%] rounded-xl px-3.5 py-2 leading-snug [overflow-wrap:anywhere] ${m.mine ? "self-end bg-brand text-on-brand" : "self-start bg-tint"}`}>{m.text}</li>
+          <li key={m.id} className={`max-w-[82%] rounded-xl px-3.5 py-2 leading-snug [overflow-wrap:anywhere] ${m.mine ? "self-end bg-brand text-on-brand" : "self-start bg-tint"}`}>{m.media ? <TapMedia url={`/api/dm/media/${m.id}`} kind={m.media} token={meKey()} code="dm-xem" alt={m.mine ? "Ảnh bạn gửi" : `Ảnh của ${talk.them.name}`} /> : m.text}</li>
         ))}
       </ul>
       {talk.state === "waiting" && <p className="mt-3 text-sm text-soft" role="status">{left > 0 ? `Còn gửi được ${left} tin. Đợi ${talk.them.name} đồng ý nha.` : `Hết ${LIMITS.pending} tin rồi, đợi ${talk.them.name} đồng ý nha.`}</p>}
       </div>
       {talk.state === "asked" || (talk.state === "waiting" && left <= 0) ? <p role="alert" className="bottom-bar text-red">{error}</p> : <form className="bottom-bar -mx-4 border-t border-line bg-paper px-4 pt-2" onSubmit={(e) => { e.preventDefault(); if (!sending && text.trim()) void send(); }}>
         <p role="alert" className="text-red">{error}</p>
+        {file && fileUrl && (
+          <div className="mb-2">
+            {file.kind === "photo" ? <img src={fileUrl} alt="Ảnh sẽ gửi" className="max-h-40 w-full rounded-xl object-contain" /> : <audio src={fileUrl} controls className="w-full" />}
+            <div className="mt-2 flex gap-3">
+              <button type="button" data-track="dm-gui" className="btn-main flex-1" disabled={sending} onClick={() => void sendFile()}>{sending ? "Đang gửi…" : file.kind === "photo" ? "Gửi ảnh" : "Gửi ghi âm"}</button>
+              <button type="button" data-track="dm-bo" className="btn-line" disabled={sending} onClick={() => setFile(null)}>Bỏ</button>
+            </div>
+          </div>
+        )}
         <CommentBar label="Tin DM" placeholder="DM..." maxLength={LIMITS.text} value={text} onChange={(v) => { setText(v); setError(""); }}>
-          <button data-track="dm-gui" className="press min-h-12 shrink-0 px-5 font-semibold text-ink disabled:opacity-40" onMouseDown={(e) => e.preventDefault()} disabled={!text.trim() || sending}>Gửi</button>
+          {talk.state === "open" && !text.trim() && !file ? (
+            <div className="flex shrink-0 items-center gap-1 pr-1">
+              <span data-track="dm-anh-gui">
+                <PhotoButton label="Gửi ảnh" className="press grid size-12 place-items-center rounded-xl p-2.5 text-ink" onError={setError}
+                  onPick={async (picked) => { setFile({ kind: "photo", blob: await compress(picked, 1080, LIMITS.photoBytes) }); setError(""); }}><Camera /></PhotoButton>
+              </span>
+              {canRecord() && <Recorder seconds={LIMITS.audioSeconds} bytes={LIMITS.audioBytes} code="dm-ghi" onError={setError} onDone={(blob) => { setFile({ kind: "audio", blob }); setError(""); }} />}
+            </div>
+          ) : (
+            <button data-track="dm-gui" className="press min-h-12 shrink-0 px-5 font-semibold text-ink disabled:opacity-40" onMouseDown={(e) => e.preventDefault()} disabled={!text.trim() || sending}>Gửi</button>
+          )}
         </CommentBar>
       </form>}
     </div>

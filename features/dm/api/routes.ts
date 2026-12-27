@@ -1,5 +1,6 @@
 import { Hono, type Context } from "hono";
 import { body, DAY, type App } from "../../../core/api.ts";
+import { fromBase64, mediaType } from "../../../core/media.ts";
 import { personOf, type Person } from "../../../core/people.ts";
 import { isPushEndpoint, sendPush } from "../../../core/push.ts";
 import { LIMITS, parseMessage, type DmNews, type Line, type LinkState, type Talk, type ThreadRow } from "../shared.ts";
@@ -29,7 +30,7 @@ routes.get("/dm/threads", async (c) => {
   const me = await whoami(c);
   if (!me) return c.json(NO_ME, 401);
   const { results } = await c.env.DB.prepare(
-    `SELECT p.id, p.name, p.avatar_rev AS avatar, l.asked_by, l.accepted_at, m.text, m.from_id = ?1 AS mine, COALESCE(m.created_at, l.accepted_at, l.created_at) AS at
+    `SELECT p.id, p.name, p.avatar_rev AS avatar, l.asked_by, l.accepted_at, CASE m.media WHEN 'photo' THEN 'Gửi một ảnh' WHEN 'audio' THEN 'Gửi ghi âm' ELSE m.text END AS text, m.from_id = ?1 AS mine, COALESCE(m.created_at, l.accepted_at, l.created_at) AS at
      FROM dm_links l
      JOIN core_people p ON p.id = CASE WHEN l.low = ?1 THEN l.high ELSE l.low END
      LEFT JOIN dm_messages m ON m.id = (SELECT MAX(id) FROM dm_messages x WHERE (x.from_id = ?1 AND x.to_id = p.id) OR (x.from_id = p.id AND x.to_id = ?1))
@@ -66,7 +67,7 @@ routes.get("/dm/with/:id", async (c) => {
   const them = await findPerson(c.env.DB, c.req.param("id"));
   if (!them || them.id === me.id) return c.json(NO_ONE, 404);
   const { results } = await c.env.DB.prepare(
-    `SELECT id, from_id = ?1 AS mine, text, created_at AS at FROM dm_messages
+    `SELECT id, from_id = ?1 AS mine, text, media, created_at AS at FROM dm_messages
      WHERE (from_id = ?1 AND to_id = ?2) OR (from_id = ?2 AND to_id = ?1) ORDER BY id DESC LIMIT 100`,
   ).bind(me.id, them.id).all<Line>();
   const talk: Talk = { them, blocked: !!(await blocks(c.env.DB, me.id, them.id)), state: stateOf(await findLink(c.env.DB, me.id, them.id), me.id), messages: results.reverse().map((m) => ({ ...m, mine: !!m.mine })) };
@@ -105,6 +106,42 @@ routes.post("/dm/with/:id", async (c) => {
   return c.json({ ok: true }, 201);
 });
 
+/** Gửi một ảnh hoặc một đoạn ghi âm. Chỉ khi hai người đã nhận DM của nhau. */
+routes.post("/dm/media", async (c) => {
+  const me = await whoami(c);
+  if (!me) return c.json(NO_ME, 401);
+  const input = await body(c);
+  const them = await findPerson(c.env.DB, String(input.to));
+  if (!them || them.id === me.id) return c.json(NO_ONE, 404);
+  const kind = input.photo !== undefined ? "photo" : "audio";
+  const data = fromBase64(input[kind]);
+  const type = data && mediaType(kind, data, LIMITS);
+  if (!data || !type) return c.json({ message: kind === "photo" ? "Ảnh này không đọc được, thử ảnh khác nha" : "Đoạn ghi âm này không dùng được, ghi lại ngắn hơn nha" }, 400);
+  if (await blocks(c.env.DB, me.id, them.id)) return c.json({ message: "Bạn đang chặn người này, bỏ chặn rồi mới DM được" }, 409);
+  if (stateOf(await findLink(c.env.DB, me.id, them.id), me.id) !== "open") return c.json({ message: "Hai người nhận DM của nhau rồi mới gửi ảnh, ghi âm được" }, 409);
+  if (await blocks(c.env.DB, them.id, me.id)) return c.json({ ok: true }, 201);
+  const used = await c.env.DB.prepare("SELECT COALESCE(SUM(LENGTH(data)), 0) AS n FROM dm_messages").first<{ n: number }>();
+  if (used!.n + data.length > LIMITS.mediaTotal) return c.json({ message: "Kho ảnh và ghi âm đầy rồi, gửi chữ thôi nha" }, 507);
+  const now = Date.now();
+  const saved = await c.env.DB.prepare(
+    `INSERT INTO dm_messages (from_id, to_id, text, created_at, media, media_type, data) SELECT ?1, ?2, '', ?3, ?4, ?5, ?6
+     WHERE (SELECT COUNT(*) FROM dm_messages WHERE from_id = ?1 AND media <> '' AND created_at > ?7) < ?8`,
+  ).bind(me.id, them.id, now, kind, type, data, now - DAY, LIMITS.mediaPerDay).run();
+  if (!saved.meta.changes) return c.json({ message: `Một ngày gửi được ${LIMITS.mediaPerDay} ảnh và ghi âm thôi, mai tiếp nha` }, 429);
+  c.executionCtx.waitUntil(notify(c.env, them.id, new URL(c.req.url).origin));
+  return c.json({ ok: true }, 201);
+});
+
+/** File của một tin, chỉ người gửi và người nhận lấy được. */
+routes.get("/dm/media/:id", async (c) => {
+  const me = await whoami(c);
+  if (!me) return c.json(NO_ME, 401);
+  const row = await c.env.DB.prepare("SELECT data, media_type FROM dm_messages WHERE id = ?1 AND media <> '' AND (from_id = ?2 OR to_id = ?2)")
+    .bind(Number(c.req.param("id")) || 0, me.id).first<{ data: ArrayBuffer | number[]; media_type: string }>();
+  if (!row) return c.json({ message: "Không còn file này" }, 404);
+  return c.body(new Uint8Array(row.data), 200, { "Content-Type": row.media_type, "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'" });
+});
+
 routes.put("/dm/blocks/:id", async (c) => {
   const me = await whoami(c);
   if (!me) return c.json(NO_ME, 401);
@@ -130,7 +167,7 @@ routes.post("/dm/inbox", async (c) => {
   if (!me) return c.json({ items: [], now: Date.now() });
   const { results } = await c.env.DB.prepare(
     `WITH last AS (
-       SELECT from_id, text, created_at FROM dm_messages m
+       SELECT from_id, CASE media WHEN 'photo' THEN 'Gửi một ảnh' WHEN 'audio' THEN 'Gửi ghi âm' ELSE text END AS text, created_at FROM dm_messages m
        WHERE to_id = ?1 AND id = (SELECT MAX(id) FROM dm_messages x WHERE x.to_id = ?1 AND x.from_id = m.from_id)
      ), asking AS (
        SELECT asked_by AS other, created_at FROM dm_links WHERE (low = ?1 OR high = ?1) AND asked_by <> ?1 AND accepted_at IS NULL

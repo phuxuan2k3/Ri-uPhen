@@ -59,15 +59,3 @@ export function parseAnswer(value: unknown): { text: string } | { problem: Probl
   return message ? { problem: { message } } : { text };
 }
 export { parseName };
-
-/** Loại file nhận ra từ mấy byte đầu, không tin lời máy gửi. null là không nhận. */
-export function mediaType(kind: "photo" | "audio", data: Uint8Array): string | null {
-  const at = (from: number, text: string) => [...text].every((ch, i) => data[from + i] === ch.charCodeAt(0));
-  const starts = (...bytes: number[]) => bytes.every((b, i) => data[i] === b);
-  if (data.length < 100) return null;
-  if (kind === "photo") return data.length <= LIMITS.photoBytes && starts(0xff, 0xd8, 0xff) ? "image/jpeg" : null;
-  if (data.length > LIMITS.audioBytes) return null;
-  if (at(4, "ftyp")) return "audio/mp4";
-  if (starts(0x1a, 0x45, 0xdf, 0xa3)) return "audio/webm";
-  return at(0, "OggS") ? "audio/ogg" : null;
-}

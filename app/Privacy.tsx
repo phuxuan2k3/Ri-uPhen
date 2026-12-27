@@ -9,7 +9,7 @@ export function Privacy() {
       <h2>Chúng tôi lưu gì</h2>
       <p>Người tạo quiz: biệt danh, câu hỏi và đáp án. Người chơi: biệt danh, điểm và bình luận nếu có. Báo cáo: lý do bạn chọn. Không cần đăng ký, email hay số điện thoại.</p>
       <p>Ảnh bạn thêm vào câu hỏi được thu nhỏ trên máy bạn rồi mới tải lên, nên vị trí chụp trong ảnh gốc không đi theo. Ảnh mặt trên phiếu điểm chỉ nằm trên máy bạn, app không nhận.</p>
-      <p>Khi nhờ AI soạn câu hỏi, chủ đề bạn gõ được gửi tới AI chạy trên Cloudflare. Để giới hạn số lần, app giữ mã băm của địa chỉ mạng, xóa sau khoảng một ngày. Đừng gõ thông tin riêng tư vào đó.</p>
+      <p>DM: tin, ảnh và ghi âm bạn gửi nằm trên máy chủ của app, chỉ hai người trong cuộc xem được và tự xóa sau 7 ngày. Khi nhờ AI soạn câu hỏi, chủ đề bạn gõ được gửi tới AI chạy trên Cloudflare. Để giới hạn số lần, app giữ mã băm của địa chỉ mạng, xóa sau khoảng một ngày. Đừng gõ thông tin riêng tư vào đó.</p>
       <p>Nhóm chia tiền: tên cuộc vui, biệt danh, các khoản chi và ai đã báo chuyển. Số tài khoản không gửi lên máy chủ: nó nằm trong link và trên máy bạn, ai có link đều thấy. App không giữ hay chuyển tiền.</p>
       <p>Hỏi Lén: biệt danh chủ link, câu hỏi, ảnh hoặc ghi âm kèm theo và câu trả lời. Người hỏi không có tên; app giữ mã băm của một mã ngẫu nhiên trên máy họ để đếm lượt và để chủ link chặn được. Ảnh và giọng nói có thể làm người ta nhận ra bạn. Câu đã trả lời thì ai có link đều thấy. Người hỏi bật báo về máy thì app giữ thêm địa chỉ gửi báo, gắn với mã băm đó. Câu hỏi tự xóa sau 14 ngày, link không có câu mới trong 30 ngày thì xóa.</p>
       <p>Khi có người nhắc tên bạn trong Chợ Phèn, app lưu biệt danh người nhắc và phòng nào, không lưu nội dung tin, rồi xóa sau một ngày.</p>

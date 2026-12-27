@@ -1,31 +1,14 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { haptic } from "../../../core/web/feel.ts";
 import { Camera } from "../../../core/web/icons.tsx";
+import { base64, useObjectUrl } from "../../../core/web/media.ts";
 import { PhotoButton } from "../../../core/web/PhotoButton.tsx";
 import { compress } from "../../../core/web/photo.ts";
 import { messageOf, request } from "../../../core/web/request.ts";
 import { track } from "../../../core/web/track.ts";
 import { LIMITS, parseQuestion } from "../shared.ts";
-import { canRecord, Recorder } from "./Recorder.tsx";
+import { canRecord, Recorder } from "../../../core/web/Recorder.tsx";
 import { senderKey } from "./store.ts";
-
-const base64 = (blob: Blob) => new Promise<string>((done, fail) => {
-  const reader = new FileReader();
-  reader.onload = () => done((reader.result as string).split(",")[1]!);
-  reader.onerror = () => fail(reader.error);
-  reader.readAsDataURL(blob);
-});
-
-function useObjectUrl(blob: Blob | null) {
-  const [url, setUrl] = useState("");
-  useEffect(() => {
-    if (!blob) return setUrl("");
-    const next = URL.createObjectURL(blob);
-    setUrl(next);
-    return () => URL.revokeObjectURL(next);
-  }, [blob]);
-  return url;
-}
 
 /** Ô hỏi: chữ, kèm ảnh, ghi âm hoặc cả hai. */
 export function AskForm({ box, onSent }: { box: string; onSent: () => void }) {
@@ -81,7 +64,7 @@ export function AskForm({ box, onSent }: { box: string; onSent: () => void }) {
               onPick={async (file) => { setPhoto(await compress(file, 1080, LIMITS.photoBytes)); setError(""); }}><Camera /></PhotoButton>
           </span>
         )}
-        {!audio && canRecord() && <Recorder onError={setError} onDone={(blob) => { setAudio(blob); setError(""); }} />}
+        {!audio && canRecord() && <Recorder seconds={LIMITS.audioSeconds} bytes={LIMITS.audioBytes} code="ask-ghi" onError={setError} onDone={(blob) => { setAudio(blob); setError(""); }} />}
       </div>
       <p className="mt-2 text-sm text-soft">Không kèm tên. Nhưng ảnh và giọng nói có thể làm người ta nhận ra bạn.</p>
       <p role="alert" className="text-red">{error}</p>

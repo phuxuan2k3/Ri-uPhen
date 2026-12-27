@@ -64,8 +64,18 @@ try {
   await owner.getByLabel("Tin DM").fill("tại bạn tối cổ");
   await button(owner, "Gửi").click();
   await player.getByRole("listitem").filter({ hasText: "tại bạn tối cổ" }).waitFor();
+  // Đã nhận DM thì gửi được ảnh, người kia chạm mới xem
+  await owner.getByLabel("Gửi ảnh").setInputFiles({ name: "b.png", mimeType: "image/png", buffer: png });
+  await button(owner, "Gửi ảnh").click();
+  await player.getByRole("button", { name: "Chạm để xem ảnh" }).click();
+  await player.getByAltText("Ảnh của Bống Chủ").last().waitFor();
+  await shot(player, "3-photo");
+  await owner.getByLabel("Tin DM").fill("thấy chưa");
+  await button(owner, "Gửi").click();
+  await player.getByRole("listitem").filter({ hasText: "thấy chưa" }).waitFor();
+
   await owner.goto(`${base}/dm`);
-  await owner.getByText("Bạn: tại bạn tối cổ").waitFor();
+  await owner.getByText("Bạn: thấy chưa").waitFor();
   await shot(owner, "3-threads");
 
   // Ảnh ở bảng điểm và trong Chợ Phèn
