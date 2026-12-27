@@ -25,17 +25,18 @@ const routes = new Hono<App>();
 routes.post("/bug/reports", async (c) => {
   const parsed = parseReport(await body(c));
   if ("problem" in parsed) return c.json({ message: parsed.problem }, 400);
-  const { note, photo, ...detail } = parsed.report;
-  const image = photo ? decode(photo) : null;
-  if (photo && !image) return c.json({ message: "Ảnh này không đọc được, thử ảnh khác nha" }, 400);
+  const { note, photos, ...detail } = parsed.report;
+  const images = photos.map(decode);
+  if (images.includes(null)) return c.json({ message: "Ảnh này không đọc được, thử ảnh khác nha" }, 400);
 
   const db = c.env.DB;
   if (!(await take(db, "*", LIMITS.perDay))) return c.json({ message: "Hôm nay nhận nhiều báo cáo quá, mai bạn thử lại nha" }, 429);
 
-  await db.prepare(
-    `INSERT INTO bug_reports (id, screen, error, note, detail, photo, created_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, CASE WHEN (SELECT COUNT(*) FROM bug_reports WHERE photo IS NOT NULL) < ?7 THEN ?6 END, ?8)`,
-  ).bind(randomId(10), detail.screen, lastError(detail.steps), note, JSON.stringify(detail), image, LIMITS.photos, Date.now()).run();
+  // Trần tính trên tổng số ảnh đang giữ. Hết chỗ thì vẫn nhận câu báo
+  const kept = await db.prepare("SELECT COUNT(photo) + COUNT(photo2) + COUNT(photo3) AS n FROM bug_reports").first<{ n: number }>();
+  const [first = null, second = null, third = null] = images.slice(0, Math.max(0, LIMITS.photos - kept!.n));
+  await db.prepare("INSERT INTO bug_reports (id, screen, error, note, detail, photo, photo2, photo3, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(randomId(10), detail.screen, lastError(detail.steps), note, JSON.stringify(detail), first, second, third, Date.now()).run();
   recordMetric(c.env, { app: "bug", name: "bug_report" });
   return c.json({ ok: true }, 201);
 });
@@ -43,7 +44,7 @@ routes.post("/bug/reports", async (c) => {
 export const bug: ApiFeature = {
   name: "bug",
   routes,
-  bodyLimits: { "/api/bug/reports": Math.ceil(LIMITS.photoBytes * 4 / 3) + 16 * 1024 },
+  bodyLimits: { "/api/bug/reports": LIMITS.perReport * Math.ceil(LIMITS.photoBytes * 4 / 3) + 16 * 1024 },
   async cleanup(env) {
     await env.DB.prepare("DELETE FROM bug_reports WHERE created_at < ?").bind(Date.now() - LIMITS.keepDays * DAY).run();
     await env.DB.prepare("DELETE FROM bug_uses WHERE day < ?").bind(today()).run();

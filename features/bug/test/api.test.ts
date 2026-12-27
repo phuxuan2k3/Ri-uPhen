@@ -34,10 +34,16 @@ describe("báo lỗi", () => {
     expect(JSON.parse(row!.detail).steps).toEqual(GOOD.steps);
     expect(JSON.stringify([row, (await env.DB.prepare("SELECT * FROM bug_uses").all()).results])).not.toContain("1.1.1.1");
   });
+  it("nhận tối đa 3 ảnh, máy bản cũ gửi một ảnh vẫn được", async () => {
+    expect((await send({ ...GOOD, photos: [jpeg(500), jpeg(600), jpeg(700), jpeg(800)] })).status).toBe(201);
+    const [row] = await rows() as unknown as { photo: number[]; photo2: number[]; photo3: number[] }[];
+    expect([row!.photo.length, row!.photo2.length, row!.photo3.length]).toEqual([500, 600, 700]);
+    expect((await send({ ...GOOD, photos: [jpeg(500), "không phải ảnh"] })).status).toBe(400);
+  });
   it("chặn để trống, dài quá, ảnh giả, ảnh to quá", async () => {
     for (const bad of [{ note: " \n" }, { note: "a".repeat(501) }, { photo: "không phải ảnh" }, { photo: Buffer.alloc(500).toString("base64") }, { photo: jpeg(LIMITS.photoBytes + 1) }])
       expect((await send({ ...GOOD, ...bad })).status).toBe(400);
-    expect((await send({ ...GOOD, photo: "a".repeat(600_000) })).status).toBe(413);
+    expect((await send({ ...GOOD, photo: "a".repeat(1_300_000) })).status).toBe(413);
     expect(await rows()).toHaveLength(0);
   });
   it("một mạng báo bao nhiêu cũng được", async () => {
