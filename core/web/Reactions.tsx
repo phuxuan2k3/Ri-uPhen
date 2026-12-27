@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { REACTIONS, reactsLabel, type Reactor } from "../reactions.ts";
-import { haptic } from "./feel.ts";
+import { haptic, hapticOnRelease } from "./feel.ts";
 import { Crab } from "./icons.tsx";
 import { Sheet } from "./Sheet.tsx";
 
@@ -31,7 +31,7 @@ export function ReactionChips({ reacts, mine, code, className = "", onReact, onW
         <button data-track={code} type="button" key={x.label} aria-label={`${x.label}: ${reacts[r]}`} aria-pressed={mine === r}
           className="press flex min-h-11 min-w-11 touch-manipulation select-none items-start justify-center px-0.5 [-webkit-touch-callout:none]"
           onPointerDown={() => { hold.current.held = false; stop(); hold.current.timer = window.setTimeout(() => { hold.current.held = true; haptic("success"); onWho(); }, 450); }}
-          onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop} onContextMenu={(e) => e.preventDefault()}
+          onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop} onTouchEnd={() => { if (hold.current.held) hapticOnRelease(); }} onContextMenu={(e) => e.preventDefault()}
           onClick={() => { if (!hold.current.held) onReact(mine === r ? -1 : r); }}>
           <span className={`rounded-full border bg-surface px-2 text-sm leading-6 ${mine === r ? "border-brand font-bold" : "border-line"}`}><span aria-hidden><Reaction r={r} /> {reacts[r]}</span></span>
         </button>
