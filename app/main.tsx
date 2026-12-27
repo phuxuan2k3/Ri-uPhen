@@ -28,10 +28,11 @@ function App() {
   const motion = useMemo(() => ({ next: FEATURES.some((f) => f.path === path) ? "launch" : "enter", back: "back", "": "" })[lastMotion()], [path]);
   useLayoutEffect(() => { window.scrollTo(0, 0); trackPath(path); }, [path]); // giữ ngoặc nhọn: Chrome mới trả về Promise
   const app = FEATURES.find((f) => f.routes.some(([at]) => at.split("/")[1] === path.split("/")[1])) ?? FEATURES[0]; // app đang mở
+  const fill = typeof app.fill === "function" ? app.fill(path) : !!app.fill;
   return (
     <>
     <Snow />
-    <div className={`page mx-auto flex max-w-xl flex-col ${app.fill ? "fixed inset-x-0 top-(--view-top,0px) h-(--view-height,100dvh)" : "relative min-h-dvh"}`}>
+    <div className={`page mx-auto flex max-w-xl flex-col ${fill ? "fixed inset-x-0 top-(--view-top,0px) h-(--view-height,100dvh)" : "relative min-h-dvh"}`}>
       {/* Luôn ghim trên cùng. Ở màn hình chính chỉ có thanh điều chỉnh và không chiếm chỗ. */}
       <header className={`sticky top-0 z-10 -mx-4 flex px-4 ${path === "/" ? "h-0 items-start justify-end" : "items-center justify-between bg-paper py-2"}`}>
         {path !== "/" && (
@@ -53,7 +54,7 @@ function App() {
           )}
         </div>
       </header>
-      <main key={path} className={`${motion} flex-1 ${app.fill ? "min-h-0 touch-pan-y touch-pinch-zoom" : "pb-10"}`}>
+      <main key={path} className={`${motion} flex-1 ${fill ? "min-h-0 touch-pan-y touch-pinch-zoom" : "pb-10"}`}>
         <Switch>
           <Route path="/"><Home /></Route>
           {FEATURES.flatMap((f) => f.routes).map(([at, screen]) => <Route key={at} path={at}>{(params) => screen(params as Record<string, string>)}</Route>)}
@@ -66,7 +67,7 @@ function App() {
           </Route>
         </Switch>
       </main>
-      {!app.fill && (
+      {!fill && (
         <footer className="border-t border-line py-4 text-sm text-soft">
           {app.footer} <Link href="/privacy" data-track="rieng-tu" className="link">Dữ liệu và quyền riêng tư</Link>
         </footer>

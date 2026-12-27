@@ -7,6 +7,7 @@ import { PushToggle } from "../../../core/web/PushToggle.tsx";
 import { enablePush, pushState } from "../../../core/web/push.ts";
 import { messageOf, request } from "../../../core/web/request.ts";
 import { track } from "../../../core/web/track.ts";
+import { useViewHeight } from "../../../core/web/viewport.ts";
 import { LIMITS, parseMessage, type Talk as TalkData } from "../shared.ts";
 
 export function Talk({ id }: { id: string }) {
@@ -14,7 +15,8 @@ export function Talk({ id }: { id: string }) {
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
-  const end = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  useViewHeight();
 
   const refresh = useCallback(async () => setTalk(await request<TalkData>("GET", `/dm/with/${id}`, { token: meKey() })), [id]);
   useEffect(() => {
@@ -29,7 +31,15 @@ export function Talk({ id }: { id: string }) {
     return () => clearInterval(timer);
   }, [refresh]);
   const last = talk?.messages.at(-1)?.id;
-  useEffect(() => { if (last) end.current?.scrollIntoView({ block: "end" }); }, [last]);
+  useEffect(() => { // tin mới thì xuống cuối; bàn phím mở làm khung thấp lại cũng vậy
+    const box = list.current;
+    if (!box) return;
+    const toEnd = () => box.scrollTo(0, box.scrollHeight);
+    toEnd();
+    const watch = new ResizeObserver(toEnd);
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, [last]);
 
   async function send() {
     const parsed = parseMessage(text);
@@ -54,12 +64,13 @@ export function Talk({ id }: { id: string }) {
   if (!talk) return error ? <><h1>Chưa mở được</h1><p className="mt-3 text-lg">{error}</p></> : <p role="status" className="text-lg">Đang mở…</p>;
 
   return (
-    <>
+    <div className="flex h-full flex-col">
       <div className="flex items-center gap-3">
         <Avatar person={talk.them.id} name={talk.them.name} rev={talk.them.avatar} className="size-12" />
         <h1 className="min-w-0 flex-1 truncate">{talk.them.name}</h1>
         <button data-track="dm-chan" className="link shrink-0" onClick={() => call("PUT", `/dm/blocks/${id}`, { on: !talk.blocked })}>{talk.blocked ? "Bỏ chặn" : "Chặn"}</button>
       </div>
+      <div ref={list} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3">
       <PushToggle label="Báo về máy khi có DM" iphone="iPhone chỉ báo được khi mở từ màn hình chính: bấm Chia sẻ, chọn Thêm vào MH chính rồi mở Rieuphen từ đó." />
       {talk.state === "none" && <p className="sheet mt-4">Gửi trước được {LIMITS.pending} tin. {talk.them.name} đồng ý thì nhắn thoải mái.</p>}
       {talk.state === "asked" && (
@@ -77,14 +88,14 @@ export function Talk({ id }: { id: string }) {
           <li key={m.id} className={`max-w-[82%] rounded-xl px-3.5 py-2 leading-snug [overflow-wrap:anywhere] ${m.mine ? "self-end bg-brand text-on-brand" : "self-start bg-tint"}`}>{m.text}</li>
         ))}
       </ul>
-      <div ref={end} />
       {talk.state === "waiting" && <p className="mt-3 text-sm text-soft" role="status">{left > 0 ? `Còn gửi được ${left} tin. Đợi ${talk.them.name} đồng ý nha.` : `Hết ${LIMITS.pending} tin rồi, đợi ${talk.them.name} đồng ý nha.`}</p>}
-      {talk.state === "asked" || (talk.state === "waiting" && left <= 0) ? <p role="alert" className="mt-2 text-red">{error}</p> : <form className="bottom-bar sticky bottom-0 -mx-4 mt-4 border-t border-line bg-paper px-4 pt-2" onSubmit={(e) => { e.preventDefault(); if (!sending && text.trim()) void send(); }}>
+      </div>
+      {talk.state === "asked" || (talk.state === "waiting" && left <= 0) ? <p role="alert" className="bottom-bar text-red">{error}</p> : <form className="bottom-bar -mx-4 border-t border-line bg-paper px-4 pt-2" onSubmit={(e) => { e.preventDefault(); if (!sending && text.trim()) void send(); }}>
         <p role="alert" className="text-red">{error}</p>
         <CommentBar label="Tin DM" placeholder="DM..." maxLength={LIMITS.text} value={text} onChange={(v) => { setText(v); setError(""); }}>
           <button data-track="dm-gui" className="press min-h-12 shrink-0 px-5 font-semibold text-ink disabled:opacity-40" onMouseDown={(e) => e.preventDefault()} disabled={!text.trim() || sending}>Gửi</button>
         </CommentBar>
       </form>}
-    </>
+    </div>
   );
 }

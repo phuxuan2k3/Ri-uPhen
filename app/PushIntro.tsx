@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { pushState } from "../core/web/push.ts";
 import { load, save } from "../core/web/storage.ts";
 
-/** Lần đầu vào trang Thông báo: làm tối cả màn hình, chừa đúng chỗ bật báo, kèm hình chỉ cách. Chạm đâu cũng tắt. */
+/** Lần đầu vào trang Thông báo: làm tối cả màn hình, chỉ cách bật báo bằng hình. Chạm đâu cũng tắt. */
 export function PushIntro({ target }: { target: RefObject<HTMLDivElement | null> }) {
   const [state] = useState(pushState);
   const [box, setBox] = useState<DOMRect | null>(null);
@@ -12,21 +12,22 @@ export function PushIntro({ target }: { target: RefObject<HTMLDivElement | null>
     // Trình duyệt chạy bằng máy thì không hiện, kẻo che mất bài thử của các app khác
     if (navigator.webdriver || load("push:intro", false) || (state !== "off" && state !== "iphone")) return;
     window.scrollTo(0, 0);
-    // Đo lại mỗi khi chỗ cần chỉ đổi cỡ (chữ tải xong thì xuống dòng khác đi)
-    const watch = new ResizeObserver(() => setBox(target.current?.getBoundingClientRect() ?? null));
-    if (target.current) watch.observe(target.current);
-    return () => watch.disconnect();
+    // Đợi trang trượt vào xong mới đo, đo sớm thì khung sáng lệch
+    const timer = window.setTimeout(() => setBox(target.current?.getBoundingClientRect() ?? null), 450);
+    return () => clearTimeout(timer);
   }, [state, target]);
   if (closed || !box?.height) return null;
 
   const close = () => { save("push:intro", true); setClosed(true); };
+  // Android chừa đúng nút cần bấm. iPhone chưa có nút nào để chỉ nên che kín, chỉ còn 3 bước
+  const spot = state === "off";
   return createPortal(
     <button type="button" data-track="bat-bao-huong-dan" aria-label="Đã hiểu cách bật thông báo" autoFocus onClick={close}
-      className="fixed inset-0 z-50 block size-full cursor-default text-left">
-      <span aria-hidden className="absolute rounded-xl" style={{ top: box.top - 6, left: box.left - 6, width: box.width + 12, height: box.height + 12, boxShadow: "0 0 0 200vmax rgb(0 0 0 / 0.9)" }} />
-      <span className="absolute inset-x-4 mx-auto block max-w-sm text-center text-white" style={{ top: box.bottom + 20 }}>
-        {state === "iphone" ? <IphoneSteps /> : <Banner />}
-        <span className="mt-4 block text-sm opacity-80">Chạm đâu cũng được để đóng</span>
+      className={`fixed inset-0 z-50 block size-full cursor-default text-center text-white outline-none ${spot ? "" : "bg-black/95"}`}>
+      {spot && <span aria-hidden className="absolute rounded-xl" style={{ top: box.top - 6, left: box.left - 6, width: box.width + 12, height: box.height + 12, boxShadow: "0 0 0 200vmax rgb(0 0 0 / 0.95)" }} />}
+      <span className={`absolute inset-x-4 mx-auto block max-w-sm ${spot ? "" : "top-1/2 -translate-y-1/2"}`} style={spot ? { top: box.bottom + 20 } : undefined}>
+        {spot ? <Banner /> : <IphoneSteps />}
+        <span className="mt-6 block text-sm opacity-80">Chạm đâu cũng được để đóng</span>
       </span>
     </button>,
     document.body,
