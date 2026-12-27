@@ -144,7 +144,8 @@ function Questions({ quiz, onDone }: { quiz: PublicQuiz; onDone: (played: Played
     return (
       <>
         {quiz.owner && <p className="mb-2"><PersonAvatar person={quiz.owner.id} name={quiz.name} rev={quiz.owner.avatar} className="size-16 text-2xl" /></p>}
-        <h1>{quizTitle(quiz.kind, quiz.name)}</h1>
+        <h1 className="break-words">{quiz.title || quizTitle(quiz.kind, quiz.name)}</h1>
+        {quiz.title && <p className="mt-1 font-semibold text-soft">{quizTitle(quiz.kind, quiz.name)}</p>}
         <p className="mt-3 text-lg">{total} câu, làm xong được phát phiếu.</p>
         <form className="sheet mt-6" onSubmit={(e) => {
           e.preventDefault();
@@ -175,6 +176,7 @@ function Questions({ quiz, onDone }: { quiz: PublicQuiz; onDone: (played: Played
   const q = quiz.questions[step]!;
   return (
     <>
+      {quiz.title && <p className="mb-2 truncate text-center font-semibold text-soft">{quiz.title}</p>}
       <StepFrame stepKey={step} index={step} total={total} title={q.text} motion={screens.motion}
         crab={missed === step && answers[step] == null ? { mood: "cry", line: "Bỏ sót câu này nè" } : step ? { mood: pickLine(["happy", "sweat", "cool"] as const, name + step), line: pickLine(REACTIONS, name + step) } : { mood: "happy", line: "Kéo thẻ thử đi" }}
         onBack={() => { if (!locked.current && !sending) backward(); }}
@@ -240,6 +242,7 @@ function Result({ quiz, played }: { quiz: PublicQuiz; played: Played }) {
   return (
     <>
       <h1 className="sr-only">{played.name} đúng {score}/{total} câu. {title}. {line}.</h1>
+      {quiz.title && <p className="mb-3 text-center text-xl font-bold break-words text-ink">{quiz.title}</p>}
       <div style={{ aspectRatio: `${TICKET.width}/${photo ? TICKET.storyHeight : TICKET.height}` }} className="mx-auto max-w-sm">
         {image && <img key={image.url} src={image.url} alt={`Phiếu điểm: ${score}/${total}, ${title}`} className="stamp w-full" />}
       </div>

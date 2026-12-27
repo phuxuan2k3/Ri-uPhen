@@ -9,6 +9,7 @@ export interface QuizRow {
   id: string;
   owner_hash: string;
   owner_name: string;
+  title: string;
   kind: Kind;
   questions: string;
   version: number;
@@ -86,15 +87,15 @@ routes.post("/quizzes", async (c) => {
   if ("problem" in parsed) return c.json(parsed.problem, 400);
 
   const owner = await personOf(c.env.DB, input.me);
-  const { name, kind, questions } = parsed.quiz;
+  const { name, title = "", kind, questions } = parsed.quiz;
   const images = imagesOf(questions);
   if (!(await hasImages(c.env.DB, images))) return c.json(LOST_IMAGE, 400);
   const id = randomId(8);
   const token = randomId(32);
   const source = typeof input.source === "string" && /^[a-z0-9]{8}$/.test(input.source) ? input.source : null;
   await c.env.DB.prepare(
-    "INSERT INTO quizzes (id, owner_hash, owner_name, kind, questions, source_id, created_at, last_active, owner_person) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?8)",
-  ).bind(id, await sha256(token), name, kind, JSON.stringify(questions), source, Date.now(), owner?.id ?? null).run();
+    "INSERT INTO quizzes (id, owner_hash, owner_name, kind, questions, source_id, created_at, last_active, owner_person, title) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?8, ?9)",
+  ).bind(id, await sha256(token), name, kind, JSON.stringify(questions), source, Date.now(), owner?.id ?? null, title).run();
   if (images.length) await linkImages(c.env.DB, id, images).run();
   return c.json({ id, token }, 201);
 });
@@ -108,6 +109,7 @@ routes.get("/quizzes/:id", async (c) => {
     ...(owner && { owner }),
     id: row.id,
     name: row.owner_name,
+    ...(row.title && { title: row.title }),
     kind: row.kind,
     version: row.version,
     questions: (JSON.parse(row.questions) as Question[]).map(({ correct: _, ...shown }) => shown),
@@ -284,7 +286,7 @@ routes.get("/quizzes/:id/manage", async (c) => {
      WHERE a.quiz_id = ? ORDER BY a.score DESC, a.created_at`,
   ).bind(row.id).all<ManagedQuiz["attempts"][number]>();
   const quiz: ManagedQuiz = {
-    id: row.id, name: row.owner_name, kind: row.kind, questions: JSON.parse(row.questions) as Question[],
+    id: row.id, name: row.owner_name, title: row.title, kind: row.kind, questions: JSON.parse(row.questions) as Question[],
     views: row.views, createdAt: row.created_at, attempts: results,
     comments: comments.results, now,
   };
@@ -296,13 +298,13 @@ routes.put("/quizzes/:id", async (c) => {
   if (!row) return c.json(NOT_FOUND, 404);
   const parsed = parseQuiz(await body(c));
   if ("problem" in parsed) return c.json(parsed.problem, 400);
-  const { name, kind, questions } = parsed.quiz;
+  const { name, title = "", kind, questions } = parsed.quiz;
   const images = imagesOf(questions);
   if (!(await hasImages(c.env.DB, images))) return c.json(LOST_IMAGE, 400);
   const saved = await c.env.DB.prepare(
-    `UPDATE quizzes SET owner_name = ?, kind = ?, questions = ?, version = version + 1
+    `UPDATE quizzes SET owner_name = ?, kind = ?, questions = ?, title = ?, version = version + 1
      WHERE id = ? AND NOT EXISTS (SELECT 1 FROM attempts WHERE quiz_id = quizzes.id)`,
-  ).bind(name, kind, JSON.stringify(questions), row.id).run();
+  ).bind(name, kind, JSON.stringify(questions), title, row.id).run();
   if (!saved.meta.changes) return c.json({ message: "Đã có người chơi nên không sửa được nữa. Bạn hãy nhân bản quiz." }, 409);
   await c.env.DB.batch([c.env.DB.prepare("DELETE FROM quiz_images WHERE quiz_id = ?").bind(row.id), linkImages(c.env.DB, row.id, images), touch(c.env.DB, row.id)]);
   return c.json({ ok: true });

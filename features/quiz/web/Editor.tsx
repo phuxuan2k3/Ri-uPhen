@@ -9,9 +9,9 @@ import { ApiError, messageOf, request } from "../../../core/web/request.ts";
 import { historyExtra, historyIndex, useScreens } from "../../../core/web/screens.ts";
 import { track } from "../../../core/web/track.ts";
 import { TEMPLATES } from "../content/templates.ts";
-import { imageUrl, isAboutOwner, LIMITS, optionLabel, parseQuestion, parseQuiz } from "../shared.ts";
+import { imageUrl, isAboutOwner, KIND_LABEL, LIMITS, optionLabel, parseQuestion, parseQuiz } from "../shared.ts";
 import { optionColor, StepFrame } from "./StepFrame.tsx";
-import { loadDraft, rememberQuiz, saveDraft, withKey, type DraftQuestion } from "./store.ts";
+import { loadDraft, ownedQuizzes, rememberQuiz, saveDraft, withKey, type DraftQuestion } from "./store.ts";
 import { uploadPhoto } from "./upload.ts";
 
 const isBlank = (q: DraftQuestion) => !cleanText(q.text);
@@ -152,8 +152,10 @@ export function Editor() {
         quiz = await request<{ id: string; token: string }>("POST", "/quizzes", { data: { ...parsed.quiz, source, me } });
         track("quiz-co-link");
         if (source) track("quiz-lan");
-        rememberQuiz({ ...quiz, name: parsed.quiz.name, kind: parsed.quiz.kind, createdAt: Date.now() });
+        rememberQuiz({ ...quiz, name: parsed.quiz.name, title: parsed.quiz.title, kind: parsed.quiz.kind, createdAt: Date.now() });
       }
+      const owned = editing && ownedQuizzes().find((q) => q.id === editing.id);
+      if (owned) rememberQuiz({ ...owned, title: parsed.quiz.title });
       saveDraft(null);
       haptic("success");
       if (!alive.current) return; // đã vuốt đi chỗ khác; quiz vẫn nằm trong "Quiz của bạn"
@@ -172,6 +174,9 @@ export function Editor() {
       <div key="list" className={screens.motion}>
         <h1>{draft.editing ? "Sửa quiz" : "Xem lại rồi gửi"}</h1>
         <p className="mt-2 text-lg">{draft.ai ? "AI hay nói xạo. Coi lại đáp án rồi hãy gửi." : "Chạm vào câu nào để đổi câu đó."}</p>
+        <label htmlFor="quiz-title" className="mt-4 block font-semibold">Tên bộ đố</label>
+        <input id="quiz-title" className="field mt-2" maxLength={LIMITS.title} enterKeyHint="done" value={draft.title ?? ""} placeholder={KIND_LABEL[kind] === "Tự viết" ? "Đặt tên cho oai (không bắt buộc)" : KIND_LABEL[kind]}
+          onChange={(e) => { setDraft({ ...draft, title: e.target.value }); setError(""); }} />
         <ol className="sheet mt-4 divide-y divide-line py-1">
           {questions.map((q, i) => (
             <li key={q.key}>

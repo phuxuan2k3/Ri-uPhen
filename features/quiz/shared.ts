@@ -18,13 +18,15 @@ export const KIND_LABEL: Record<Kind, string> = {
 /** Bộ hỏi về chính người tạo. Các bộ còn lại là đố kiến thức, đố vui. */
 export const isAboutOwner = (kind: Kind) => kind === "friends" || kind === "couple" || kind === "tet";
 
-export function quizTitle(kind: Kind, name: string): string {
+export function quizTitle(kind: Kind, name: string, title?: string): string {
+  if (title) return `${title} · ${name} đố bạn`;
   if (kind === "trend") return `${name} đố bạn: rành trend cỡ nào?`;
   if (kind === "custom") return `${name} đố bạn đúng hết!`;
   return `Bạn hiểu ${name} cỡ nào?`;
 }
 
 export const LIMITS = {
+  title: 40,
   question: 140,
   option: 80,
   minQuestions: 3,
@@ -68,11 +70,14 @@ export type TemplateQuestion = PublicQuestion & { correct?: number };
 
 export interface QuizInput {
   name: string;
+  /** Tên người tạo đặt cho bộ đố, không bắt buộc. */
+  title?: string;
   kind: Kind;
   questions: Question[];
 }
 
 export interface PublicQuiz {
+  title?: string;
   /** Hồ sơ của người tạo, để hiện ảnh và nhắn riêng. */
   owner?: { id: string; avatar: number };
   id: string;
@@ -141,13 +146,17 @@ export function parseQuiz(input: unknown): { quiz: QuizInput } | { problem: Prob
   if (raw.questions.length > LIMITS.maxQuestions)
     return { problem: { message: `Tối đa ${LIMITS.maxQuestions} câu hỏi` } };
 
+  const title = cleanText(typeof raw.title === "string" ? raw.title : "");
+  const wrong = title ? textProblem(title, "Tên bộ đố", LIMITS.title) : null;
+  if (wrong) return { problem: { message: wrong } };
+
   const questions: Question[] = [];
   for (const [i, item] of raw.questions.entries()) {
     const parsed = parseQuestion(item);
     if ("message" in parsed) return { problem: { message: `Câu ${i + 1}: ${parsed.message}`, question: i } };
     questions.push(parsed.question);
   }
-  return { quiz: { name: parsedName.name, kind: raw.kind as Kind, questions } };
+  return { quiz: { name: parsedName.name, ...(title && { title }), kind: raw.kind as Kind, questions } };
 }
 
 export function parseQuestion(item: unknown): { question: Question } | { message: string } {

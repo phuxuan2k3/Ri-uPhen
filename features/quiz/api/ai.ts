@@ -59,14 +59,26 @@ async function take(db: D1Database, day: string, who: string, max: number): Prom
 const today = () => new Date().toISOString().slice(0, 10); // hạn mức của Cloudflare cũng tính lại lúc 0 giờ UTC
 export const sweepAiUses = (db: D1Database) => db.prepare("DELETE FROM quiz_ai_uses WHERE day < ?").bind(today()).run();
 
+/** Số lượt người này còn hôm nay: soạn, và soạn kèm ảnh. */
+async function leftOf(db: D1Database, day: string, who: string) {
+  const { results } = await db.prepare("SELECT who, uses FROM quiz_ai_uses WHERE day = ?1 AND who IN (?2, ?3)").bind(day, who, `pic:${who}`).all<{ who: string; uses: number }>();
+  const used = (key: string) => results.find((r) => r.who === key)?.uses ?? 0;
+  return { uses: Math.max(0, LIMITS.aiPerPerson - used(who)), pictures: Math.max(0, LIMITS.aiPictures - used(`pic:${who}`)) };
+}
+const whoIs = (day: string, ip: string | undefined) => sha256(`${day} ${ip ?? "local"}`);
+
 export const aiRoutes = new Hono<App>();
+aiRoutes.get("/quiz/ai-left", async (c) => {
+  const day = today();
+  return c.json(await leftOf(c.env.DB, day, await whoIs(day, c.req.header("cf-connecting-ip"))));
+});
 aiRoutes.post("/quiz/ai-questions", async (c) => {
   const topic = cleanText((await body(c)).topic);
   const problem = textProblem(topic, "Chủ đề", LIMITS.topic);
   if (problem) return c.json({ message: problem }, 400);
 
   const day = today();
-  const who = await sha256(`${day} ${c.req.header("cf-connecting-ip") ?? "local"}`);
+  const who = await whoIs(day, c.req.header("cf-connecting-ip"));
   if (!(await take(c.env.DB, day, who, LIMITS.aiPerPerson))) return c.json({ message: "Hôm nay bạn nhờ AI đủ lượt rồi, mai quay lại nhé" }, 429);
   if (!(await take(c.env.DB, day, "*", LIMITS.aiPerDay))) return c.json({ message: "Hôm nay AI soạn mệt rồi, mai quay lại nhé" }, 429);
 
@@ -83,5 +95,6 @@ aiRoutes.post("/quiz/ai-questions", async (c) => {
       console.warn("ai: lời đáp hỏng", model);
     } catch (err) { console.warn("ai:", model, err); }
   }
+  if (pictures) await c.env.DB.prepare("UPDATE quiz_ai_uses SET uses = uses - 1 WHERE day = ? AND who = ?").bind(day, `pic:${who}`).run(); // không soạn được thì trả lại lượt ảnh
   return c.json({ message: "AI đang bận, bạn thử lại sau hoặc chọn bộ có sẵn nhé" }, 503);
 });

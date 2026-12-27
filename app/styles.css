@@ -18,15 +18,18 @@
   --color-danger: #c4262e;
   --color-green: #1b7a4b;
   --color-good: #e8f6ee;
-  --color-ai-1: #ff7a3d;       /* hai màu của phần AI, và chữ đặt trên đó */
-  --color-ai-2: #ff5fa8;
-  --color-on-ai: #1c0d06;
+  --color-ai-1: #6d28d9;       /* ba màu của phần AI (tím), và chữ đặt trên đó */
+  --color-ai-2: #c0269f;
+  --color-ai-3: #2f5fe0;
+  --color-on-ai: #ffffff;
   --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
 }
 /* Giáng sinh: đêm rừng thông */
 [data-theme="noel"] {
-  --color-ai-1: #ffd36b;
-  --color-ai-2: #ff8a6b;
+  --color-ai-1: #d5c6ff;
+  --color-ai-2: #ff8ad8;
+  --color-ai-3: #7dd3fc;
+  --color-on-ai: #170b2e;
   --color-paper: #0d3528;
   --color-surface: #164838;
   --color-text: #f4f8f5;
@@ -97,8 +100,15 @@
 /* Danh sách rê tay (SlideList) */
 /* Phần AI: viền hai màu, lúc đang soạn thì viền chạy vòng quanh */
 @property --ai-angle { syntax: "<angle>"; inherits: false; initial-value: 100deg; }
-.ai-fill { background: var(--color-ai-1) linear-gradient(100deg, var(--color-ai-1), var(--color-ai-2)); color: var(--color-on-ai); }
-.ai-ring { padding: 2.5px; border-radius: 999px; background: conic-gradient(from var(--ai-angle), var(--color-ai-1), var(--color-ai-2), var(--color-ai-1)); box-shadow: 0 6px 22px color-mix(in srgb, var(--color-ai-2) 28%, transparent); transition: box-shadow 0.2s; }
+.ai-fill { background: var(--color-ai-1) linear-gradient(100deg, var(--color-ai-1), var(--color-ai-2), var(--color-ai-3), var(--color-ai-1)); background-size: 300% 100%; color: var(--color-on-ai); }
+/* Khung AI: nền tím nhạt có hai quầng màu trôi qua lại */
+.ai-card { position: relative; isolation: isolate; overflow: hidden; border-radius: 28px; padding: 18px 14px; border: 1px solid color-mix(in srgb, var(--color-ai-1) 45%, transparent); background: color-mix(in srgb, var(--color-ai-1) 12%, var(--color-surface)); box-shadow: 0 12px 34px color-mix(in srgb, var(--color-ai-1) 30%, transparent); }
+.ai-card::before, .ai-card::after { content: ""; position: absolute; z-index: -1; width: 70%; aspect-ratio: 1; border-radius: 50%; pointer-events: none; opacity: 0.45; }
+.ai-card::before { top: -40%; left: -15%; background: radial-gradient(closest-side, var(--color-ai-2), transparent); }
+.ai-card::after { bottom: -45%; right: -15%; background: radial-gradient(closest-side, var(--color-ai-3), transparent); }
+.ai-title { background: linear-gradient(90deg, var(--color-ai-1), var(--color-ai-2), var(--color-ai-3), var(--color-ai-1)) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: var(--color-ai-1); -webkit-text-fill-color: transparent; }
+.ai-title > span { color: var(--color-on-ai); }
+.ai-ring { padding: 2.5px; border-radius: 999px; background: conic-gradient(from var(--ai-angle), var(--color-ai-1), var(--color-ai-2), var(--color-ai-3), var(--color-ai-1)); box-shadow: 0 6px 22px color-mix(in srgb, var(--color-ai-2) 28%, transparent); transition: box-shadow 0.2s; }
 .ai-ring:focus-within, .ai-ring.busy { box-shadow: 0 8px 30px color-mix(in srgb, var(--color-ai-2) 55%, transparent); }
 .ai-ring > * { background: var(--color-surface); outline: none; }
 .slide-item[data-pos="active"] { position: relative; z-index: 1; }
@@ -121,7 +131,13 @@
   .tree-off .tree-slash { transition: stroke-dashoffset 0.25s ease-out 0.3s; } /* lộn xong mới gạch */
   .flake { animation: fall linear infinite; }
   @keyframes fall { from { transform: translate3d(0, -5vh, 0); } to { transform: translate3d(var(--drift), 105vh, 0); } }
-  .ai-ring.busy { animation: ai-spin 1.8s linear infinite; }
+  .ai-ring { animation: ai-spin 4s linear infinite; }
+  .ai-ring.busy { animation: ai-spin 1.2s linear infinite; }
+  .ai-fill, .ai-title { animation: ai-flow 5s linear infinite; }
+  .ai-card::before { animation: ai-drift 7s ease-in-out infinite alternate; }
+  .ai-card::after { animation: ai-drift 9s ease-in-out infinite alternate-reverse; }
+  @keyframes ai-flow { to { background-position: 150% 0; } }
+  @keyframes ai-drift { to { transform: translate(35%, 25%) scale(1.25); } }
   .ai-star { transform-origin: center; transform-box: fill-box; animation: ai-twinkle 2.6s ease-in-out infinite; }
   .ai-star:nth-child(2) { animation-delay: 0.9s; }
   @keyframes ai-spin { to { --ai-angle: 460deg; } }

@@ -81,7 +81,7 @@ export function RieuPhen() {
               <li key={q.id}>
                 <Link href={`/manage/${q.id}#${q.token}`} data-track="quiz-mo-cu" className="flex min-h-12 items-center justify-between gap-3">
                   <span className="min-w-0 py-1.5">
-                    <span className="block truncate font-semibold text-ink">{q.kind ? KIND_LABEL[q.kind] : "Quiz"}</span>
+                    <span className="block truncate font-semibold text-ink">{q.title || (q.kind ? KIND_LABEL[q.kind] : "Quiz")}</span>
                     <span className="block truncate text-sm text-soft">ký tên {q.name}</span>
                   </span>
                   {fresh[q.id]

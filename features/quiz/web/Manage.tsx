@@ -56,7 +56,7 @@ export function Manage({ id }: { id: string }) {
   }
 
   function edit(asCopy: boolean) {
-    saveDraft({ name: quiz!.name, kind: quiz!.kind, questions: quiz!.questions.map(withKey), editing: asCopy ? undefined : { id, token } });
+    saveDraft({ name: quiz!.name, title: quiz!.title, kind: quiz!.kind, questions: quiz!.questions.map(withKey), editing: asCopy ? undefined : { id, token } });
     go("/create", { state: { fromManage: true } });
   }
   async function remove() {
@@ -70,6 +70,7 @@ export function Manage({ id }: { id: string }) {
   return (
     <>
       <h1>Quiz đã sẵn sàng</h1>
+      {quiz.title && <p className="mt-1 text-xl font-bold break-words text-ink">{quiz.title}</p>}
       <p className="mt-3 text-lg">Gửi link này cho mọi người. Một ngày không ai làm là quiz tự xóa.</p>
       <div className="sheet mt-4">
         <div className="flex gap-2">
