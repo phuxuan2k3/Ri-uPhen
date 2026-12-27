@@ -1,4 +1,16 @@
-export const LIMITS = { note: 500, steps: 30, photoBytes: 300 * 1024, perReport: 3, photos: 100, perDay: 300, keepDays: 30 };
+export const LIMITS = { note: 500, steps: 30, photoBytes: 300 * 1024, perReport: 3, photos: 100, perDay: 300, keepDays: 30, mine: 20 };
+
+/** Trạng thái hiện cho người báo. step: đi tới nấc mấy trên 3. */
+export const PROGRESS: Record<string, { label: string; step: 1 | 2 | 3 }> = {
+  moi: { label: "Đã nhận", step: 1 },
+  "dung-loi": { label: "Đang xử lý", step: 2 },
+  "da-sua": { label: "Đã xong", step: 3 },
+  "goi-y": { label: "Đã ghi vào góp ý", step: 3 },
+  trung: { label: "Trùng với báo cáo khác", step: 3 },
+  "khong-tai-hien": { label: "Chưa gặp lại được", step: 3 },
+  "khong-phai-loi": { label: "Không phải lỗi", step: 3 },
+};
+export interface Ticket { id: string; note: string; status: string; outcome: string; createdAt: number; /** Lúc đổi trạng thái gần nhất, 0 là chưa. */ at: number }
 
 /** Phần app tự gửi kèm. Không có tên, nội dung, hay mã trong link. */
 export interface Detail {

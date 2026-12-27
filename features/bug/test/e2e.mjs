@@ -19,13 +19,15 @@ try {
   page.on("console", (m) => m.type() === "error" && !m.text().includes("Failed to load resource") && errors.push(m.text()));
   page.on("request", (r) => r.url().endsWith("/api/bug/reports") && sent.push(r.postDataJSON()));
   const shot = (name) => shots && page.screenshot({ path: `${shots}/${name}.png` });
-  const open = page.getByRole("button", { name: "Báo lỗi" });
+  const headset = page.getByRole("link", { name: "Báo lỗi" });
+  const create = page.getByRole("button", { name: "Gửi yêu cầu mới" });
+  const open = { click: async () => { if (!page.url().endsWith("/bug")) await headset.click(); await create.click(); } };
   const sheet = page.getByRole("dialog", { name: "Báo lỗi" });
 
   // Có ở mọi màn, không đè tên app, không tràn ngang
   for (const path of ["/", "/rieuphen", "/plan", "/split", "/chat", "/notifications"]) {
     await page.goto(base + path);
-    await open.waitFor();
+    await headset.waitFor();
     const { wide, clash } = await page.evaluate(() => {
       const bar = document.querySelector("header > div").getBoundingClientRect(), name = document.querySelector("header > a")?.getBoundingClientRect();
       return { wide: document.documentElement.scrollWidth > innerWidth || bar.right > innerWidth, clash: !!name && name.right > bar.left };
@@ -45,7 +47,7 @@ try {
   await sheet.getByLabel("Bị gì vậy?").fill("[thử] bấm gửi thì đứng");
   await page.keyboard.press("Escape");
   await sheet.waitFor({ state: "detached" });
-  assert.equal(new URL(page.url()).pathname, "/plan");
+  assert.equal(new URL(page.url()).pathname, "/bug");
   await open.click();
   assert.equal(await sheet.getByLabel("Bị gì vậy?").inputValue(), "[thử] bấm gửi thì đứng", "đóng tấm thì chữ đã gõ phải còn");
 
@@ -73,6 +75,10 @@ try {
   await shot("3-xong");
   await sheet.getByRole("button", { name: "Đóng" }).click();
   await sheet.waitFor({ state: "detached" });
+  const ticket = page.getByRole("list", { name: "Yêu cầu đã gửi" }).getByRole("listitem");
+  await ticket.getByText("Đã nhận").waitFor();
+  await ticket.getByText("[thử] bấm gửi thì đứng").waitFor();
+  await shot("3-danh-sach");
   await open.click();
   assert.equal(await sheet.getByLabel("Bị gì vậy?").inputValue(), "", "gửi xong thì ô phải trống");
 
@@ -84,7 +90,7 @@ try {
   assert.match(report.version, /^[0-9a-f]{7,}$/);
   assert.equal(report.screen, "/plan");
   assert.equal(report.steps.length > 0, !live);
-  if (!live) assert.equal(report.steps.at(-1)[1], "t:bao-loi");
+  if (!live) assert.ok(report.steps.some(([, code]) => code === "t:bao-loi"));
 
   // Theme Giáng sinh và lỗi mạng
   await page.evaluate(() => { document.documentElement.dataset.theme = "noel"; });

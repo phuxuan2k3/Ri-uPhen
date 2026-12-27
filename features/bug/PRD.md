@@ -49,3 +49,8 @@ Trạng thái: mới, đúng là lỗi, không tái hiện được, không ph�
 
 ## Không làm ở bản đầu
 Quay màn hình, nhắn qua lại với người báo, trang quản lý lỗi riêng.
+
+## Đổi 28/12/2026 (chủ dự án yêu cầu)
+- Nút tai nghe mở trang `/bug`: các yêu cầu máy này đã gửi kèm tiến độ (đã nhận, đang xử lý, đã xong...), và nút "Gửi yêu cầu mới". Thay cho việc mở thẳng tấm gửi.
+- Đổi trạng thái thì có chuông trong app và báo về máy (trong vòng một giờ).
+- Người báo đọc được ghi chú lúc đổi trạng thái: viết chữ đời thường.
