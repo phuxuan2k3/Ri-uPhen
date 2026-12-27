@@ -9,6 +9,8 @@ import { compress } from "../../../core/web/photo.ts";
 import { canRecord, Recorder } from "../../../core/web/Recorder.tsx";
 import { TapMedia } from "../../../core/web/TapMedia.tsx";
 import { ensureMe, meKey } from "../../../core/web/me.ts";
+import { ReactionChips, ReactionPicker, ReactorSheet } from "../../../core/web/Reactions.tsx";
+import { Sheet } from "../../../core/web/Sheet.tsx";
 import { PushToggle } from "../../../core/web/PushToggle.tsx";
 import { enablePush, pushState } from "../../../core/web/push.ts";
 import { messageOf, request } from "../../../core/web/request.ts";
@@ -24,6 +26,8 @@ export function Talk({ id }: { id: string }) {
   const [file, setFile] = useState<{ kind: "photo" | "audio"; blob: Blob } | null>(null);
   const fileUrl = useObjectUrl(file?.blob ?? null);
   const list = useRef<HTMLDivElement>(null);
+  const [picked, setPicked] = useState(0);
+  const [whoOf, setWhoOf] = useState(0);
   useViewHeight();
 
   const refresh = useCallback(async () => setTalk(await request<TalkData>("GET", `/dm/with/${id}`, { token: meKey() })), [id]);
@@ -82,7 +86,13 @@ export function Talk({ id }: { id: string }) {
     request(method, path, { data, token: meKey() }).then(refresh).catch((err) => setError(messageOf(err)));
   };
 
+  const react = (message: number, r: number) => call("PUT", `/dm/react/${message}`, { r });
   if (!talk) return error ? <><h1>Chưa mở được</h1><p className="mt-3 text-lg">{error}</p></> : <p role="status" className="text-lg">Đang mở…</p>;
+
+  const reactors = (message: number) => {
+    const m = talk.messages.find((x) => x.id === message);
+    return [{ name: "Bạn", r: m?.my ?? -1 }, { name: talk.them.name, r: m?.their ?? -1 }].filter((p) => p.r >= 0);
+  };
 
   return (
     <div className="flex h-full flex-col">
@@ -105,9 +115,21 @@ export function Talk({ id }: { id: string }) {
       )}
       <ul className="mt-4 flex flex-col gap-1.5" aria-live="polite">
         {talk.state === "open" && !talk.messages.length && <li className="text-soft">Chưa ai nói gì. Mở lời đi.</li>}
-        {talk.messages.map((m) => (
-          <li key={m.id} className={`max-w-[82%] rounded-xl px-3.5 py-2 leading-snug [overflow-wrap:anywhere] ${m.mine ? "self-end bg-brand text-on-brand" : "self-start bg-tint"}`}>{m.media ? <TapMedia url={`/api/dm/media/${m.id}`} kind={m.media} token={meKey()} code="dm-xem" alt={m.mine ? "Ảnh bạn gửi" : `Ảnh của ${talk.them.name}`} /> : m.text}</li>
-        ))}
+        {talk.messages.map((m) => {
+          const bubble = `max-w-[82%] rounded-xl px-3.5 py-2 text-left leading-snug [overflow-wrap:anywhere] ${m.mine ? "bg-brand text-on-brand" : "bg-tint"}`;
+          const content = m.media ? <TapMedia url={`/api/dm/media/${m.id}`} kind={m.media} token={meKey()} code="dm-xem" alt={m.mine ? "Ảnh bạn gửi" : `Ảnh của ${talk.them.name}`} /> : m.text;
+          return (
+            <li key={m.id} className={`flex flex-col ${m.mine ? "items-end" : "items-start"}`}>
+              {talk.state !== "open" ? <div className={bubble}>{content}</div> : m.media ? (
+                <div className={`flex max-w-full items-center gap-1 ${m.mine ? "flex-row-reverse" : ""}`}>
+                  <div className={bubble}>{content}</div>
+                  <button type="button" data-track="dm-mo-tin" aria-label="Thả cảm xúc" aria-haspopup="dialog" className="press size-11 shrink-0 rounded-full bg-tint font-semibold text-ink" onClick={() => setPicked(m.id)}>…</button>
+                </div>
+              ) : <button type="button" data-track="dm-mo-tin" aria-haspopup="dialog" className={`press min-h-11 ${bubble}`} onClick={() => setPicked(m.id)}>{content}</button>}
+              <ReactionChips reacts={m.reacts} mine={m.my} code="dm-tha" className={m.mine ? "mr-2" : "ml-2"} onReact={(r) => react(m.id, r)} onWho={() => setWhoOf(m.id)} />
+            </li>
+          );
+        })}
       </ul>
       {talk.state === "waiting" && <p className="mt-3 text-sm text-soft" role="status">{left > 0 ? `Còn gửi được ${left} tin. Đợi ${talk.them.name} đồng ý nha.` : `Hết ${LIMITS.pending} tin rồi, đợi ${talk.them.name} đồng ý nha.`}</p>}
       </div>
@@ -136,6 +158,12 @@ export function Talk({ id }: { id: string }) {
           )}
         </CommentBar>
       </form>}
+      {picked > 0 && (
+        <Sheet label="Thả cảm xúc" onClose={() => setPicked(0)}>
+          <ReactionPicker mine={talk.messages.find((m) => m.id === picked)?.my ?? -1} code="dm-tha" onReact={(r) => { react(picked, r); setPicked(0); }} />
+        </Sheet>
+      )}
+      {whoOf > 0 && <ReactorSheet list={reactors(whoOf)} onClose={() => setWhoOf(0)} />}
     </div>
   );
 }

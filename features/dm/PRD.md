@@ -17,3 +17,6 @@ Trạng thái: chủ dự án yêu cầu 27/12/2026 ("2 người chat riêng đ�
 
 ## Điểm ngỏ
 Ảnh đại diện không được kiểm duyệt tự động. Người lạ trong Chợ Phèn thấy được ảnh nhau. Chia tiền: ai có link cũng chọn được tên người khác.
+
+## Đổi 27/12/2026 (chủ dự án yêu cầu)
+- Thả cảm xúc như Messenger: chạm tin để chọn, chạm cảm xúc để thả theo hoặc gỡ, nhấn giữ để xem ai thả.
