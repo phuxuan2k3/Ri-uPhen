@@ -857,7 +857,7 @@
             "type": "vertamedia-clickhouse-datasource",
             "uid": "rieuphen-ae"
           },
-          "query": "SELECT $timeSeries AS t, blob6 AS ma, sum(_sample_interval * double1) AS luot FROM rieuphen_metrics WHERE $timeFilter AND blob1 = 'api' AND blob2 LIKE '${api:raw}' AND blob7 LIKE '${version:raw}' AND blob5 != 'ok' GROUP BY t, ma ORDER BY t",
+          "query": "SELECT $timeSeries AS t, blob6 AS ma, sum(_sample_interval * double1) / $interval AS luot FROM rieuphen_metrics WHERE $timeFilter AND blob1 = 'api' AND blob2 LIKE '${api:raw}' AND blob7 LIKE '${version:raw}' AND blob5 != 'ok' GROUP BY t, ma ORDER BY t",
           "rawQuery": true,
           "editorMode": "sql",
           "format": "time_series",
@@ -885,7 +885,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "reqps",
           "custom": {
             "drawStyle": "bars",
             "lineWidth": 0,
@@ -900,7 +900,7 @@
         },
         "overrides": []
       },
-      "description": "Số lượt không thành công, chia theo mã:\n\n- `400`: dữ liệu gửi lên không hợp lệ\n- `401`, `403`: không có quyền\n- `404`: không tìm thấy (link đã xóa)\n- `409`: trạng thái đã đổi (kèo đã chốt, quiz vừa sửa)\n- `429`: gửi quá nhanh hoặc quá giới hạn\n- `5xx`: máy chủ lỗi"
+      "description": "Số lượt không thành công mỗi giây (rps), chia theo mã:\n\n- `400`: dữ liệu gửi lên không hợp lệ\n- `401`, `403`: không có quyền\n- `404`: không tìm thấy (link đã xóa)\n- `409`: trạng thái đã đổi (kèo đã chốt, quiz vừa sửa)\n- `429`: gửi quá nhanh hoặc quá giới hạn\n- `5xx`: máy chủ lỗi"
     },
     {
       "id": 13,
@@ -967,8 +967,8 @@
     {
       "id": 14,
       "type": "timeseries",
-      "title": "Tin chat mỗi phút",
-      "description": "Số tin gửi trong Chợ Phèn mỗi phút, cộng mọi phòng.\n\nKhông tính tin DM.",
+      "title": "Tin chat mỗi giây",
+      "description": "Tốc độ gửi tin trong Chợ Phèn, cộng mọi phòng.\n\nĐơn vị: tin/s (tin mỗi giây).\n\nKhông tính tin DM.",
       "datasource": {
         "type": "vertamedia-clickhouse-datasource",
         "uid": "rieuphen-ae"
@@ -986,7 +986,7 @@
             "type": "vertamedia-clickhouse-datasource",
             "uid": "rieuphen-ae"
           },
-          "query": "SELECT $timeSeries AS t, sum(_sample_interval * double1 * double2) * 60 / $interval AS tin FROM rieuphen_metrics WHERE $timeFilter AND blob1 = 'event' AND blob2 = 'chat_messages' GROUP BY t ORDER BY t",
+          "query": "SELECT $timeSeries AS t, sum(_sample_interval * double1 * double2) / $interval AS tin FROM rieuphen_metrics WHERE $timeFilter AND blob1 = 'event' AND blob2 = 'chat_messages' GROUP BY t ORDER BY t",
           "rawQuery": true,
           "editorMode": "sql",
           "format": "time_series",
@@ -1014,7 +1014,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "suffix: tin/s",
           "custom": {
             "drawStyle": "line",
             "lineWidth": 2,
