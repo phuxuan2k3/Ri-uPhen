@@ -2,10 +2,10 @@ import { useSyncExternalStore } from "react";
 import { request } from "../../../core/web/request.ts";
 import { load, save } from "../../../core/web/storage.ts";
 import type { PlanInbox } from "../shared.ts";
-import { forgetPlan, ownedPlans } from "./store.ts";
+import { forgetPlan, joinedPlans, ownedPlans } from "./store.ts";
 
 // Hộp tin dùng chung cho cái chuông, icon app và danh sách kèo.
-const EMPTY: PlanInbox = { fresh: {}, items: [], alive: [], now: 0 };
+const EMPTY: PlanInbox = { fresh: {}, items: [], soon: [], alive: [], now: 0 };
 let inbox = EMPTY;
 const listeners = new Set<() => void>();
 function set(next: PlanInbox) {
@@ -17,11 +17,13 @@ export const seenAt = (id: string) => load<number>(`plan:seen:${id}`, 0);
 
 export async function refreshInbox(): Promise<PlanInbox> {
   const mine = ownedPlans().slice(0, 20);
-  if (mine.length) {
-    const next = await request<PlanInbox>("POST", "/plans/inbox", { data: { plans: mine.map(({ id, token }) => ({ id, token, since: seenAt(id) })) } });
+  const joined = joinedPlans();
+  if (mine.length || joined.length) {
+    const ask = ({ id, token }: { id: string; token: string }) => ({ id, token, since: seenAt(id) });
+    const next = await request<PlanInbox>("POST", "/plans/inbox", { data: { plans: mine.map(ask), joined: joined.map(ask) } });
     for (const { id } of mine) if (!next.alive.includes(id)) forgetPlan(id); // đã qua hạn
     set(next);
-  } else if (inbox.items.length) set(EMPTY);
+  } else if (inbox.items.length || inbox.soon.length) set(EMPTY);
   return inbox;
 }
 

@@ -81,8 +81,8 @@ it("chỉ người tạo mới chốt, điểm danh, đăng ký chuông", async 
   for (const bad of [undefined, key("a"), other.token]) {
     expect((await call("PUT", `/plans/${id}/decision`, { time: 0, place: 0 }, bad)).status).toBe(404);
     expect((await call("PUT", `/plans/${id}/attendance`, { absent: [] }, bad)).status).toBe(404);
-    expect((await call("POST", `/plans/${id}/push`, { endpoint: "https://fcm.googleapis.com/x" }, bad)).status).toBe(404);
   }
+  for (const bad of [undefined, other.token, key("z")]) expect((await call("POST", `/plans/${id}/push`, { endpoint: "https://fcm.googleapis.com/x" }, bad)).status).toBe(404); // người chưa trả lời
   expect((await view(id)).decided).toBeNull();
   expect(times).toHaveLength(3);
 });
@@ -207,4 +207,28 @@ it("chuông: người khác trả lời thì báo máy người tạo, địa ch
   expect(sent.sort()).toEqual([live, dead].sort());
   const { results } = await env.DB.prepare("SELECT endpoint FROM plan_push_subs WHERE plan_id = ?").bind(id).all();
   expect(results).toEqual([{ endpoint: live }]);
+});
+
+it("nhắc trước giờ hẹn: người tạo và ai không xù, mỗi giờ hẹn một lần", async () => {
+  const pair = (await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"])) as CryptoKeyPair;
+  Object.assign(env, { VAPID_PRIVATE_KEY: JSON.stringify(await crypto.subtle.exportKey("jwk", pair.privateKey)) });
+  const { id, token, times } = await create();
+  await vote(id, key("a"), { times: [0] });
+  await vote(id, key("b"), { answer: "no" });
+  const at = (name: string) => `https://fcm.googleapis.com/fcm/send/${name}`;
+  for (const [who, k] of [["chu", token], ["di", key("a")], ["xu", key("b")]] as const) expect((await call("POST", `/plans/${id}/push`, { endpoint: at(who) }, k)).status).toBe(201);
+  expect((await call("POST", `/plans/${id}/push`, { endpoint: at("la") }, key("z"))).status).toBe(404);
+  const sent: string[] = [];
+  vi.stubGlobal("fetch", async (url: string) => { sent.push(url); return new Response(null, { status: 201 }); });
+  const sweep = async () => { sent.length = 0; await worker.scheduled!({} as ScheduledController, env); return sent.filter((u) => /(chu|di|xu)$/.test(u)).sort(); };
+  const soon = async (k: string) => (await call("POST", "/plans/inbox", { joined: [{ id, token: k, since: 0 }] })).body;
+
+  expect(await sweep()).toEqual([]); // chưa chốt
+  await call("PUT", `/plans/${id}/decision`, { time: 0, place: 0 }, token);
+  expect(await sweep()).toEqual([]); // còn xa giờ
+  travel(times[0]! - 2 * HOUR);
+  expect(await sweep()).toEqual([at("chu"), at("di")]);
+  expect(await sweep()).toEqual([]);
+  expect(await soon(key("a"))).toMatchObject({ fresh: { [id]: 1 }, soon: [{ plan: id, title: "Nhậu nhẹ", place: "Quán ốc" }] });
+  for (const k of [key("b"), key("z")]) expect((await soon(k)).soon).toEqual([]);
 });

@@ -15,7 +15,7 @@ import { Board } from "./Board.tsx";
 import { Final } from "./Final.tsx";
 import { markSeen } from "./inbox.ts";
 import { Pick, RollCall } from "./Owner.tsx";
-import { ensureKey, forgetPlan, linkToken, loadKey, rememberPlan } from "./store.ts";
+import { ensureKey, forgetPlan, linkToken, loadKey, rememberPlan, rememberJoined } from "./store.ts";
 import { VoteForm, Reasons, type Form } from "./Vote.tsx";
 
 /** main tự đổi theo tình trạng kèo: bỏ phiếu, xem phiếu, đã chốt. Các màn còn lại mở từ nó. */
@@ -38,7 +38,8 @@ export function Plan({ id }: { id: string }) {
       if (!next.owner) next = await request<PlanView>("GET", `/plans/${id}`, { token: loadKey(id) });
       setError(next.owner ? "" : "Link quản lý không đúng, bạn đang xem như khách.");
     }
-    if (next.owner) markSeen([id], next.now);
+    if (!next.owner && next.me !== null) rememberJoined(id);
+    if (next.owner || next.me !== null) markSeen([id], next.now);
     setPlan(next);
     return next;
   }, [id]);
@@ -53,7 +54,7 @@ export function Plan({ id }: { id: string }) {
     refresh().then((p) => {
       if (!active) return;
       fillForm(p);
-      if (p.owner && pushState() === "on") enablePush().catch(() => { /* vẫn còn cái chuông trong app */ }); // đã cho phép từ trước thì kèo mới tự được báo
+      if ((p.owner || p.me !== null) && pushState() === "on") enablePush().catch(() => { /* vẫn còn cái chuông trong app */ }); // đã cho phép từ trước thì kèo mới tự được báo
     }, (err) => {
       if (!active) return;
       if (err instanceof ApiError && err.status === 404) forgetPlan(id);
@@ -86,6 +87,7 @@ export function Plan({ id }: { id: string }) {
       if (path === "vote") track("plan-da-tra-loi");
       haptic("success");
       await refresh();
+      if (path === "vote" && pushState() === "on") enablePush().catch(() => { /* vẫn còn cái chuông trong app */ });
       screens.returnTo("main", historyExtra("base") as number);
     } catch (err) {
       haptic("error");
@@ -129,9 +131,10 @@ export function Plan({ id }: { id: string }) {
         ? <Final plan={plan} decided={decided} onOpen={screens.push} />
         : <Board plan={plan} onOpen={(to) => { if (to === "edit") fillForm(plan); screens.push(to); }} />)}
       {screen === "main" && <p role="alert" className="mt-2 text-red">{error}</p>}
-      {screen === "main" && owner && (
+      {screen === "main" && (owner || plan.me !== null) && (
         <section className="mt-6">
-          <PushToggle label="Báo về máy khi tụi nó trả lời" iphone="iPhone chỉ báo được khi mở từ màn hình chính: bấm Chia sẻ, chọn Thêm vào MH chính, mở Rieuphen từ đó rồi tạo kèo ở đó." />
+          <p className="text-soft">Trước giờ hẹn chừng 3 tiếng sẽ có lời nhắc.</p>
+          <PushToggle label={owner ? "Báo về máy khi tụi nó trả lời" : "Nhắc tôi trước giờ đi"} iphone="iPhone chỉ báo được khi mở từ màn hình chính: bấm Chia sẻ, chọn Thêm vào MH chính, mở Rieuphen từ đó rồi tạo kèo ở đó." />
         </section>
       )}
     </div>

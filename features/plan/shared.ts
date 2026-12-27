@@ -15,6 +15,7 @@ export const LIMITS = {
   aheadDays: 56, // hẹn xa nhất, để còn đủ 3 ngày điểm danh trước khi chạm mốc 60 ngày
   keepAfterDays: 3, // xóa sau giờ hẹn
   keepDays: 60, // tối đa, tính từ lúc tạo
+  remindBefore: 3 * 3_600_000, // nhắc trước giờ hẹn
 } as const;
 
 export const ANSWERS = ["go", "maybe", "no"] as const;
@@ -56,7 +57,9 @@ export interface PlanView extends Omit<PlanInput, "name"> {
 }
 
 export interface NewsItem { plan: string; title: string; name: string; answer: Answer; reason: string | null; at: number }
-export interface PlanInbox { fresh: Record<string, number>; items: NewsItem[]; alive: string[]; now: number }
+/** Kèo sắp tới giờ. at là lúc bắt đầu nhắc. */
+export interface Soon { plan: string; title: string; time: number; place: string | null; at: number }
+export interface PlanInbox { fresh: Record<string, number>; items: NewsItem[]; soon: Soon[]; alive: string[]; now: number }
 
 // --- Luật chốt ---
 

@@ -31,7 +31,11 @@ export function ensureKey(id: string): string {
   save(`plan:key:${id}`, key);
   return key;
 }
+/** Kèo của người khác mà máy này đã trả lời, để được nhắc trước giờ. */
+export const joinedPlans = () => load<string[]>("plan:joined", []).map((id) => ({ id, token: loadKey(id) })).filter((p) => p.token);
+export const rememberJoined = (id: string) => save("plan:joined", [id, ...load<string[]>("plan:joined", []).filter((other) => other !== id)].slice(0, 20));
 export function forgetPlan(id: string) {
+  save("plan:joined", load<string[]>("plan:joined", []).filter((other) => other !== id));
   save("plan:mine", ownedPlans().filter((p) => p.id !== id));
   for (const key of ["key", "seen"]) save(`plan:${key}:${id}`, null);
 }
