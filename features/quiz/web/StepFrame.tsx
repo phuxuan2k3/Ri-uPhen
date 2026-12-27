@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import type { Mood } from "../../../core/web/crab.ts";
 import { Crab } from "../../../core/web/icons.tsx";
 import type { Motion } from "../../../core/web/screens.ts";
@@ -22,7 +22,7 @@ export function StepFrame(props: {
     addEventListener("cardmove", listen);
     return () => removeEventListener("cardmove", listen);
   }, []);
-  useEffect(() => {
+  useLayoutEffect(() => { // trước khi vẽ: bấm nút qua câu thì thẻ mới hiện ngay ở đầu trang
     heading.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }, [props.stepKey]);
