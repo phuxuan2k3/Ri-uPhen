@@ -66,6 +66,9 @@ try {
   await look(asker, "2-hoi");
   await button(asker, "Gửi").click();
   await asker.getByText("Gửi rồi. Chờ trả lời nha.").waitFor();
+  await asker.waitForTimeout(1300);
+  if (shots) await asker.screenshot({ path: `${shots}/${mode}-da-gui.png` });
+  await button(asker, "Hỏi câu nữa").click();
   await asker.getByText("đang chờ trả lời").waitFor();
 
   await owner.reload();
@@ -103,6 +106,17 @@ try {
   await reader.getByRole("button", { name: "Đã báo cáo" }).waitFor();
   await reader.getByRole("link", { name: "Tạo link của bạn" }).click();
   await button(reader, "Lấy link hỏi lén").waitFor();
+
+  // Một máy mở được nhiều link, mỗi link một chủ đề
+  await owner.getByRole("link", { name: "← Các link của bạn" }).click();
+  await owner.getByLabel("Lấy chủ đề ngẫu nhiên").click();
+  const topic = await owner.getByLabel(/^Chủ đề/).inputValue();
+  assert.ok(topic.length > 2, "bấm xáo phải ra chủ đề");
+  await button(owner, "Lấy link hỏi lén").click();
+  await owner.getByRole("heading", { name: topic }).waitFor();
+  await button(owner, "Xóa link").click();
+  await button(owner, "Bấm lần nữa là xóa hết").click();
+  await owner.getByRole("list", { name: "Các link của bạn" }).getByRole("link").click();
 
   // Xóa hộp cho sạch
   await button(owner, "Xóa link").click();

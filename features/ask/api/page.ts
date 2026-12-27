@@ -6,7 +6,7 @@ export async function askPage(request: Request, env: Env): Promise<Response> {
   const page = await env.ASSETS.fetch(new Request(new URL("/", url), { headers: request.headers }));
   const found = await findBox(env.DB, url.pathname.split("/")[2] ?? "");
 
-  const title = found ? `Hỏi lén ${found.owner_name}` : "Link hỏi này không còn nữa";
+  const title = found ? `Hỏi lén ${found.owner_name}${found.topic && `: ${found.topic}`}` : "Link hỏi này không còn nữa";
   const meta: Record<string, string> = {
     "og:title": title,
     "og:description": found ? "Hỏi gì cũng được, không cần ký tên." : "Bạn tạo link của mình nhé.",
