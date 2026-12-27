@@ -39,7 +39,7 @@ export const insight: Insight = {
   items: Object.fromEntries(KINDS.flatMap((k) => TEMPLATES[k].map((t) => [codeOf(t.text), t.text]))),
   api: [
     "/images", "/images/:id", "/quizzes", "/quizzes/:id", "/quizzes/:id/attempts", "/quizzes/:id/reports", "/quizzes/:id/comments", "/quizzes/:id/comments/:comment",
-    "/quizzes/:id/comments/:comment/reply", "/quizzes/:id/replies", "/quizzes/:id/manage", "/quizzes/:id/push", "/inbox", "/quiz/ai-questions", "/quiz/ai-left",
+    "/quizzes/:id/comments/:comment/reply", "/quizzes/:id/replies", "/quizzes/:id/manage", "/quizzes/:id/push", "/inbox", "/quiz/ai-questions",
   ],
   funnels: [
     { id: "quiz-tao", name: "Tạo quiz", steps: [

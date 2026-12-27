@@ -37,7 +37,7 @@ export const LIMITS = {
   comment: 140,
   topic: 60,
   aiPerPerson: 10, // số lần nhờ AI soạn mỗi ngày của một mạng
-  aiPictures: 2, // trong đó số lần được soạn kèm ảnh
+  aiPictures: 5, // trong đó số lần được soạn kèm ảnh
   aiPerDay: 400, // của cả app, để không vượt hạn mức miễn phí
   imageBytes: 120 * 1024,
   images: 3500, // cả app; cơ sở dữ liệu miễn phí chứa được 500 MB

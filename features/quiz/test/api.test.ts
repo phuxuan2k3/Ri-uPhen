@@ -282,11 +282,11 @@ it("AI soạn kèm ảnh chỉ 2 lần đầu mỗi ngày", async () => {
   const ask = async () => ((await call("POST", "/quiz/ai-questions", { topic: "trà sữa" })).body.questions as { text: string; image?: string }[]);
   const first = await ask();
   expect(first.filter((q) => q.image)).toHaveLength(2); // câu có chữ trên ảnh lộ đáp án thì không kèm ảnh
-  expect((await ask()).some((q) => q.image)).toBe(true);
-  expect((await ask()).some((q) => q.image)).toBe(false);
+  for (let i = 2; i <= 5; i++) expect((await ask()).some((q) => q.image)).toBe(true);
+  expect((await ask()).some((q) => q.image)).toBe(false); // hết 5 lượt ảnh
 });
 
-it("tên bộ đố: người làm thấy, để trống thì thôi, và còn bao nhiêu lượt ảnh", async () => {
+it("tên bộ đố: người làm thấy, để trống thì thôi, soạn hỏng thì trả lại lượt ảnh", async () => {
   const questions = [1, 2, 3].map((i) => ({ text: `Câu ${i}?`, options: ["a", "b"], correct: 0 }));
   const made = (await call("POST", "/quizzes", { name: "Bơ", title: "  Đố hội bàn trà  ", kind: "custom", questions })).body;
   expect((await call("GET", `/quizzes/${made.id}`)).body.title).toBe("Đố hội bàn trà");
@@ -294,8 +294,8 @@ it("tên bộ đố: người làm thấy, để trống thì thôi, và còn ba
   const plain = (await call("POST", "/quizzes", { name: "Bơ", kind: "custom", questions })).body;
   expect((await call("GET", `/quizzes/${plain.id}`)).body.title).toBeUndefined();
   await env.DB.prepare("DELETE FROM quiz_ai_uses").run();
-  expect((await call("GET", "/quiz/ai-left")).body).toEqual({ uses: 10, pictures: 2 });
   runAi = async () => ({ response: "hỏng" });
   await call("POST", "/quiz/ai-questions", { topic: "trà sữa" });
-  expect((await call("GET", "/quiz/ai-left")).body).toEqual({ uses: 9, pictures: 2 });
+  const { results } = await env.DB.prepare("SELECT uses FROM quiz_ai_uses WHERE who LIKE 'pic:%'").all<{ uses: number }>();
+  expect(results).toEqual([{ uses: 0 }]);
 });
