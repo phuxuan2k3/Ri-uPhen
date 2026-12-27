@@ -79,6 +79,8 @@ function App() {
 startTracking(FEATURES);
 trackHistory();
 enableTapHaptics();
+// Có tín hiệu báo mà app đang mở: các hộp tin coi như vừa quay lại app, xem tin ngay
+navigator.serviceWorker?.addEventListener("message", (e) => { if (e.data === "push") document.dispatchEvent(new Event("visibilitychange")); });
 enableSwipeBack();
 for (const feature of FEATURES) feature.start?.();
 createRoot(document.getElementById("root")!).render(<App />);

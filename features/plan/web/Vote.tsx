@@ -1,7 +1,9 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { NAME_MAX, parseName } from "../../../core/text.ts";
-import { Crab } from "../../../core/web/icons.tsx";
-import { ANSWER_LABEL, ANSWERS, REASONS, vnLabel, type Answer, type PlanView } from "../shared.ts";
+import { CommentBar } from "../../../core/web/CommentBar.tsx";
+import { Crab, Shuffle } from "../../../core/web/icons.tsx";
+import { nextName } from "../../../core/web/name.ts";
+import { ANSWER_LABEL, ANSWERS, LIMITS, REASONS, vnLabel, type Answer, type PlanView } from "../shared.ts";
 import { Bar, Choice } from "./parts.tsx";
 
 export interface Form { name: string; times: number[]; places: number[] }
@@ -19,6 +21,7 @@ export function VoteForm({ plan, form, error, sending, onChange, onError, onAnsw
   onChange: (patch: Partial<Form>) => void; onError: (message: string) => void; onAnswer: (answer: Answer) => void;
 }) {
   const name = useRef<HTMLInputElement>(null);
+  const [spins, setSpins] = useState(0);
   function answer(value: Answer) {
     const parsed = parseName(form.name);
     if ("problem" in parsed) { name.current?.focus(); return onError(parsed.problem.message); }
@@ -28,8 +31,13 @@ export function VoteForm({ plan, form, error, sending, onChange, onError, onAnsw
   return (
     <>
       <label htmlFor="voter" className="mt-4 block font-semibold">Bạn là</label>
-      <input id="voter" ref={name} className="field mt-1" value={form.name} maxLength={NAME_MAX} autoComplete="nickname" autoCapitalize="words" enterKeyHint="done"
-        placeholder={`Để ${plan.host} biết là ai`} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} onChange={(e) => onChange({ name: e.target.value })} />
+      <div className="mt-1 flex gap-2">
+        <input id="voter" ref={name} key={spins} className={`field min-w-0 flex-1 ${spins ? "pop" : ""}`} value={form.name} maxLength={NAME_MAX} autoComplete="nickname" autoCapitalize="words" enterKeyHint="done"
+          placeholder={`Để ${plan.host} biết là ai`} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} onChange={(e) => onChange({ name: e.target.value })} />
+        <button data-track="plan-ten-khac" data-fast type="button" aria-label="Lấy tên ngẫu nhiên" className="press grid size-12 shrink-0 place-items-center rounded-xl bg-tint text-ink" onClick={() => { onChange({ name: nextName() }); setSpins(spins + 1); }}>
+          <span className="spin" style={{ transform: `rotate(${spins * -180}deg)` }}><Shuffle /></span>
+        </button>
+      </div>
 
       <h2 className="mt-6">Giờ nào đi được?</h2>
       <div className="mt-2 space-y-2">
@@ -62,6 +70,7 @@ export function VoteForm({ plan, form, error, sending, onChange, onError, onAnsw
 
 /** Chọn Xù thì phải khai lý do. Chạm một lý do là gửi. */
 export function Reasons({ error, sending, onPick }: { error: string; sending: boolean; onPick: (reason: string) => void }) {
+  const [own, setOwn] = useState("");
   return (
     <>
       <div className="mt-2 flex items-center gap-3">
@@ -73,6 +82,11 @@ export function Reasons({ error, sending, onPick }: { error: string; sending: bo
           <button data-track="plan-ly-do" key={reason} data-haptic="strong" disabled={sending} onClick={() => onPick(reason)} className="press min-h-16 rounded-xl bg-tint px-4 text-left text-xl font-bold text-ink">{reason}</button>
         ))}
       </div>
+      <form className="mt-3" onSubmit={(e) => { e.preventDefault(); if (own.trim() && !sending) onPick(own); }}>
+        <CommentBar label="Lý do khác" placeholder="Lý do khác, tự khai đi" maxLength={LIMITS.reason} value={own} disabled={sending} onChange={setOwn}>
+          <button data-track="plan-ly-do" className="press min-h-12 shrink-0 px-5 font-semibold text-ink disabled:opacity-40" disabled={!own.trim() || sending}>Gửi</button>
+        </CommentBar>
+      </form>
       <p role="alert" className="mt-3 text-red">{error}</p>
     </>
   );
