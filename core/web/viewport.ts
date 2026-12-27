@@ -9,7 +9,8 @@ export function useViewHeight() {
       if (view.scale > 1.01) return; // đang phóng to để đọc thì đừng co
       root.setProperty("--view-height", `${view.height}px`);
       // iPhone đẩy cả trang lên khi mở bàn phím. Không có bàn phím thì đừng chạy theo, kẻo kéo tay là cả màn nhảy
-      root.setProperty("--view-top", `${innerHeight - view.height > 120 ? Math.max(0, view.offsetTop) : 0}px`);
+      const typing = document.activeElement?.matches("input:not([type=file]), textarea") ?? false;
+      root.setProperty("--view-top", `${typing ? Math.max(0, view.offsetTop) : 0}px`);
     };
     // Kéo ở chỗ không cuộn được thì iPhone kéo cả trang: chặn lại, chỉ khung cuộn được mới nhận
     const hold = (e: TouchEvent) => {
@@ -23,10 +24,14 @@ export function useViewHeight() {
     fit();
     view.addEventListener("resize", fit);
     view.addEventListener("scroll", fit);
+    document.addEventListener("focusin", fit);
+    document.addEventListener("focusout", fit);
     return () => {
       document.removeEventListener("touchmove", hold);
       view.removeEventListener("resize", fit);
       view.removeEventListener("scroll", fit);
+      document.removeEventListener("focusin", fit);
+      document.removeEventListener("focusout", fit);
       root.removeProperty("--view-height");
       root.removeProperty("--view-top");
     };

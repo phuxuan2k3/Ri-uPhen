@@ -2,6 +2,7 @@ import { haptic } from "./feel.ts";
 import { canGoBack } from "./screens.ts";
 import { trackCard } from "./track.ts";
 
+const NOTCH = 24; // cỡ một nấc rung khi kéo thẻ
 const FAR = 0.25; // kéo quá phần này của bề ngang thì qua
 const EDGE = 24; // sát mép để cho cử chỉ có sẵn của iPhone và Android, khỏi lùi hai lần
 
@@ -17,6 +18,7 @@ export function enableSwipeBack() {
   let moving: HTMLElement | null = null; // khác null là đang vuốt
   let isCard = false;
   let ready = false; // thẻ đã kéo đủ xa, thả ra là qua câu
+  let notch = 0; // kéo được thêm một nấc thì tích một cái
   let dx = 0, lastX = 0, lastAt = 0, speed = 0;
 
   const place = (el: HTMLElement, x: number, animate: boolean) => {
@@ -45,13 +47,20 @@ export function enableSwipeBack() {
       if (e.touches.length > 1 || Math.abs(dx) < dy * 1.5 || (dx < 0 && !found) || e.timeStamp - start.at > 400) { start = null; return; }
       isCard = !!found;
       ready = false;
+      notch = 0;
       moving = found ?? document.querySelector("main");
       lastX = start.x; lastAt = start.at;
       dispatchEvent(new Event("swipeback")); // báo danh sách rê tay bỏ mục đang phồng
     }
     if (e.cancelable) e.preventDefault();
     const past = Math.abs(dx) >= innerWidth * FAR;
-    if (isCard && past !== ready) { ready = past; haptic(); } // tay biết lúc nào thả là qua câu
+    if (isCard) {
+      const step = Math.trunc(dx / NOTCH);
+      if (past && !ready) haptic("strong"); // tay biết lúc nào thả là qua câu
+      else if (step !== notch) haptic();
+      ready = past;
+      notch = step;
+    }
     speed = (t.clientX - lastX) / Math.max(1, e.timeStamp - lastAt);
     lastX = t.clientX; lastAt = e.timeStamp;
     if (moving) place(moving, isCard ? dx : Math.max(0, dx), false);
