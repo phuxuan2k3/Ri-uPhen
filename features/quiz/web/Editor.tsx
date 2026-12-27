@@ -45,14 +45,6 @@ export function Editor() {
     return () => { alive.current = false; clearTimeout(timer.current); };
   }, []);
 
-  // Vào thẳng một câu (đang soạn lần đầu) thì chèn danh sách xuống dưới, vuốt về là ra danh sách
-  useEffect(() => {
-    if (screens.screen < 0 || historyExtra("listAt") !== undefined) return;
-    const at = screens.screen;
-    screens.replace(-1, "");
-    screens.push(at, { listAt: historyIndex(), walking: true });
-  }, []);
-
   if (!draft) {
     return (
       <>
@@ -66,9 +58,10 @@ export function Editor() {
   const setQuestions = (next: DraftQuestion[]) => setDraft({ ...draft, questions: next });
 
   /** Đang sửa một câu mở từ danh sách, khác với đang đi lần lượt từng câu lúc soạn mới. */
-  const picked = () => historyExtra("listAt") !== undefined && !historyExtra("walking");
+  const picked = () => historyExtra("listAt") !== undefined;
 
-  // Đổi qua lại giữa các câu không thêm mục lịch sử, nên từ câu nào vuốt về cũng ra danh sách
+  // Đổi qua lại giữa các câu không thêm mục lịch sử, nên từ câu nào vuốt về cũng ra đúng màn trước đó:
+  // đang soạn mới là màn "Đố gì đây?", mở từ danh sách là danh sách
   function open(index: number, motion: "next" | "back" = "next") {
     setError("");
     const listAt = historyExtra("listAt") as number | undefined;
@@ -76,7 +69,7 @@ export function Editor() {
       window.scrollTo(0, 0);
       if (listAt !== undefined) return screens.returnTo(index, listAt); // đã qua danh sách thì lùi về đúng nó
     }
-    if (step < 0 && index >= 0) screens.push(index, { listAt: historyIndex(), walking: false });
+    if (step < 0 && index >= 0) screens.push(index, { listAt: historyIndex() });
     else screens.replace(index, motion);
   }
   /** Sang câu kế tiếp; hết câu thì tới câu còn dở, không còn thì về danh sách. */
@@ -223,7 +216,7 @@ export function Editor() {
       onDrag={(dir) => {
         if (locked.current) return;
         if (dir === "next") return skip();
-        return step > 0 ? previous : undefined; // thẻ đầu kéo phải là về danh sách
+        return step > 0 ? previous : undefined; // thẻ đầu kéo phải là về màn trước
       }}
       onBack={fromList ? () => open(-1) : undefined} backLabel="Về danh sách">
       <GrowingField className="border-b-2 border-dotted border-edge py-2 text-2xl leading-snug font-bold tracking-tight text-ink placeholder:text-soft" maxLength={LIMITS.question} label="Nội dung câu hỏi"

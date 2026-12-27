@@ -211,9 +211,7 @@ try {
   await swipe(owner, 20);
   await swipe(owner, 60, 200);
   await at(1);
-  await swipe(owner); // thẻ đầu kéo phải thì ra danh sách câu, vuốt nữa mới ra màn chọn
-  await owner.getByRole("heading", { name: "Xem lại rồi gửi" }).waitFor();
-  await swipe(owner);
+  await swipe(owner); // đang soạn mới, kéo ngược ở thẻ đầu là về màn chọn bộ
   await owner.getByRole("heading", { name: "Đố gì đây?" }).waitFor();
   await owner.getByRole("link", { name: "Làm tiếp quiz đang dở" }).click();
   await at(1);
