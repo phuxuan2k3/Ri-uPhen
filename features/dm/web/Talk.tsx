@@ -91,7 +91,7 @@ export function Talk({ id }: { id: string }) {
         <h1 className="min-w-0 flex-1 truncate">{talk.them.name}</h1>
         <button data-track="dm-chan" className="link shrink-0" onClick={() => call("PUT", `/dm/blocks/${id}`, { on: !talk.blocked })}>{talk.blocked ? "Bỏ chặn" : "Chặn"}</button>
       </div>
-      <div ref={list} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3">
+      <div ref={list} className="min-h-0 flex-1 touch-pan-y touch-pinch-zoom overflow-y-auto overscroll-contain pb-3">
       <PushToggle label="Báo về máy khi có DM" iphone="iPhone chỉ báo được khi mở từ màn hình chính: bấm Chia sẻ, chọn Thêm vào MH chính rồi mở Rieuphen từ đó." />
       {talk.state === "none" && <p className="sheet mt-4">Gửi trước được {LIMITS.pending} tin. {talk.them.name} đồng ý thì nhắn thoải mái.</p>}
       {talk.state === "asked" && (

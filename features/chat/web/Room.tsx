@@ -202,7 +202,7 @@ export function Room({ id }: { id: string }) {
       )}
 
       <div className="relative min-h-0 flex-1">
-        <div ref={list} className="h-full overflow-y-auto overscroll-contain" onTouchStart={() => { touching.current = true; }}
+        <div ref={list} className="h-full touch-pan-y touch-pinch-zoom overflow-y-auto overscroll-contain" onTouchStart={() => { touching.current = true; }}
           onTouchEnd={(e) => { touching.current = e.touches.length > 0; }} onTouchCancel={() => { touching.current = false; }} onScroll={(e) => {
           const el = e.currentTarget;
           // Khung co lại vì bàn phím cũng rời đáy, nên chỉ thôi bám khi người dùng thật sự cuộn lên

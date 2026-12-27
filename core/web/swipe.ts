@@ -43,16 +43,20 @@ export function enableSwipeBack() {
     dx = t.clientX - start.x;
     if (!moving) {
       const dy = Math.abs(t.clientY - start.y);
-      if (Math.max(Math.abs(dx), dy) < 10) return;
+      if (Math.max(Math.abs(dx), dy) < 10) {
+        // Giữ cử chỉ ngang ngay từ đầu, không thì iPhone giành lấy để cuộn khung tin nhắn
+        if (dx > dy && e.cancelable) e.preventDefault();
+        return;
+      }
       let found = card();
       if (found?.dataset.card === "own" && (start.x <= RIM || !found.contains(start.on))) found = null;
-      // Cuộn dọc, vuốt ngược khi không có thẻ, hoặc nhấn giữ để bôi chữ thì bỏ qua
-      if (e.touches.length > 1 || Math.abs(dx) < dy * 1.5 || (dx < 0 && !found) || e.timeStamp - start.at > 400) { start = null; return; }
+      // Cuộn dọc (ngón cái vuốt hơi xéo vẫn tính là ngang), vuốt ngược khi không có thẻ, hoặc nhấn giữ để bôi chữ thì bỏ qua
+      if (e.touches.length > 1 || Math.abs(dx) < dy * 1.2 || (dx < 0 && !found) || e.timeStamp - start.at > 400) { start = null; return; }
       isCard = !!found;
       ready = false;
       notch = 0;
       moving = found ?? document.querySelector("main");
-      lastX = start.x; lastAt = start.at;
+      lastX = start.x; lastAt = start.at; speed = 0;
       dispatchEvent(new Event("swipeback")); // báo danh sách rê tay bỏ mục đang phồng
     }
     if (e.cancelable) e.preventDefault();
@@ -64,7 +68,8 @@ export function enableSwipeBack() {
       ready = past;
       notch = step;
     }
-    speed = (t.clientX - lastX) / Math.max(1, e.timeStamp - lastAt);
+    const now = (t.clientX - lastX) / Math.max(1, e.timeStamp - lastAt);
+    speed = speed ? (speed + now) / 2 : now; // hất nhanh mà nhịp cuối khựng lại vẫn tính là hất
     lastX = t.clientX; lastAt = e.timeStamp;
     if (moving) place(moving, isCard ? dx : Math.max(0, dx), false);
   }, { passive: false });
