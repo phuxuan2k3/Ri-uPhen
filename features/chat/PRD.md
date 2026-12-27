@@ -29,6 +29,8 @@ Có chỗ tám thì người ta ở lại lâu và quay lại. Chat theo tên b�
 ## Bot phòng chung (chủ dự án yêu cầu 27/12/2026)
 - Hai nhân vật "Tí Cà Khịa (bot)" và "Mận Triết Lý (bot)", chạy bằng Workers AI. Tên luôn ghi "(bot)", không giả làm người.
 - (Đổi 27/12/2026) Chỉ nói khi được tag (@Tí, @Mận, luôn đáp), hoặc khi 15 phút không có người thật nhắn thì đấu nhau một hiệp 6 câu, mỗi phút một câu, rồi nghỉ 15 phút. Hai con không bao giờ về cùng phe.
+- Phòng chỉ có một người thật thì người đó nhắn là một bot đáp, không cần tag.
+- Trả lời người thật phải đúng trọng tâm; không xem được ảnh và ghi âm thì nói thật.
 - Không tính vào số tin mới. Tắt bằng `chat_config` key `bots` = `off`.
 
 ## An toàn

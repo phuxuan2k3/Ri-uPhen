@@ -4,7 +4,7 @@ import { personOf } from "../../../core/people.ts";
 import { sendPush } from "../../../core/push.ts";
 import { chatProblem, CLOSE, GONE_QUOTE, LIMITS, mediaLabel, mentioned, messageProblem, PUBLIC_ROOM, REACTIONS, nameOf, tidy, type FromServer, type Message, type Quoted, type Who } from "../shared.ts";
 import { NAME_MAX } from "../../../core/text.ts";
-import { BOT_PER_DAY, botReply, isBot, tagged, turn, type Bot } from "./bots.ts";
+import { BOT_PER_DAY, botReply, BOTS, isBot, tagged, turn, type Bot } from "./bots.ts";
 import { Counter, network, nextWake, pickColor, pickTag, RATES, REPORTS_TO_HIDE, STRIKES_TO_LOCK, vnDay } from "./rules.ts";
 import { fold, hasBlocked, readWords, type BlockedWord } from "./words.ts";
 
@@ -288,7 +288,12 @@ export class ChatRoom implements DurableObject {
     this.measure(now);
     // Trả lời tin của ai cũng như nhắc tên người đó
     const asked = quoted ? `@${nameOf(quoted)} ${text}` : text;
-    if (this.isPublic) for (const bot of tagged(asked)) this.ctx.waitUntil(this.botSpeak(bot, text));
+    if (this.isPublic) {
+      // Không tag ai mà trong phòng chỉ có mình người này thì một con đáp, tiếp con vừa nói chuyện
+      let bots = tagged(asked);
+      if (!bots.length && this.people().size === 1) bots = [BOTS.find((b) => b.id === this.messages.findLast((x) => isBot(x.by))?.by) ?? BOTS[0]];
+      for (const bot of bots) this.ctx.waitUntil(this.botSpeak(bot, { name: m.name, text }));
+    }
     if (asked.includes("@")) {
       const called = mentioned(asked, this.rows<Who>("SELECT id, name, tag FROM members WHERE kicked = 0")).filter((x) => x !== who.id).slice(0, MENTIONS);
       if (called.length) this.ctx.waitUntil(this.call(called, m).catch((err) => console.error("chat: không báo được", err)));
@@ -358,8 +363,8 @@ export class ChatRoom implements DurableObject {
 
   private botQueue: Promise<void> = Promise.resolve();
   private botWaiting = new Set<string>();
-  /** Xếp hàng cho bot nói, để hai câu không chồng nhau. heard là tin người thật tag nó, để trống là tự nói. */
-  private botSpeak(bot: Bot, heard = ""): Promise<void> {
+  /** Xếp hàng cho bot nói, để hai câu không chồng nhau. heard là tin người thật đang chờ nó đáp, để trống là tự nói. */
+  private botSpeak(bot: Bot, heard?: { name: string; text: string }): Promise<void> {
     if (this.botWaiting.has(bot.id)) return this.botQueue; // đang có một lời gọi chờ nó rồi
     this.botWaiting.add(bot.id);
     return (this.botQueue = this.botQueue.then(async () => {
@@ -370,7 +375,7 @@ export class ChatRoom implements DurableObject {
       if (used >= BOT_PER_DAY) return;
       this.set("botDay", day); this.set("botCount", String(used + 1));
       const recent = this.messages.slice(-8).map((m) => ({ name: m.name, text: m.media ? mediaLabel(m.media) : m.text }));
-      let text = await botReply(this.env.AI, bot, recent);
+      let text = await botReply(this.env.AI, bot, recent, heard);
       if (heard && (!text || hasBlocked(text, config.words))) text = "Đơ não xíu, hỏi lại phát coi"; // được tag thì phải rep
       if (!text || hasBlocked(text, config.words)) return;
       const id = Math.max(Date.now(), (this.messages.at(-1)?.id ?? 0) + 1);

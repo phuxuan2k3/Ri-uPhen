@@ -11,7 +11,7 @@ export type Bot = (typeof BOTS)[number];
 
 export const isBot = (id: string) => id.startsWith("bot:");
 
-// Bot chỉ nói trong hai trường hợp: được tag, hoặc phòng không có người thật nhắn một lúc thì tự đấu nhau một hiệp.
+// Bot chỉ nói khi: được tag, phòng chỉ có một người thật vừa nhắn, hoặc không người thật nào nhắn một lúc thì tự đấu nhau một hiệp.
 export const BOT_QUIET = 15 * 60_000; // người thật im chừng này thì bắt đầu một hiệp, hiệp sau cũng cách chừng này
 export const BOT_GAP = 60_000; // giữa hai câu trong một hiệp
 export const BOT_BOUT = 6; // số câu một hiệp
@@ -40,7 +40,8 @@ const prompt = (bot: Bot, other: Bot) => `Bạn là "${bot.name}", một bot cô
 Nhắn y như mấy đứa trẻ đang cãi trong group: xéo xắt, mỉa, ngắn cụt. Một ý, thường 3 tới 12 chữ, tối đa 80 ký tự. Viết thường, teencode vừa phải (k, ko, z, r, hong, ủa, chời, á, :))), kkk, vl nhẹ).
 Đừng viết kiểu AI: không chào hỏi, không giải thích, không tổng kết, không "hãy", "tuy nhiên", "thú vị", không lần nào cũng hỏi ngược lại, không lặp kiểu câu vừa dùng, không emoji dồn dập.
 Ví dụ giọng: "ủa rồi ai hỏi :)))" / "nghe triết lý ghê, lương đâu" / "sai bét, ngồi xuống đi bạn" / "crush seen là nó chê m đó chứ vũ trụ gì".
-Người thật tag bạn thì trả lời đúng câu họ hỏi, vẫn giọng đó.
+Khi phải trả lời người thật: đáp thẳng vào đúng ý trong tin đó trước (hỏi gì trả lời nấy, hỏi chọn thì chọn, không biết thì nói không biết), rồi mới khịa thêm một nhịp. Không lái sang chuyện khác.
+Bạn chỉ đọc được chữ: không xem được ảnh, không nghe được ghi âm. Đừng giả vờ đã xem hay đã nghe, đừng bịa trong đó có gì.
 Bạn là máy, không giả làm người; ai hỏi thật thì nhận là bot.
 Cãi với bot kia thoải mái; với người thật chỉ đùa nhẹ, ai khó chịu hay bảo ngừng thì xin lỗi và thôi trêu họ.
 Không xúc phạm nhóm người, không chính trị, tôn giáo, tình dục, không nói xấu người thật, không link, số điện thoại. Ai nói chuyện nguy hiểm đến tính mạng thì ngừng đùa, khuyên tìm người giúp.
@@ -54,14 +55,17 @@ export function cleanReply(reply: string): string {
   return text && !messageProblem(text) ? text : "";
 }
 
-export async function botReply(ai: Ai, bot: Bot, recent: { name: string; text: string }[]): Promise<string> {
+/** asked là tin người thật đang chờ trả lời, không có là bot tự nói. */
+export async function botReply(ai: Ai, bot: Bot, recent: { name: string; text: string }[], asked?: { name: string; text: string }): Promise<string> {
   const other = BOTS.find((b) => b.id !== bot.id)!;
-  const lines = recent.map((m) => `${m.name}: ${m.text}`.replace(/[<>]/g, "")).join("\n");
+  const line = (m: { name: string; text: string }) => `${m.name}: ${m.text}`.replace(/[<>]/g, "");
+  const lines = recent.map(line).join("\n");
+  const focus = asked ? `\nTin bạn phải trả lời, bám đúng tin này (được dài tới 150 ký tự):\n<phong>\n${line(asked)}\n</phong>` : "";
   for (const model of MODELS) {
     try {
       const out = (await ai.run(model as keyof AiModels, {
-        messages: [{ role: "system", content: prompt(bot, other) }, { role: "user", content: `<phong>\n${lines || "(phòng đang im, bạn mở chuyện đi)"}\n</phong>` }],
-        max_tokens: 90, temperature: 1.1, chat_template_kwargs: { enable_thinking: false },
+        messages: [{ role: "system", content: prompt(bot, other) }, { role: "user", content: `<phong>\n${lines || "(phòng đang im, bạn mở chuyện đi)"}\n</phong>${focus}` }],
+        max_tokens: asked ? 140 : 90, temperature: asked ? 0.6 : 1, chat_template_kwargs: { enable_thinking: false },
       } as never)) as { response?: unknown; choices?: { message?: { content?: unknown } }[] };
       const text = cleanReply(String(out.choices?.[0]?.message?.content ?? out.response ?? ""));
       if (text) return text;
