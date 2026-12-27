@@ -72,6 +72,8 @@ Chạy `npx wrangler login` một lần trước. Công tắc, gỡ tin và từ
 ```sh
 # Tắt, bật phòng chung (đổi 'off' thành 'on')
 npx wrangler d1 execute quiz-db --remote --command "UPDATE chat_config SET value = 'off' WHERE key = 'public_room'"
+# Tắt hai bot của phòng chung (bật lại thì đổi thành 'on')
+npx wrangler d1 execute quiz-db --remote --command "INSERT OR REPLACE INTO chat_config (key, value) VALUES ('bots', 'off')"
 # Xem 50 tin bị báo cáo gần nhất (giữ 7 ngày). hidden = 1 là đã tự ẩn vì đủ 3 người báo
 npx wrangler d1 execute quiz-db --remote --command="$(cat features/chat/scripts/reports.sql)"
 # Gỡ một tin, lấy MÃ_TIN ở cột id của lệnh trên

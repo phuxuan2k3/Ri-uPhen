@@ -5,6 +5,7 @@ import { PUBLIC_ROOM } from "../shared.ts";
 import { inbox } from "./inbox.ts";
 import { NewRoom } from "./NewRoom.tsx";
 import { useNotices } from "./Notices.tsx";
+import { useUnread } from "./unread.ts";
 import { Room } from "./Room.tsx";
 import { deviceKey, visitedRooms } from "./store.ts";
 
@@ -30,6 +31,7 @@ export const chat: WebFeature = {
   ],
   fill: true,
   useBadge: inbox.useNews,
+  useCount: useUnread,
   useNotices,
   start() {
     addPushTargets(() => visitedRooms().map((id) => ({ path: `/chat/rooms/${id}/push`, token: deviceKey() })));

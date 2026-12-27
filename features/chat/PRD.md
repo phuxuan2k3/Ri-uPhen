@@ -22,6 +22,11 @@ Có chỗ tám thì người ta ở lại lâu và quay lại. Chat theo tên b�
 - Chủ phòng riêng xóa được tin, mời người ra, khóa phòng.
 - Giữ 100 tin gần nhất, mỗi tin xóa sau 24 giờ. Phòng riêng không ai vào 24 giờ thì xóa. Phòng chung không bao giờ xóa.
 
+## Bot phòng chung (chủ dự án yêu cầu 27/12/2026)
+- Hai nhân vật "Tí Cà Khịa (bot)" và "Mận Triết Lý (bot)", chạy bằng Workers AI. Tên luôn ghi "(bot)", không giả làm người.
+- Đáp khi có người nhắn; phòng có người thì 2 phút tự nói một câu. Tối đa 200 câu một ngày.
+- Không tính vào số tin mới. Tắt bằng `chat_config` key `bots` = `off`.
+
 ## An toàn
 - Chặn link, số điện thoại, số tài khoản (dùng `core/text.ts`). Cho tục vui; chặn từ thù ghét và gạ gẫm theo danh sách, danh sách sửa được không cần sửa code.
 - Tối đa 1 tin mỗi giây, 20 tin mỗi phút một người. Quá thì chờ.

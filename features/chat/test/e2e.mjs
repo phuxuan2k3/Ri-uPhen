@@ -81,6 +81,25 @@ try {
     await wait(5000);
   }
 
+  // --- Số tin mới trên icon Chợ Phèn ---
+  const talker = await phone("người nói"), watcher = await phone("người ngó");
+  await talker.goto(`${base}/chat`);
+  await ready(talker);
+  await button(talker, "Ok", true).click();
+  const news = `có tin mới nè ${mode} ${Date.now() % 100000}`;
+  await say(talker, news);
+  await bubble(talker, news).waitFor();
+  await watcher.goto(base);
+  const badged = watcher.getByRole("button", { name: /^\d+\+?\s*Chợ Phèn$/ });
+  await badged.waitFor();
+  await badged.click();
+  await ready(watcher);
+  await bubble(watcher, news).waitFor();
+  await watcher.goto(base);
+  await watcher.waitForTimeout(1500);
+  assert.equal(await badged.count(), 0, "xem rồi thì số trên icon mất");
+  for (const p of [talker, watcher]) await p.context().close();
+
   // --- Phòng riêng: mở, gửi link, hai người trùng tên ---
   const owner = await phone("thần cồn");
   await owner.goto(base);
@@ -332,6 +351,10 @@ try {
   const ban = await phone(`bạn ${run}`);
   await ban.goto(chu.url());
   await ready(ban);
+  await box(ban).pressSequentially("@ch"); // gõ @ là có gợi ý tên
+  await button(ban, `@chủ ${run}`, true).click();
+  assert.equal(await box(ban).inputValue(), `@chủ ${run} `);
+  await box(ban).fill("");
   await bubble(ban, "ai rảnh hông").click();
   await button(ban, "Trả lời", true).click();
   await box(ban).pressSequentially("tui nè");
