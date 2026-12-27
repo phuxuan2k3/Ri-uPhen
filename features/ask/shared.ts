@@ -16,7 +16,8 @@ export const LIMITS = {
   boxDays: 30,
 } as const;
 
-export type MediaKind = "" | "photo" | "audio";
+export type MediaKind = "" | "photo" | "audio" | "both";
+export const MEDIA_LABEL: Record<MediaKind, string> = { "": "", photo: "Một tấm ảnh", audio: "Một đoạn ghi âm", both: "Ảnh và ghi âm" };
 
 export interface Question {
   id: string;
@@ -56,7 +57,7 @@ export function parseAnswer(value: unknown): { text: string } | { problem: Probl
 export { parseName };
 
 /** Loại file nhận ra từ mấy byte đầu, không tin lời máy gửi. null là không nhận. */
-export function mediaType(kind: MediaKind, data: Uint8Array): string | null {
+export function mediaType(kind: "photo" | "audio", data: Uint8Array): string | null {
   const at = (from: number, text: string) => [...text].every((ch, i) => data[from + i] === ch.charCodeAt(0));
   const starts = (...bytes: number[]) => bytes.every((b, i) => data[i] === b);
   if (data.length < 100) return null;

@@ -80,28 +80,34 @@ routes.post("/ask/questions", async (c) => {
   const box = typeof input.box === "string" ? await findBox(c.env.DB, input.box) : null;
   if (!box) return c.json(NO_BOX, 404);
 
-  const media: MediaKind = input.photo !== undefined ? "photo" : input.audio !== undefined ? "audio" : "";
-  if (input.photo !== undefined && input.audio !== undefined) return c.json({ message: "Mỗi câu chỉ kèm một ảnh hoặc một ghi âm" }, 400);
-  const data = media ? decode(input[media]) : null;
-  const type = data && mediaType(media, data);
-  if (media && !type) return c.json({ message: media === "photo" ? "Ảnh này không đọc được, thử ảnh khác nha" : "Đoạn ghi âm này không dùng được, ghi lại ngắn hơn nha" }, 400);
+  const files: { kind: "photo" | "audio"; data: Uint8Array; type: string }[] = [];
+  for (const kind of ["photo", "audio"] as const) {
+    if (input[kind] === undefined) continue;
+    const data = decode(input[kind]);
+    const type = data && mediaType(kind, data);
+    if (!type) return c.json({ message: kind === "photo" ? "Ảnh này không đọc được, thử ảnh khác nha" : "Đoạn ghi âm này không dùng được, ghi lại ngắn hơn nha" }, 400);
+    files.push({ kind, data: data!, type });
+  }
+  const media: MediaKind = files.length === 2 ? "both" : (files[0]?.kind ?? "");
+  const [first, second] = files; // có cả hai thì ảnh đứng trước
+  const bytes = files.reduce((sum, f) => sum + f.data.length, 0);
   const parsed = parseQuestion(input.text, !!media);
   if ("problem" in parsed) return c.json(parsed.problem, 400);
 
   const db = c.env.DB, now = Date.now(), sender = await senderHash(keyOf(c), box.id);
   // Người bị chặn vẫn thấy "đã gửi", để họ khỏi đổi cách phá
   if (await db.prepare("SELECT 1 FROM ask_blocks WHERE box_id = ? AND sender_hash = ?").bind(box.id, sender).first()) return c.json({ ok: true }, 201);
-  if (data) {
+  if (bytes) {
     const used = await db.prepare("SELECT COALESCE(SUM(bytes), 0) AS n FROM ask_questions").first<{ n: number }>();
-    if (used!.n + data.length > LIMITS.mediaTotal) return c.json({ message: "Kho ảnh và ghi âm đầy rồi, gửi chữ thôi nha" }, 507);
+    if (used!.n + bytes > LIMITS.mediaTotal) return c.json({ message: "Kho ảnh và ghi âm đầy rồi, gửi chữ thôi nha" }, 507);
   }
   // Đếm ngay trong câu lệnh, để gửi dồn cùng lúc cũng không lọt
   const saved = await db.prepare(
-    `INSERT INTO ask_questions (id, box_id, sender_hash, text, media, media_type, data, bytes, created_at)
-     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
+    `INSERT INTO ask_questions (id, box_id, sender_hash, text, media, media_type, data, bytes, created_at, audio_type, audio)
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?13, ?14
      WHERE (SELECT COUNT(*) FROM ask_questions WHERE box_id = ?2 AND sender_hash = ?3 AND created_at > ?10) < ?11
        AND (SELECT COUNT(*) FROM ask_questions WHERE box_id = ?2 AND answer IS NULL) < ?12`,
-  ).bind(randomId(12), box.id, sender, parsed.text, media, type, data, data?.length ?? 0, now, now - DAY, LIMITS.perSender, LIMITS.pending).run();
+  ).bind(randomId(12), box.id, sender, parsed.text, media, first?.type ?? null, first?.data ?? null, bytes, now, now - DAY, LIMITS.perSender, LIMITS.pending, second?.type ?? null, second?.data ?? null).run();
   if (!saved.meta.changes) return c.json({ message: "Hộp này đang đầy câu hỏi, mai hỏi tiếp nha" }, 429);
   await db.prepare("UPDATE ask_boxes SET active_at = ? WHERE id = ?").bind(now, box.id).run();
   c.executionCtx.waitUntil(notifyOwner(c.env, box.id, new URL(c.req.url).origin));
@@ -113,7 +119,9 @@ routes.get("/ask/questions/:id/media", async (c) => {
   const q = await findQuestion(c.env.DB, c.req.param("id"));
   if (!q?.media) return c.json(NO_QUESTION, 404);
   if ((q.answer === null || q.reports >= LIMITS.reports) && !(await findOwned(c))) return c.json(NO_QUESTION, 404);
-  const row = await c.env.DB.prepare("SELECT data, media_type FROM ask_questions WHERE id = ?").bind(q.id).first<{ data: ArrayBuffer | number[]; media_type: string }>();
+  // Câu có cả hai thì ghi âm nằm ở cột riêng
+  const columns = q.media === "both" && c.req.query("kind") === "audio" ? "audio AS data, audio_type AS media_type" : "data, media_type";
+  const row = await c.env.DB.prepare(`SELECT ${columns} FROM ask_questions WHERE id = ?`).bind(q.id).first<{ data: ArrayBuffer | number[]; media_type: string }>();
   return new Response(new Uint8Array(row!.data), {
     headers: { "Content-Type": row!.media_type, "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'" },
   });

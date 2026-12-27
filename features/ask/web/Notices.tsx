@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { ago } from "../../../core/time.ts";
 import { messageOf } from "../../../core/web/request.ts";
+import { MEDIA_LABEL } from "../shared.ts";
 import { markSeen, refreshInbox, seenAt, useInbox } from "./inbox.ts";
 
 /** Tin của Hỏi Lén: câu đang chờ bạn trả lời. */
@@ -18,7 +19,7 @@ export function Notices() {
           {items.map((item, i) => (
             <li key={i}>
               <Link data-track="ask-tin" href={`/ask/${item.box}`} className={`press block rounded-xl px-4 py-3 ${item.at > since ? "bg-tint-strong" : "bg-tint"}`}>
-                <span className="block break-words">Có người hỏi lén: {item.text || (item.media === "photo" ? "một tấm ảnh" : "một đoạn ghi âm")}</span>
+                <span className="block break-words">Có người hỏi lén: {item.text || MEDIA_LABEL[item.media].toLowerCase()}</span>
                 <span className="text-sm">{ago(now - item.at)}</span>
               </Link>
             </li>
