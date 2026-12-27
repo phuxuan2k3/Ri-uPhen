@@ -96,11 +96,11 @@ try {
   await look(reader, "4-doc");
   await button(reader, "Báo cáo").click();
   await reader.getByRole("button", { name: "Đã báo cáo" }).waitFor();
-  await reader.getByRole("link", { name: "Tạo hộp của bạn" }).click();
+  await reader.getByRole("link", { name: "Tạo link của bạn" }).click();
   await button(reader, "Lấy link hỏi lén").waitFor();
 
   // Xóa hộp cho sạch
-  await button(owner, "Xóa hộp").click();
+  await button(owner, "Xóa link").click();
   await button(owner, "Bấm lần nữa là xóa hết").click();
   await button(owner, "Lấy link hỏi lén").waitFor();
 
