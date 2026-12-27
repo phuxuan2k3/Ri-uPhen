@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { drawName, SILLY_NAMES } from "../../../core/names.ts";
 import { parseName } from "../../../core/text.ts";
-import { MEMES } from "../content/memes.ts";
+import { makeMeme, MEMES } from "../content/memes.ts";
 import { TEMPLATES } from "../content/templates.ts";
 import { grade, imagesOf, imageUrl, isAboutOwner, KINDS, parseQuiz, verdict, type Question } from "../shared.ts";
 
@@ -104,4 +104,14 @@ it("câu có sẵn nào cũng có ảnh meme riêng, chữ trên ảnh không l�
     const caption = MEMES[t.image!.slice(5)]![2].toLowerCase();
     if (t.correct !== undefined) expect(caption).not.toContain(t.options[t.correct]!.toLowerCase());
   }
+});
+
+it("ảnh AI soạn kèm: mã tự mang hình và chữ, chữ lạ thì bỏ", () => {
+  const id = makeMeme("cry", "🧋", "hết tiền rồi");
+  expect(id).toBe("meme~cry~🧋~HẾT TIỀN RỒI");
+  expect(imageUrl(id)).toMatch(/^data:image\/svg\+xml,/);
+  for (const bad of [makeMeme("vui", "🧋", "a"), makeMeme("cry", "<svg>", "a"), makeMeme("cry", "🧋", "</text><script>"), makeMeme("cry", "🧋", "x".repeat(30))]) expect(bad).toBe("");
+  const q = { text: "Uống gì?", options: ["Trà", "Sữa"], correct: 0, image: id };
+  expect(imagesOf([q])).toEqual([]);
+  expect(parseQuiz({ name: "Bơ", kind: "custom", questions: [q, { ...q, text: "Ăn gì?" }, { ...q, text: "Chơi gì?" }] })).not.toHaveProperty("problem");
 });

@@ -55,6 +55,7 @@ export function AiBox({ onDone }: { onDone: (questions: Question[]) => void }) {
           <button data-track="quiz-nut-soan" className="ai-fill press m-1 min-h-11 shrink-0 rounded-full px-5 font-semibold" disabled={!topic.trim()}>Soạn</button>
         </CommentBar></div>
       )}
+      <p className="mt-2 text-sm text-soft">Mỗi ngày {LIMITS.aiPictures} lần đầu có kèm ảnh chế.</p>
       <p role="alert" className="mt-1 text-red">{error}</p>
     </form>
   );
