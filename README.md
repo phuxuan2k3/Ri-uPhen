@@ -128,3 +128,11 @@ Xem và báo động bằng Grafana Cloud (gói miễn phí). Thiếu token thì
 - Tắt báo động và bảng: `npm run monitor:grafana -- --remove`
 - Ngừng ghi số liệu: bỏ `analytics_engine_datasets` và lịch `*/10 * * * *` trong `wrangler.jsonc` rồi deploy
 - Ngừng gọi thử link mỗi 15 phút: tắt workflow *Kiểm tra link* trong tab Actions trên GitHub. GitHub cũng tự tắt lịch này khi repo công khai 60 ngày không có thay đổi, lúc đó bật lại ở cùng chỗ
+
+## Địa chỉ rieuphen.pages.dev
+
+`pages/` là lớp chuyển tiếp sang Worker, link `workers.dev` vẫn chạy như cũ. Chỉ cần đưa lên lại khi sửa `pages/`:
+
+```sh
+cd pages && npx wrangler pages deploy
+```
