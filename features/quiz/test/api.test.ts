@@ -274,3 +274,14 @@ it("AI soạn: chỉ giữ câu dùng được, hỏng thì đổi model, có gi
   await worker.scheduled!({} as ScheduledController, env);
   expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM quiz_ai_uses").first<{ n: number }>())!.n).toBe(0);
 });
+
+it("AI soạn kèm ảnh chỉ 2 lần đầu mỗi ngày", async () => {
+  const item = (i: number) => ({ text: `Câu đố ảnh ${i}?`, options: ["Đúng rồi", "Sai một", "Sai hai", "Sai ba"], correct: 0, meme: { mood: "cool", prop: "🧋", caption: i === 3 ? "đúng rồi" : "ủa alo" } });
+  runAi = async () => ({ response: JSON.stringify({ questions: [1, 2, 3].map(item) }) });
+  await env.DB.prepare("DELETE FROM quiz_ai_uses").run();
+  const ask = async () => ((await call("POST", "/quiz/ai-questions", { topic: "trà sữa" })).body.questions as { text: string; image?: string }[]);
+  const first = await ask();
+  expect(first.filter((q) => q.image)).toHaveLength(2); // câu có chữ trên ảnh lộ đáp án thì không kèm ảnh
+  expect((await ask()).some((q) => q.image)).toBe(true);
+  expect((await ask()).some((q) => q.image)).toBe(false);
+});

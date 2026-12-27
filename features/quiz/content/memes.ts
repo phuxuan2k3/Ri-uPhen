@@ -57,16 +57,27 @@ export const MEMES: Record<string, [Mood, string, string]> = {
 const PAPER = ["#ffd166", "#8ecae6", "#ffb4a2", "#b7e4c7", "#d9c2ff"];
 const cache = new Map<string, string>();
 
+/** Ảnh AI soạn kèm: mã tự mang nét mặt, đạo cụ và câu chữ, "meme~<mặt>~<đạo cụ>~<chữ>". Chữ không được có ký tự làm hỏng SVG. */
+export const MADE = /^meme~(happy|cool|sweat|cry|dead)~(\p{Extended_Pictographic}[\p{Extended_Pictographic}\uFE0F\u200D]{0,6})~([\p{L}\p{N} ?!.,']{1,24})$/u;
+
+/** Ghép mã ảnh từ lời AI, "" nếu không dùng được. */
+export function makeMeme(mood: unknown, prop: unknown, caption: unknown): string {
+  const text = typeof caption === "string" ? caption.normalize("NFC").replace(/\s+/g, " ").trim().toLocaleUpperCase("vi") : "";
+  const id = `meme~${String(mood)}~${typeof prop === "string" ? prop.trim() : ""}~${text}`;
+  return MADE.test(id) ? id : "";
+}
+
 /** Ảnh SVG của một meme, "" nếu không có tên đó. */
 export function memeUrl(name: string): string {
-  const meme = MEMES[name];
+  const made = MADE.exec(name);
+  const meme = made ? (made.slice(1) as [Mood, string, string]) : MEMES[name];
   if (!meme) return "";
   let url = cache.get(name);
   if (!url) {
     const [mood, prop, caption] = meme;
     const squeeze = caption.length > 17 ? ' textLength="600" lengthAdjust="spacingAndGlyphs"' : "";
     url = `data:image/svg+xml,${encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="280" viewBox="0 0 640 280"><rect width="640" height="280" fill="${PAPER[Object.keys(MEMES).indexOf(name) % PAPER.length]}"/>`
+      `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="280" viewBox="0 0 640 280"><rect width="640" height="280" fill="${PAPER[(made ? [...name].length : Object.keys(MEMES).indexOf(name)) % PAPER.length]}"/>`
       + `<text x="320" y="62" text-anchor="middle" font-family="system-ui, sans-serif" font-size="52" font-weight="900" fill="#fff" stroke="#1c1a19" stroke-width="10" paint-order="stroke"${squeeze}>${caption}</text>`
       + `<svg x="100" y="66" width="220" height="220" viewBox="0 0 100 100">${crabMarkup(mood, false)}</svg>`
       + `<text x="470" y="228" text-anchor="middle" font-size="130">${prop}</text></svg>`)}`;

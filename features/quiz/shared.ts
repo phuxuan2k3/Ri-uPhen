@@ -1,4 +1,4 @@
-import { memeUrl } from "./content/memes.ts";
+import { MADE, memeUrl } from "./content/memes.ts";
 import { cleanText, parseName, pickLine, textProblem, type Problem } from "../../core/text.ts";
 
 // Kiểu dữ liệu và luật dùng chung cho cả giao diện lẫn API.
@@ -35,6 +35,7 @@ export const LIMITS = {
   comment: 140,
   topic: 60,
   aiPerPerson: 10, // số lần nhờ AI soạn mỗi ngày của một mạng
+  aiPictures: 2, // trong đó số lần được soạn kèm ảnh
   aiPerDay: 400, // của cả app, để không vượt hạn mức miễn phí
   imageBytes: 120 * 1024,
   images: 3500, // cả app; cơ sở dữ liệu miễn phí chứa được 500 MB
@@ -53,11 +54,11 @@ export interface Question {
   pics?: string[];
 }
 
-/** Ảnh tự tải lên là mã 16 ký tự, ảnh có sẵn là "meme-<tên>". */
+/** Ảnh tự tải lên là mã 16 ký tự, ảnh có sẵn là "meme-<tên>", ảnh AI soạn kèm là "meme~...". */
 const IMAGE_ID = /^([a-z0-9]{16}|meme-[a-z0-9-]{2,30})$/;
-export const imageUrl = (id: string) => (id.startsWith("meme-") ? memeUrl(id.slice(5)) : `/api/images/${id}`);
+export const imageUrl = (id: string) => (id.startsWith("meme~") ? memeUrl(id) : id.startsWith("meme-") ? memeUrl(id.slice(5)) : `/api/images/${id}`);
 /** Ảnh tải lên mà quiz đang dùng, để giữ và dọn. Ảnh có sẵn không nằm trong cơ sở dữ liệu. */
-export const imagesOf = (questions: Question[]) => [...new Set(questions.flatMap((q) => [q.image, ...(q.pics ?? [])]).filter((id) => !!id && !id.startsWith("meme-")))] as string[];
+export const imagesOf = (questions: Question[]) => [...new Set(questions.flatMap((q) => [q.image, ...(q.pics ?? [])]).filter((id) => !!id && !id.startsWith("meme")))] as string[];
 /** Tên gọi của đáp án ở chỗ chỉ hiện chữ. */
 export const optionLabel = (q: { options: string[] }, i: number) => q.options[i] || `Hình ${i + 1}`;
 
@@ -160,7 +161,8 @@ export function parseQuestion(item: unknown): { question: Question } | { message
     return { message: `cần ${LIMITS.minOptions}-${LIMITS.maxOptions} đáp án` };
   const pics = options.map((_, i) => (Array.isArray(q.pics) && typeof q.pics[i] === "string" ? (q.pics[i] as string) : ""));
   const image = typeof q.image === "string" ? q.image : "";
-  if ([image, ...pics].some((id) => id && !IMAGE_ID.test(id))) return { message: "ảnh không hợp lệ" };
+  const known = (id: string) => IMAGE_ID.test(id) || (MADE.test(id) && !textProblem(id.split("~")[3]!, "chữ trên ảnh", 24));
+  if ([image, ...pics].some((id) => id && !known(id))) return { message: "ảnh không hợp lệ" };
   for (const [i, option] of options.entries()) {
     if (!option && pics[i]) continue;
     const badOption = textProblem(option, "đáp án", LIMITS.option);
