@@ -1,0 +1,94 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Avatar } from "../../../core/web/Avatar.tsx";
+import { CommentBar } from "../../../core/web/CommentBar.tsx";
+import { haptic } from "../../../core/web/feel.ts";
+import { ensureMe, meKey } from "../../../core/web/me.ts";
+import { PushToggle } from "../../../core/web/PushToggle.tsx";
+import { enablePush, pushState } from "../../../core/web/push.ts";
+import { messageOf, request } from "../../../core/web/request.ts";
+import { track } from "../../../core/web/track.ts";
+import { LIMITS, parseMessage, type Talk as TalkData } from "../shared.ts";
+
+export function Talk({ id }: { id: string }) {
+  const [talk, setTalk] = useState<TalkData | null>(null);
+  const [text, setText] = useState("");
+  const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);
+  const end = useRef<HTMLDivElement>(null);
+
+  const refresh = useCallback(async () => setTalk(await request<TalkData>("GET", `/dm/with/${id}`, { token: meKey() })), [id]);
+  useEffect(() => {
+    let timer = 0;
+    ensureMe()
+      .then(async () => {
+        await refresh();
+        if (pushState() === "on") enablePush().catch(() => { /* vẫn còn cái chuông trong app */ });
+        timer = window.setInterval(() => { if (!document.hidden) refresh().catch(() => { /* lần sau thử lại */ }); }, 4000);
+      })
+      .catch((err) => setError(messageOf(err)));
+    return () => clearInterval(timer);
+  }, [refresh]);
+  const last = talk?.messages.at(-1)?.id;
+  useEffect(() => { if (last) end.current?.scrollIntoView({ block: "end" }); }, [last]);
+
+  async function send() {
+    const parsed = parseMessage(text);
+    if ("problem" in parsed) { haptic("error"); return setError(parsed.problem.message); }
+    setSending(true);
+    setError("");
+    try {
+      await request("POST", `/dm/with/${id}`, { data: { text: parsed.text }, token: meKey() });
+      setText("");
+      track("dm-gui");
+      await refresh();
+    } catch (err) { setError(messageOf(err)); haptic("error"); }
+    setSending(false);
+  }
+
+  const call = (method: string, path: string, data: unknown) => {
+    setError("");
+    request(method, path, { data, token: meKey() }).then(refresh).catch((err) => setError(messageOf(err)));
+  };
+
+  if (!talk) return error ? <><h1>Chưa mở được</h1><p className="mt-3 text-lg">{error}</p></> : <p role="status" className="text-lg">Đang mở…</p>;
+
+  return (
+    <>
+      <div className="flex items-center gap-3">
+        <Avatar person={talk.them.id} name={talk.them.name} rev={talk.them.avatar} className="size-12" />
+        <h1 className="min-w-0 flex-1 truncate">{talk.them.name}</h1>
+        <button data-track="dm-chan" className="link shrink-0" onClick={() => call("PUT", `/dm/blocks/${id}`, { on: !talk.blocked })}>{talk.blocked ? "Bỏ chặn" : "Chặn"}</button>
+      </div>
+      <PushToggle label="Báo về máy khi có người nhắn" iphone="iPhone chỉ báo được khi mở từ màn hình chính: bấm Chia sẻ, chọn Thêm vào MH chính rồi mở Rieuphen từ đó." />
+      {talk.state === "none" && (
+        <div className="sheet mt-4">
+          <p>Xin nhắn riêng. {talk.them.name} đồng ý thì hai bên mới nhắn được.</p>
+          <button data-track="dm-xin" className="btn-main mt-3 w-full" onClick={() => call("POST", `/dm/requests/${id}`, {})}>Gửi yêu cầu nhắn riêng</button>
+        </div>
+      )}
+      {talk.state === "waiting" && <p className="sheet mt-4" role="status">Đã gửi yêu cầu. Đợi {talk.them.name} đồng ý nha.</p>}
+      {talk.state === "asked" && (
+        <div className="sheet mt-4">
+          <p>{talk.them.name} muốn nhắn riêng với bạn.</p>
+          <div className="mt-3 flex gap-3">
+            <button data-track="dm-dong-y" className="btn-main flex-1" onClick={() => call("PUT", `/dm/requests/${id}`, { accept: true })}>Đồng ý</button>
+            <button data-track="dm-tu-choi" className="btn-line" onClick={() => call("PUT", `/dm/requests/${id}`, { accept: false })}>Thôi</button>
+          </div>
+        </div>
+      )}
+      <ul className="mt-4 flex flex-col gap-1.5" aria-live="polite">
+        {talk.state === "open" && !talk.messages.length && <li className="text-soft">Chưa ai nói gì. Mở lời đi.</li>}
+        {talk.messages.map((m) => (
+          <li key={m.id} className={`max-w-[82%] rounded-xl px-3.5 py-2 leading-snug [overflow-wrap:anywhere] ${m.mine ? "self-end bg-brand text-on-brand" : "self-start bg-tint"}`}>{m.text}</li>
+        ))}
+      </ul>
+      <div ref={end} />
+      {talk.state !== "open" ? <p role="alert" className="mt-2 text-red">{error}</p> : <form className="bottom-bar sticky bottom-0 -mx-4 mt-4 border-t border-line bg-paper px-4 pt-2" onSubmit={(e) => { e.preventDefault(); if (!sending && text.trim()) void send(); }}>
+        <p role="alert" className="text-red">{error}</p>
+        <CommentBar label="Tin nhắn riêng" placeholder="Nhắn riêng..." maxLength={LIMITS.text} value={text} onChange={(v) => { setText(v); setError(""); }}>
+          <button data-track="dm-gui" className="press min-h-12 shrink-0 px-5 font-semibold text-ink disabled:opacity-40" onMouseDown={(e) => e.preventDefault()} disabled={!text.trim() || sending}>Gửi</button>
+        </CommentBar>
+      </form>}
+    </>
+  );
+}

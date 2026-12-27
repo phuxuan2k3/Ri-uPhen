@@ -1,3 +1,4 @@
+import { PersonAvatar } from "../../../core/web/Avatar.tsx";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { CopyButton } from "../../../core/web/CopyButton.tsx";
@@ -102,6 +103,7 @@ export function Box({ id }: { id: string }) {
 
   return (
     <>
+      {box.host && <p className="mb-2"><PersonAvatar person={box.host.id} name={box.name} rev={box.host.avatar} className="size-16 text-2xl" /></p>}
       <h1 className="break-words">Hỏi lén {box.name}</h1>
       <AskForm box={id} onSent={() => {
         rememberAsked(id);

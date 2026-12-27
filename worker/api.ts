@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { App } from "../core/api.ts";
+import { people } from "../core/people.ts";
 import { pushKey } from "../core/push.ts";
 import { FEATURES } from "./features.ts";
 import { measureApi } from "./measure.ts";
@@ -32,5 +33,6 @@ api.onError((err, c) => {
 });
 
 api.get("/push-key", (c) => c.json({ key: pushKey(c.env) }));
+api.route("/", people);
 for (const feature of FEATURES) api.route("/", feature.routes);
 api.all("*", (c) => c.json({ message: "Không có API này" }, 404));

@@ -1,5 +1,6 @@
 import { Hono, type Context } from "hono";
 import { body, randomId, sha256, type App } from "../../../core/api.ts";
+import { personOf } from "../../../core/people.ts";
 import { isPushEndpoint, sendPush } from "../../../core/push.ts";
 import { expiryOf, isComing, LIMITS, outcome, parseBallot, parsePlan, type Answer, type Decision, type NewsItem, type PlanInbox, type PlanView, type Vote } from "../shared.ts";
 
@@ -14,8 +15,10 @@ interface PlanRow {
   picked_time: number | null;
   picked_place: number | null;
   created_at: number;
+  owner_person?: string | null;
+  owner_avatar?: number | null;
 }
-interface VoteRow { id: number; plan_id: string; token_hash: string; name: string; answer: Answer; times: string; places: string; reason: string | null; present: number | null }
+interface VoteRow { id: number; plan_id: string; token_hash: string; name: string; answer: Answer; times: string; places: string; reason: string | null; present: number | null; person?: string | null; avatar?: number | null }
 
 interface Found {
   row: PlanRow;
@@ -31,6 +34,7 @@ function read(row: PlanRow, voteRows: VoteRow[], now: number): Found | null {
   const votes = voteRows.map((v) => ({
     id: v.id, name: v.name, answer: v.answer, times: JSON.parse(v.times) as number[], places: JSON.parse(v.places) as number[],
     reason: v.reason, present: v.present === null ? null : v.present === 1, hash: v.token_hash,
+    ...(v.person && { person: v.person, avatar: v.avatar ?? 0 }),
   }));
   const picked: Decision | null = row.picked_time === null ? null : { time: row.picked_time, place: row.picked_place };
   const decided = outcome({ times, places, closeAt: row.close_at, picked }, votes, now);
@@ -41,8 +45,8 @@ function read(row: PlanRow, voteRows: VoteRow[], now: number): Found | null {
 export async function findPlan(db: D1Database, id: string): Promise<Found | null> {
   const now = Date.now();
   const [plans, votes] = await db.batch([
-    db.prepare("SELECT * FROM plan_plans WHERE id = ? AND expires_at > ?").bind(id, now),
-    db.prepare("SELECT * FROM plan_votes WHERE plan_id = ? ORDER BY id").bind(id),
+    db.prepare("SELECT l.*, p.avatar_rev AS owner_avatar FROM plan_plans l LEFT JOIN core_people p ON p.id = l.owner_person WHERE l.id = ? AND l.expires_at > ?").bind(id, now),
+    db.prepare("SELECT v.*, p.avatar_rev AS avatar FROM plan_votes v LEFT JOIN core_people p ON p.id = v.person WHERE v.plan_id = ? ORDER BY v.id").bind(id),
   ]);
   const row = plans!.results[0] as PlanRow | undefined;
   return row ? read(row, votes!.results as VoteRow[], now) : null;
@@ -77,16 +81,17 @@ routes.post("/plans", async (c) => {
   const token = randomId(32);
   const hash = await sha256(token);
   const source = typeof input.source === "string" && /^[a-z0-9]{8}$/.test(input.source) ? input.source : null;
+  const me = (await personOf(c.env.DB, input.me))?.id ?? null;
   const all = (list: unknown[]) => JSON.stringify(list.map((_, i) => i));
   await c.env.DB.batch([
     c.env.DB.prepare(
-      `INSERT INTO plan_plans (id, owner_hash, owner_name, title, times, places, close_at, source_id, created_at, expires_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).bind(id, hash, name, title, JSON.stringify(times), JSON.stringify(places), closeAt, source, now, expiryOf(times.at(-1)!, now)),
+      `INSERT INTO plan_plans (id, owner_hash, owner_name, title, times, places, close_at, source_id, created_at, expires_at, owner_person)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(id, hash, name, title, JSON.stringify(times), JSON.stringify(places), closeAt, source, now, expiryOf(times.at(-1)!, now), me),
     // Người rủ thì đương nhiên đi, mốc và chỗ nào cũng được. Sửa phiếu như mọi người.
     c.env.DB.prepare(
-      "INSERT INTO plan_votes (plan_id, token_hash, name, answer, times, places, created_at, updated_at) VALUES (?1, ?2, ?3, 'go', ?4, ?5, ?6, ?6)",
-    ).bind(id, hash, name, all(times), all(places), now),
+      "INSERT INTO plan_votes (plan_id, token_hash, name, answer, times, places, created_at, updated_at, person) VALUES (?1, ?2, ?3, 'go', ?4, ?5, ?6, ?6, ?7)",
+    ).bind(id, hash, name, all(times), all(places), now, me),
   ]);
   return c.json({ id, token }, 201);
 });
@@ -97,7 +102,7 @@ routes.get("/plans/:id", async (c) => {
   const { row, times, places, votes, decided } = found;
   const mine = await tokenHash(c);
   const view: PlanView = {
-    id: row.id, host: row.owner_name, title: row.title, times, places, closeAt: row.close_at, decided,
+    id: row.id, host: row.owner_name, ...(row.owner_person && { hostPerson: { id: row.owner_person, avatar: row.owner_avatar ?? 0 } }), title: row.title, times, places, closeAt: row.close_at, decided,
     votes: votes.map(({ hash: _, ...vote }) => vote),
     me: votes.find((v) => v.hash === mine)?.id ?? null, owner: mine === row.owner_hash, now: Date.now(),
   };
@@ -115,15 +120,16 @@ routes.put("/plans/:id/vote", async (c) => {
   if ("problem" in parsed) return c.json(parsed.problem, 400);
   const { name, ballot } = parsed;
   const hash = await tokenHash(c);
+  const me = (await personOf(c.env.DB, input.me))?.id ?? null;
   // Kiểm tra còn mở và còn chỗ ngay trong câu lệnh, phòng khi kèo vừa chốt hoặc nhiều người gửi cùng lúc.
   const saved = await c.env.DB.prepare(
-    `INSERT INTO plan_votes (plan_id, token_hash, name, answer, times, places, reason, created_at, updated_at)
-     SELECT id, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8 FROM plan_plans WHERE id = ?1 AND picked_time IS NULL AND close_at > ?8
+    `INSERT INTO plan_votes (plan_id, token_hash, name, answer, times, places, reason, created_at, updated_at, person)
+     SELECT id, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8, ?10 FROM plan_plans WHERE id = ?1 AND picked_time IS NULL AND close_at > ?8
        AND (EXISTS (SELECT 1 FROM plan_votes WHERE plan_id = ?1 AND token_hash = ?2)
          OR (SELECT COUNT(*) FROM plan_votes WHERE plan_id = ?1) < ?9)
      ON CONFLICT (plan_id, token_hash) DO UPDATE SET name = excluded.name, answer = excluded.answer, times = excluded.times,
-       places = excluded.places, reason = excluded.reason, updated_at = excluded.updated_at`,
-  ).bind(found.row.id, hash, name, ballot.answer, JSON.stringify(ballot.times), JSON.stringify(ballot.places), ballot.reason, Date.now(), LIMITS.people).run();
+       places = excluded.places, reason = excluded.reason, updated_at = excluded.updated_at, person = COALESCE(excluded.person, person)`,
+  ).bind(found.row.id, hash, name, ballot.answer, JSON.stringify(ballot.times), JSON.stringify(ballot.places), ballot.reason, Date.now(), LIMITS.people, me).run();
   if (!saved.meta.changes) return c.json(found.votes.length >= LIMITS.people ? { message: `Kèo đủ ${LIMITS.people} người rồi` } : CLOSED, 409);
   if (hash !== found.row.owner_hash) c.executionCtx.waitUntil(notifyOwner(c.env, found.row.id, new URL(c.req.url).origin));
   return c.json({ ok: true });

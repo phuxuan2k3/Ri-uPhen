@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { CopyButton } from "../../../core/web/CopyButton.tsx";
+import { PersonAvatar } from "../../../core/web/Avatar.tsx";
 import { haptic } from "../../../core/web/feel.ts";
 import { PushToggle } from "../../../core/web/PushToggle.tsx";
 import { messageOf, request } from "../../../core/web/request.ts";
@@ -88,8 +89,9 @@ export function Manage({ id }: { id: string }) {
       {quiz.attempts.length ? (
         <ol className="sheet mt-2 divide-y divide-line py-1">
           {quiz.attempts.map((a, i) => (
-            <li key={i} className="flex items-baseline justify-between gap-3 py-2.5">
-              <span className="min-w-0 break-words">{a.name}<span className="block text-sm text-soft">{verdict(quiz.kind, a.score, total, a.name).title}</span></span>
+            <li key={i} className="flex items-center gap-3 py-2.5">
+              <PersonAvatar person={a.person} name={a.name} rev={a.avatar} />
+              <span className="min-w-0 flex-1 break-words">{a.name}<span className="block text-sm text-soft">{verdict(quiz.kind, a.score, total, a.name).title}</span></span>
               <span className="font-bold text-2xl text-red tabular-nums">{a.score}/{total}</span>
             </li>
           ))}
@@ -104,7 +106,7 @@ export function Manage({ id }: { id: string }) {
             {quiz.comments.map((c) => (
               <li key={c.id} className="py-3">
                 <p className="text-sm text-soft">Câu {c.question + 1}. {quiz.questions[c.question]?.text}</p>
-                <p className="mt-1 break-words"><b className="font-semibold">{c.name}</b>: {c.text}</p>
+                <p className="mt-1 flex items-center gap-2 break-words"><PersonAvatar person={c.person} name={c.name} rev={c.avatar} className="size-8 text-sm" /><span className="min-w-0"><b className="font-semibold">{c.name}</b>: {c.text}</span></p>
                 {replying === c.id ? (
                   <CommentForm label={`Trả lời ${c.name}`} placeholder="Đáp trả đi" initial={c.reply ?? ""} button="Gửi trả lời" onSend={async (text) => {
                     await request("PUT", `/quizzes/${id}/comments/${c.id}/reply`, { data: { text }, token });

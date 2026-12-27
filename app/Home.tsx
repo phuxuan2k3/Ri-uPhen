@@ -2,9 +2,14 @@ import { useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { FEATURES } from "./features.ts";
 import { cleanText, NAME_MAX, parseName } from "../core/text.ts";
+import { Avatar } from "../core/web/Avatar.tsx";
 import type { WebFeature } from "../core/web/feature.ts";
 import { haptic } from "../core/web/feel.ts";
 import { Shuffle } from "../core/web/icons.tsx";
+import { cachedMe, ensureMe, meKey, rememberMe, type Me } from "../core/web/me.ts";
+import { PhotoButton } from "../core/web/PhotoButton.tsx";
+import { compress } from "../core/web/photo.ts";
+import { request } from "../core/web/request.ts";
 import { loadName, nextName, saveName } from "../core/web/name.ts";
 
 const [MAIN, ...OTHERS] = FEATURES;
@@ -20,6 +25,26 @@ export function Home() {
   const [note, setNote] = useState("");
   const field = useRef<HTMLInputElement>(null);
 
+  const [me, setMe] = useState(cachedMe);
+
+  async function pickAvatar(file: File) {
+    const parsed = parseName(cleanText(name) || nextName());
+    if ("problem" in parsed) return setNote(parsed.problem.message);
+    const photo = await compress(file, 256, 40 * 1024);
+    const data = await new Promise<string>((done, fail) => {
+      const reader = new FileReader();
+      reader.onload = () => done((reader.result as string).split(",")[1]!);
+      reader.onerror = () => fail(reader.error);
+      reader.readAsDataURL(photo);
+    });
+    saveName(parsed.name);
+    await ensureMe(parsed.name);
+    const next = await request<Me>("PUT", "/me/avatar", { data: { data }, token: meKey() });
+    rememberMe(next);
+    setMe(next);
+    setNote("");
+  }
+
   function openApp(path = MAIN.path) {
     const parsed = parseName(cleanText(name) || nextName()); // xóa trắng thì tự lấy tên bựa
     if ("problem" in parsed) {
@@ -28,12 +53,18 @@ export function Home() {
       return field.current?.focus();
     }
     saveName(parsed.name);
+    if (me && me.name !== parsed.name) ensureMe(parsed.name).catch(() => { /* lần sau cập nhật */ });
     go(`${path}${search ? `?${search}` : ""}`);
   }
 
   return (
     <div className="flex flex-col items-center text-center">
-      <label htmlFor="name" className="mt-14 text-soft">Hôm nay bạn là</label>
+      {/* Ảnh nằm góc trái, ngang hàng thanh công cụ, để nút mở app vẫn thấy ngay */}
+      <PhotoButton label="Đổi ảnh đại diện" className="press relative mt-2 self-start rounded-full" onPick={pickAvatar} onError={setNote}>
+        <Avatar person={me?.id} name={name} rev={me?.avatar} className="size-11 text-xl" />
+        <span aria-hidden className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full border-2 border-paper bg-brand text-sm leading-none font-bold text-on-brand">+</span>
+      </PhotoButton>
+      <label htmlFor="name" className="text-soft">Hôm nay bạn là</label>
       <div className="flex w-full flex-col items-center">
         <input id="name" ref={field} key={spins} value={name} maxLength={NAME_MAX} autoComplete="off" autoCapitalize="words" enterKeyHint="done"
           className={`${spins ? "pop" : ""} mt-1 w-full outline-offset-0 border-b-2 border-dotted border-edge bg-transparent py-2 text-center font-bold text-ink`}
@@ -47,7 +78,7 @@ export function Home() {
       </div>
 
       {/* Lưới 4 cột: Rieuphen chiếm 2x2, app khác mỗi app một ô */}
-      <div className="mt-7 grid w-full max-w-sm grid-cols-4 items-start gap-x-3 gap-y-4">
+      <div className="mt-5 grid w-full max-w-sm grid-cols-4 items-start gap-x-3 gap-y-4">
         <button data-track="mo-app" className="press col-span-2 row-span-2 flex flex-col items-center" onClick={() => openApp()}>
           <span className="hero relative block aspect-square w-full">
             <span className="app-icon relative size-full p-3" style={{ backgroundColor: "var(--color-icon)" }}><MAIN.Icon /></span>

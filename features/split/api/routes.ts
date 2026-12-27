@@ -1,5 +1,6 @@
 import { Hono, type Context } from "hono";
 import { body, randomId, sha256, type App } from "../../../core/api.ts";
+import { personOf } from "../../../core/people.ts";
 import { isPushEndpoint, sendPush } from "../../../core/push.ts";
 import { DAY, LIMITS, parseExpenses, parseMembers, parseTitle, plan, type Group, type GroupData, type Member, type PaidNews } from "../shared.ts";
 
@@ -73,6 +74,29 @@ routes.get("/split/groups/:id", async (c) => {
   await c.env.DB.prepare("UPDATE split_groups SET last_active = ?, opens = opens + ? WHERE id = ?")
     .bind(Date.now(), c.req.query("first") === "1" ? 1 : 0, row.id).run();
   return c.json(readGroup(row));
+});
+
+/** Ảnh của những người đã nhận mình là ai trong nhóm. */
+routes.get("/split/groups/:id/faces", async (c) => {
+  const { results } = await c.env.DB.prepare(
+    "SELECT f.member, p.id AS person, p.avatar_rev AS avatar FROM split_faces f JOIN core_people p ON p.id = f.person WHERE f.group_id = ?",
+  ).bind(c.req.param("id")).all<{ member: string; person: string; avatar: number }>();
+  return c.json(results);
+});
+
+/** Máy này là thành viên nào. Ai có link cũng chọn được tên, nên người chọn sau thay người chọn trước. */
+routes.put("/split/groups/:id/faces", async (c) => {
+  const input = await body(c);
+  const row = await findGroup(c.env.DB, c.req.param("id"));
+  if (!row) return c.json(NOT_FOUND, 404);
+  const me = await personOf(c.env.DB, input.me);
+  const member = readGroup(row).members.find((m) => m.id === input.member);
+  if (!me || !member) return c.json({ message: "Không nhận ra bạn là ai trong nhóm" }, 400);
+  await c.env.DB.batch([
+    c.env.DB.prepare("DELETE FROM split_faces WHERE group_id = ? AND person = ?").bind(row.id, me.id),
+    c.env.DB.prepare("INSERT OR REPLACE INTO split_faces (group_id, member, person) VALUES (?, ?, ?)").bind(row.id, member.id, me.id),
+  ]);
+  return c.json({ ok: true });
 });
 
 /** Người tạo sửa tên, người, khoản chi. */

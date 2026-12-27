@@ -1,3 +1,5 @@
+import { PersonAvatar } from "../../../core/web/Avatar.tsx";
+import { ensureMe, meKey } from "../../../core/web/me.ts";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "wouter";
 import { haptic } from "../../../core/web/feel.ts";
@@ -81,7 +83,8 @@ export function Plan({ id }: { id: string }) {
     setSending(true);
     setError("");
     try {
-      await request("PUT", `/plans/${id}/${path}`, { data, token });
+      const me = path === "vote" ? await ensureMe().then(meKey, () => undefined) : undefined;
+      await request("PUT", `/plans/${id}/${path}`, { data: me ? { ...(data as object), me } : data, token });
       if (path === "vote") track("plan-da-tra-loi");
       haptic("success");
       await refresh();
@@ -115,6 +118,7 @@ export function Plan({ id }: { id: string }) {
       {(screen === "vote" || screen === "main" || screen === "full") && (
         <>
           <h1 className="break-words">{plan.title}</h1>
+          {plan.hostPerson && <p className="mt-2"><PersonAvatar person={plan.hostPerson.id} name={plan.host} rev={plan.hostPerson.avatar} className="size-12" /></p>}
           {!decided && <p className="mt-1">{plan.host} rủ. Còn {span(plan.closeAt - plan.now)} nữa là chốt.<span className="block text-sm text-soft">Tự chốt lúc {vnLabel(plan.closeAt)}</span></p>}
         </>
       )}

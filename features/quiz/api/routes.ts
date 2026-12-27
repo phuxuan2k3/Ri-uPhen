@@ -1,3 +1,4 @@
+import { personOf } from "../../../core/people.ts";
 import { body, DAY, randomId, sha256, type App } from "../../../core/api.ts";
 import { Hono, type Context } from "hono";
 import { cleanText, parseName } from "../../../core/text.ts";
@@ -84,6 +85,7 @@ routes.post("/quizzes", async (c) => {
   const parsed = parseQuiz(input);
   if ("problem" in parsed) return c.json(parsed.problem, 400);
 
+  const owner = await personOf(c.env.DB, input.me);
   const { name, kind, questions } = parsed.quiz;
   const images = imagesOf(questions);
   if (!(await hasImages(c.env.DB, images))) return c.json(LOST_IMAGE, 400);
@@ -91,8 +93,8 @@ routes.post("/quizzes", async (c) => {
   const token = randomId(32);
   const source = typeof input.source === "string" && /^[a-z0-9]{8}$/.test(input.source) ? input.source : null;
   await c.env.DB.prepare(
-    "INSERT INTO quizzes (id, owner_hash, owner_name, kind, questions, source_id, created_at, last_active) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)",
-  ).bind(id, await sha256(token), name, kind, JSON.stringify(questions), source, Date.now()).run();
+    "INSERT INTO quizzes (id, owner_hash, owner_name, kind, questions, source_id, created_at, last_active, owner_person) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?8)",
+  ).bind(id, await sha256(token), name, kind, JSON.stringify(questions), source, Date.now(), owner?.id ?? null).run();
   if (images.length) await linkImages(c.env.DB, id, images).run();
   return c.json({ id, token }, 201);
 });
@@ -101,7 +103,9 @@ routes.get("/quizzes/:id", async (c) => {
   const row = await findQuiz(c.env.DB, c.req.param("id"));
   if (!row) return c.json(NOT_FOUND, 404);
   await c.env.DB.prepare("UPDATE quizzes SET views = views + 1, last_active = ? WHERE id = ?").bind(Date.now(), row.id).run();
+  const owner = await c.env.DB.prepare("SELECT p.id, p.avatar_rev AS avatar FROM quizzes q JOIN core_people p ON p.id = q.owner_person WHERE q.id = ?").bind(row.id).first<{ id: string; avatar: number }>();
   const quiz: PublicQuiz = {
+    ...(owner && { owner }),
     id: row.id,
     name: row.owner_name,
     kind: row.kind,
@@ -134,14 +138,15 @@ routes.post("/quizzes/:id/attempts", async (c) => {
     comments.push([Number(at), parsed.text]);
   }
 
+  const player = await personOf(c.env.DB, input.me);
   const token = randomId(32);
   const now = Date.now();
   // Kiểm tra version và số lượt ngay trong câu lệnh, phòng khi quiz bị sửa đúng lúc nộp bài.
   const saved = await c.env.DB.prepare(
-    `INSERT INTO attempts (quiz_id, name, score, created_at, token_hash)
-     SELECT id, ?, ?, ?, ? FROM quizzes WHERE id = ? AND version = ?
+    `INSERT INTO attempts (quiz_id, name, score, created_at, token_hash, person)
+     SELECT id, ?, ?, ?, ?, ? FROM quizzes WHERE id = ? AND version = ?
        AND (SELECT COUNT(*) FROM attempts WHERE quiz_id = quizzes.id) < ?`,
-  ).bind(parsedName.name, score, now, await sha256(token), row.id, row.version, LIMITS.attempts).run();
+  ).bind(parsedName.name, score, now, await sha256(token), player?.id ?? null, row.id, row.version, LIMITS.attempts).run();
   if (!saved.meta.changes) return c.json({ message: "Quiz vừa được sửa hoặc đã đủ lượt chơi" }, 409);
 
   await touch(c.env.DB, row.id).run();
@@ -270,11 +275,13 @@ routes.get("/quizzes/:id/manage", async (c) => {
   if (!row) return c.json(NOT_FOUND, 404);
   const now = Date.now();
   const comments = await c.env.DB.prepare(
-    `SELECT c.id, a.name, c.question, c.text, c.reply FROM comments c JOIN attempts a ON a.id = c.attempt_id
+    `SELECT c.id, a.name, c.question, c.text, c.reply, p.id AS person, p.avatar_rev AS avatar FROM comments c JOIN attempts a ON a.id = c.attempt_id
+     LEFT JOIN core_people p ON p.id = a.person
      WHERE c.quiz_id = ? ORDER BY c.question, c.created_at`,
   ).bind(row.id).all<ManagedQuiz["comments"][number]>();
   const { results } = await c.env.DB.prepare(
-    "SELECT name, score, created_at AS createdAt FROM attempts WHERE quiz_id = ? ORDER BY score DESC, created_at",
+    `SELECT a.name, a.score, a.created_at AS createdAt, p.id AS person, p.avatar_rev AS avatar FROM attempts a LEFT JOIN core_people p ON p.id = a.person
+     WHERE a.quiz_id = ? ORDER BY a.score DESC, a.created_at`,
   ).bind(row.id).all<ManagedQuiz["attempts"][number]>();
   const quiz: ManagedQuiz = {
     id: row.id, name: row.owner_name, kind: row.kind, questions: JSON.parse(row.questions) as Question[],

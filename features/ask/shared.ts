@@ -33,6 +33,8 @@ export interface BoxView {
   id: string;
   name: string;
   owner: boolean;
+  /** Hồ sơ của chủ link. Người hỏi thì không bao giờ có. */
+  host?: { id: string; avatar: number };
   /** Đã trả lời, mới trả lời trước. */
   answered: Question[];
   /** Chủ hộp: mọi câu chưa trả lời. Người hỏi: câu của máy này đang chờ. */

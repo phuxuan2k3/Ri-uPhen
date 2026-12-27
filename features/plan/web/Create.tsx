@@ -1,3 +1,4 @@
+import { ensureMe, meKey } from "../../../core/web/me.ts";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { textProblem, cleanText } from "../../../core/text.ts";
@@ -200,7 +201,8 @@ function Where({ draft, change, name, leave }: StepProps & { name: string; leave
     setSaving(true);
     setError("");
     try {
-      const { id, token } = await request<{ id: string; token: string }>("POST", "/plans", { data: { ...input, source: draft.source } });
+      const me = await ensureMe(input.name).then(meKey, () => undefined);
+      const { id, token } = await request<{ id: string; token: string }>("POST", "/plans", { data: { ...input, source: draft.source, me } });
       track("plan-co-link");
       if (draft.source) track("plan-lan");
       rememberPlan({ id, token, title: parsed.plan.title, createdAt: Date.now() });

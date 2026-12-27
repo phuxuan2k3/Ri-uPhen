@@ -1,3 +1,4 @@
+import { Faces } from "./Faces.tsx";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Crab } from "../../../core/web/icons.tsx";
@@ -179,6 +180,7 @@ export function Group({ id }: { id: string }) {
     <div key="main" className={motion === "back" ? "back" : ""}>
       <h1 className="break-words">{title}</h1>
       <p className="mt-1 text-lg">{members.length} người{total > 0 && <>, hết <b className="font-semibold">{money(total)}</b></>}</p>
+      <Faces group={id} members={members} me={me} />
 
       {!token && !expenses.length && <p className="sheet mt-4">Chưa có khoản nào. Đợi người tạo nhóm ghi sổ đã.</p>}
       {!token && myPart}

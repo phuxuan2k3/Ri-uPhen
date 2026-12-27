@@ -1,3 +1,4 @@
+import { PersonAvatar } from "../../../core/web/Avatar.tsx";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "wouter";
@@ -192,7 +193,12 @@ export function Room({ id }: { id: string }) {
               return (
                 <div key={m.id} className={`flex flex-col ${mine ? "items-end" : "items-start"} ${first ? "mt-3" : "mt-0.5"}`}>
                   {time && <p className="mb-2 self-center text-xs text-soft">{time}</p>}
-                  {first && !mine && <p className="mb-0.5 max-w-[82%] truncate px-1 text-sm font-semibold" style={{ color: `var(--name-${m.who.color})` }}>{nameOf(m.who)}</p>}
+                  {first && !mine && (
+                    <p className="mb-0.5 flex max-w-[82%] items-center gap-2 px-1 text-sm font-semibold" style={{ color: `var(--name-${m.who.color})` }}>
+                      <PersonAvatar person={m.who.person} name={m.who.name} rev={m.who.avatar} className="size-8 text-sm" />
+                      <span className="truncate">{nameOf(m.who)}</span>
+                    </p>
+                  )}
                   <button data-track="chat-mo-tin" onClick={() => setPicked(m)} aria-haspopup="dialog"
                     className={`press min-h-11 max-w-[82%] rounded-xl px-3.5 py-2 text-left leading-snug [overflow-wrap:anywhere] ${mine ? "origin-right bg-brand text-on-brand" : "origin-left bg-tint"} ${m.fresh ? "pop" : ""}`}>
                     {m.text}

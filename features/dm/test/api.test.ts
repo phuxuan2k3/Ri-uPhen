@@ -1,0 +1,59 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { afterAll, beforeAll, expect, it } from "vitest";
+import { getPlatformProxy } from "wrangler";
+import { api } from "../../../worker/api.ts";
+
+let env: Env;
+let dispose: () => Promise<void>;
+const ctx = { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext;
+
+beforeAll(async () => {
+  const proxy = await getPlatformProxy<Env>({ persist: false, remoteBindings: false });
+  dispose = proxy.dispose;
+  env = { ...proxy.env, WRITE_LIMIT: { limit: async () => ({ success: true }) } as unknown as Env["WRITE_LIMIT"] };
+  const sql = readdirSync("migrations").sort().map((f) => readFileSync(`migrations/${f}`, "utf8")).join("\n").replace(/--.*$/gm, "");
+  await env.DB.batch(sql.split(";").filter((s) => s.trim()).map((s) => env.DB.prepare(s)));
+});
+afterAll(() => dispose());
+
+async function call(method: string, path: string, key: string, data?: unknown) {
+  const res = await api.request(`/api${path}`, {
+    method, headers: { "Content-Type": "application/json", "x-owner-token": key },
+    body: data === undefined ? undefined : JSON.stringify(data),
+  }, env, ctx);
+  return { status: res.status, body: (await res.json().catch(() => null)) as any };
+}
+const A = "a".repeat(32), B = "b".repeat(32), C = "c".repeat(32);
+const join = async (key: string, name: string) => (await call("POST", "/me", key, { name })).body.id as string;
+
+it("hai người nhắn nhau, người thứ ba không đọc được, chặn thì tin không tới", async () => {
+  const a = await join(A, "Bơ"), b = await join(B, "Na");
+  await join(C, "Ti");
+  expect((await call("POST", `/dm/with/${b}`, A, { text: "chưa xin" })).status).toBe(409);
+  expect((await call("POST", `/dm/requests/${b}`, A, {})).body.state).toBe("waiting");
+  expect((await call("PUT", `/dm/requests/${b}`, A, { accept: true })).status).toBe(409);
+  expect((await call("POST", "/dm/inbox", B, {})).body.items).toMatchObject([{ from: a, kind: "request" }]);
+  expect((await call("PUT", `/dm/requests/${a}`, B, { accept: true })).status).toBe(200);
+  expect((await call("POST", `/dm/with/${b}`, A, { text: "ê" })).status).toBe(201);
+  expect((await call("GET", `/dm/with/${a}`, B)).body).toMatchObject({ them: { id: a, name: "Bơ" }, messages: [{ text: "ê", mine: false }] });
+  expect((await call("GET", `/dm/with/${a}`, C)).body.messages).toEqual([]);
+  expect((await call("GET", "/dm/threads", A)).body.threads).toMatchObject([{ id: b, text: "ê", mine: true }]);
+  expect((await call("POST", "/dm/inbox", B, {})).body.items).toMatchObject([{ from: a, name: "Bơ" }]);
+  expect((await call("GET", "/dm/threads", "z".repeat(32))).status).toBe(401);
+  await call("PUT", `/dm/blocks/${a}`, B, { on: true });
+  expect((await call("POST", `/dm/with/${b}`, A, { text: "alo" })).status).toBe(201);
+  expect((await call("GET", `/dm/with/${a}`, B)).body.messages).toHaveLength(1);
+  expect((await call("POST", "/dm/inbox", B, {})).body.items).toEqual([]);
+  expect((await call("POST", `/dm/with/${a}`, A, { text: "tự nhắn" })).status).toBe(404);
+});
+
+it("ảnh đại diện chỉ nhận JPEG nhỏ, đúng máy mới đổi được", async () => {
+  await join(A, "Bơ");
+  const jpeg = (size: number, first = 0xff) => Buffer.from([first, 0xd8, 0xff, ...new Array(size).fill(1)]).toString("base64");
+  expect((await call("PUT", "/me/avatar", A, { data: jpeg(500, 1) })).status).toBe(400);
+  expect((await call("PUT", "/me/avatar", A, { data: jpeg(41 * 1024) })).status).toBe(400);
+  expect((await call("PUT", "/me/avatar", "y".repeat(32), { data: jpeg(500) })).status).toBe(404);
+  const saved = (await call("PUT", "/me/avatar", A, { data: jpeg(500) })).body;
+  const res = await api.request(`/api/me/avatar/${saved.id}`, {}, env, ctx);
+  expect(res.headers.get("content-type")).toBe("image/jpeg");
+});

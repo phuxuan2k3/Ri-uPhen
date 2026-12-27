@@ -1,3 +1,4 @@
+import { PersonAvatar } from "../../../core/web/Avatar.tsx";
 import { useState } from "react";
 import { Link } from "wouter";
 import { CopyButton } from "../../../core/web/CopyButton.tsx";
@@ -87,7 +88,7 @@ export function People({ plan }: { plan: PlanView }) {
           <div key={label} className="flex gap-3 py-3">
             <dt className="w-24 shrink-0 font-semibold text-ink">{label} <span className="tabular-nums">{list.length}</span></dt>
             <dd className="min-w-0 flex-1 break-words">
-              {list.map((v, i) => <span key={v.id}>{i > 0 && ", "}{v.name}{v.reason && <span className="text-soft"> ({v.reason.toLowerCase()})</span>}{v.present === false && <span className="text-red"> (mất tích)</span>}</span>)}
+              {list.map((v) => <span key={v.id} className="mr-3 mb-1 inline-flex items-center gap-1.5 align-middle"><PersonAvatar person={v.person} name={v.name} rev={v.avatar} className="size-7 text-xs" />{v.name}{v.reason && <span className="text-soft"> ({v.reason.toLowerCase()})</span>}{v.present === false && <span className="text-red"> (mất tích)</span>}</span>)}
             </dd>
           </div>
         ))}
