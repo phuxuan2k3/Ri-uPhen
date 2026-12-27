@@ -1,4 +1,4 @@
-export const LIMITS = { note: 500, steps: 30, photoBytes: 300 * 1024, photos: 100, perDay: 300, keepDays: 30 };
+export const LIMITS = { note: 500, steps: 30, photoBytes: 300 * 1024, perReport: 3, photos: 100, perDay: 300, keepDays: 30 };
 
 /** Phần app tự gửi kèm. Không có tên, nội dung, hay mã trong link. */
 export interface Detail {
@@ -14,7 +14,7 @@ export interface Detail {
   /** [số giây trước lúc báo, mã bước]. Rỗng khi người dùng tắt ghi hành vi. */
   steps: [number, string][];
 }
-export interface Report extends Detail { note: string; photo?: string }
+export interface Report extends Detail { note: string; photos: string[] }
 
 const SHORT = { screen: 60, version: 20, device: 60, place: 20, size: 20, theme: 10 } as const;
 // Chỉ nhận chữ, số và dấu thường gặp trong mã, để không ai nhét văn bản vào phần này
@@ -34,7 +34,8 @@ export function parseReport(data: Record<string, unknown>): { report: Report } |
   return {
     report: {
       note, steps, screen: text("screen"), version: text("version"), device: text("device"), place: text("place"), size: text("size"), theme: text("theme"),
-      ...(typeof data.photo === "string" && data.photo && { photo: data.photo }),
+      // photo: máy còn chạy bản cũ chỉ gửi một ảnh
+      photos: (Array.isArray(data.photos) ? data.photos : [data.photo]).filter((p): p is string => typeof p === "string" && !!p).slice(0, LIMITS.perReport),
     },
   };
 }

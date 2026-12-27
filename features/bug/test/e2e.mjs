@@ -57,7 +57,12 @@ try {
     return c.toDataURL("image/png").split(",")[1];
   });
   await sheet.getByLabel("Thêm ảnh chụp màn hình").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: Buffer.from(big, "base64") });
-  await sheet.getByRole("img", { name: "Ảnh sẽ gửi" }).waitFor();
+  await sheet.getByRole("img", { name: "Ảnh sẽ gửi 1" }).waitFor();
+  for (const n of [2, 3]) {
+    await sheet.getByLabel("Thêm ảnh chụp màn hình").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: Buffer.from(big, "base64") });
+    await sheet.getByRole("img", { name: `Ảnh sẽ gửi ${n}` }).waitFor();
+  }
+  assert.equal(await sheet.getByLabel("Thêm ảnh chụp màn hình").count(), 0, "đủ 3 ảnh thì hết nút thêm");
   await sheet.getByText("Gửi kèm những gì?").click();
   await sheet.getByText("Không gửi tên").waitFor();
   assert.ok(await sheet.evaluate((el) => el.getBoundingClientRect().top >= 0 && el.scrollWidth <= el.clientWidth), "tấm báo lỗi phải nằm gọn trong màn hình");
@@ -72,7 +77,8 @@ try {
   assert.equal(await sheet.getByLabel("Bị gì vậy?").inputValue(), "", "gửi xong thì ô phải trống");
 
   const [report] = sent;
-  assert.ok(Buffer.from(report.photo, "base64").length <= 300 * 1024);
+  assert.equal(report.photos.length, 3);
+  assert.ok(report.photos.every((p) => Buffer.from(p, "base64").length <= 300 * 1024));
   assert.ok(!JSON.stringify(report).includes("Bí Mật"), "không được gửi kèm tên");
   assert.match(report.device, /^(Android|iOS) [\d.]+, \w+ \d+$/);
   assert.match(report.version, /^[0-9a-f]{7,}$/);
@@ -89,6 +95,25 @@ try {
   await sheet.getByRole("button", { name: "Gửi" }).click();
   await sheet.getByText("Không kết nối được").waitFor();
   assert.equal(await sheet.getByLabel("Bị gì vậy?").inputValue(), "[thử] mất mạng", "gửi hỏng thì chữ phải còn");
+  await context.setOffline(false);
+
+  // Lần đầu vào trang Thông báo có lớp hướng dẫn, chạm đâu cũng tắt và không hiện lại
+  await context.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false });
+    Object.defineProperty(window, "Notification", { configurable: true, value: { permission: "default" } });
+  });
+  await page.goto(`${base}/notifications`);
+  const intro = page.getByRole("button", { name: "Đã hiểu cách bật thông báo" });
+  await intro.waitFor();
+  await page.waitForTimeout(300);
+  await shot("5-huong-dan");
+  await page.mouse.click(20, 600);
+  await intro.waitFor({ state: "detached" });
+  await page.reload();
+  await page.getByRole("heading", { name: "Thông báo" }).waitFor();
+  await page.waitForTimeout(500);
+  assert.equal(await intro.count(), 0, "chỉ hiện một lần");
+
   assert.deepEqual(errors, []);
   console.log("đạt" + (live ? " (link thật)" : ""));
 } finally { await browser.close(); }

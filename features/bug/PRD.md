@@ -7,7 +7,7 @@ Người dùng gặp lỗi thì báo trong 10 giây. Agent có đủ dữ liệu
 
 ## Người dùng làm gì
 1. Bấm **icon người đeo tai nghe** trên thanh công cụ ở góc phải, cạnh chuông. Nút có ở mọi màn, kể cả phòng chat. Một tấm trượt lên từ dưới, không rời màn đang mở nên không mất việc đang làm.
-2. Gõ một câu "Bị gì vậy?", thêm một ảnh chụp màn hình nếu muốn.
+2. Gõ một câu "Bị gì vậy?", thêm tối đa 3 ảnh chụp màn hình nếu muốn.
 3. Gửi. Cua cảm ơn, xong. Không hỏi thêm gì.
 
 ## Tự gửi kèm
@@ -19,7 +19,7 @@ Có dòng "Gửi kèm những gì?" bấm vào xem được hết. **Không tự
 
 ## Chống phá
 - 300 báo cáo cả app một ngày. Không giới hạn theo mạng (chủ dự án bỏ 27/12/2026, vì mới có mình chủ dự án báo).
-- Câu chữ tối đa 500 ký tự, một ảnh tối đa 300 KB, chỉ xem được bằng khóa của chủ dự án.
+- Câu chữ tối đa 500 ký tự, mỗi ảnh tối đa 300 KB, cả app giữ nhiều nhất 100 ảnh, chỉ xem được bằng khóa của chủ dự án.
 - Báo cáo giống nhau (cùng app, màn, loại lỗi) gom thành một nhóm, đếm số người bị.
 - Tự xóa sau 30 ngày.
 

@@ -12,7 +12,7 @@ import { gather } from "./gather.ts";
 export function BugButton() {
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
-  const [photo, setPhoto] = useState<Blob | null>(null);
+  const [photos, setPhotos] = useState<Blob[]>([]);
   return (
     <>
       <button aria-label="Báo lỗi" data-track="bao-loi" className="press grid h-11 w-10 place-items-center" onClick={() => setOpen(true)}>
@@ -22,23 +22,22 @@ export function BugButton() {
           <path d="M5.8 8v3M18.2 8v3" strokeWidth="3.6" />
         </svg>
       </button>
-      {open && <BugSheet note={note} setNote={setNote} photo={photo} setPhoto={setPhoto} onClose={() => setOpen(false)} />}
+      {open && <BugSheet note={note} setNote={setNote} photos={photos} setPhotos={setPhotos} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function BugSheet({ note, setNote, photo, setPhoto, onClose }: { note: string; setNote: (text: string) => void; photo: Blob | null; setPhoto: (photo: Blob | null) => void; onClose: () => void }) {
+function BugSheet({ note, setNote, photos, setPhotos, onClose }: { note: string; setNote: (text: string) => void; photos: Blob[]; setPhotos: (photos: Blob[]) => void; onClose: () => void }) {
   const [detail] = useState(gather); // chụp lại ngay lúc mở, khỏi lẫn các bước trong tấm này
   const [state, setState] = useState<"" | "sending" | "done">("");
   const [error, setError] = useState("");
-  const [preview, setPreview] = useState("");
+  const [previews, setPreviews] = useState<string[]>([]);
   const thanks = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    if (!photo) return setPreview("");
-    const url = URL.createObjectURL(photo);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [photo]);
+    const urls = photos.map((p) => URL.createObjectURL(p));
+    setPreviews(urls);
+    return () => urls.forEach((url) => URL.revokeObjectURL(url));
+  }, [photos]);
   useEffect(() => { if (state === "done") thanks.current?.focus(); }, [state]);
 
   async function send() {
@@ -46,9 +45,9 @@ function BugSheet({ note, setNote, photo, setPhoto, onClose }: { note: string; s
     setState("sending");
     setError("");
     try {
-      await request("POST", "/bug/reports", { data: { ...detail, note, ...(photo && { photo: await base64(photo) }) }, timeout: 40_000 });
+      await request("POST", "/bug/reports", { data: { ...detail, note, photos: await Promise.all(photos.map(base64)) }, timeout: 40_000 });
       setNote("");
-      setPhoto(null);
+      setPhotos([]);
       setState("done");
       haptic("success");
     } catch (err) {
@@ -71,14 +70,18 @@ function BugSheet({ note, setNote, photo, setPhoto, onClose }: { note: string; s
           <label htmlFor="bug-note" className="text-xl font-bold">Bị gì vậy?</label>
           <textarea id="bug-note" rows={3} className="field mt-2 resize-none" value={note} maxLength={LIMITS.note} placeholder="Đang bấm nộp bài thì đứng luôn..."
             onChange={(e) => { setNote(e.target.value); setError(""); }} />
-          <div className="mt-2 flex items-center gap-3">
-            {preview && <img src={preview} alt="Ảnh sẽ gửi" className="size-12 rounded-xl border border-line object-cover" />}
-            {photo ? <button type="button" className="link shrink-0" onClick={() => setPhoto(null)}>Bỏ ảnh</button>
-              : (
-                <PhotoButton label="Thêm ảnh chụp màn hình" className="press grid size-12 shrink-0 place-items-center rounded-xl bg-tint text-ink" onError={setError}
-                  onPick={async (file) => { setPhoto(await compress(file, 1600, LIMITS.photoBytes)); setError(""); }}><Camera /></PhotoButton>
-              )}
-            <span className="text-sm text-soft">{photo ? "Có gì riêng tư thì che lại trước nha." : "Kèm ảnh chụp màn hình thì dễ sửa hơn."}</span>
+          <div className="mt-2 flex items-center gap-2">
+            {previews.map((url, i) => (
+              <button key={url} type="button" aria-label={`Bỏ ảnh ${i + 1}`} className="press relative shrink-0" onClick={() => setPhotos(photos.filter((_, n) => n !== i))}>
+                <img src={url} alt={`Ảnh sẽ gửi ${i + 1}`} className="size-12 rounded-xl border border-line object-cover" />
+                <span aria-hidden className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-danger text-sm leading-none text-white">×</span>
+              </button>
+            ))}
+            {photos.length < LIMITS.perReport && (
+              <PhotoButton label="Thêm ảnh chụp màn hình" className="press grid size-12 shrink-0 place-items-center rounded-xl bg-tint text-ink" onError={setError}
+                onPick={async (file) => { setPhotos([...photos, await compress(file, 1600, LIMITS.photoBytes)]); setError(""); }}><Camera /></PhotoButton>
+            )}
+            <span className="min-w-0 text-sm text-soft">{photos.length ? "Có gì riêng tư thì che lại trước nha." : `Kèm ảnh chụp màn hình (tối đa ${LIMITS.perReport}) thì dễ sửa hơn.`}</span>
           </div>
           <details className="mt-1 text-sm text-soft">
             <summary className="link">Gửi kèm những gì?</summary>
