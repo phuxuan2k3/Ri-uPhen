@@ -4,6 +4,7 @@
 interface __BaseEnv_Env {
 	DB: D1Database;
 	WRITE_LIMIT: RateLimit;
+	READ_LIMIT: RateLimit;
 	IMAGE_LIMIT: RateLimit;
 	ROOM_LIMIT: RateLimit;
 	INSIGHT_LIMIT: RateLimit;

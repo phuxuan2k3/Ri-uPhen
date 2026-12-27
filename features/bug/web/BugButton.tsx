@@ -42,6 +42,7 @@ function BugSheet({ note, setNote, photos, setPhotos, onClose }: { note: string;
 
   async function send() {
     if (!note.trim()) return setError("Viết một câu cho biết bị gì đã nha");
+    (document.activeElement as HTMLElement | null)?.blur(); // cất bàn phím trước, không thì cú chạm Đóng đầu tiên trên iPhone bị mất vào việc đó
     setState("sending");
     setError("");
     try {
