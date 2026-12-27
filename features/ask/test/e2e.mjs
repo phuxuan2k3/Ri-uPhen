@@ -88,6 +88,11 @@ try {
   assert.match(html, /noindex/);
   assert.ok(!html.includes("quán ốc") && !html.includes("Tấm này"), "thẻ xem trước lộ câu hỏi");
 
+  const bell = await asker.context().newPage(); // người hỏi có tin trong chuông
+  await bell.goto(`${base}/notifications`);
+  await bell.getByText("trả lời câu bạn hỏi: Ở quán ốc đầu hẻm").waitFor();
+  await bell.close();
+
   const reader = await phone();
   await reader.goto(link);
   await reader.getByText("Ở quán ốc đầu hẻm").waitFor();

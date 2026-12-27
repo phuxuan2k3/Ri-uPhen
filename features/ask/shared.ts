@@ -40,6 +40,8 @@ export interface BoxView {
   now: number;
 }
 export interface AskInbox { fresh: Record<string, number>; items: { box: string; text: string; media: MediaKind; at: number }[]; alive: string[]; now: number }
+/** Câu mình đã hỏi ở link người khác vừa được trả lời. */
+export interface AnswerNews { box: string; name: string; answer: string; at: number }
 
 const clean = (value: unknown) => cleanText(typeof value === "string" ? value.replace(/\p{Cs}/gu, "") : value);
 

@@ -11,7 +11,7 @@ import { LIMITS, MEDIA_LABEL, type BoxView } from "../shared.ts";
 import { AskForm } from "./AskForm.tsx";
 import { OwnerCard, PublicCard } from "./Cards.tsx";
 import { markSeen } from "./inbox.ts";
-import { forgetBox, keyFor, linkToken, manageLink, ownedBox, rememberBox } from "./store.ts";
+import { forgetBox, keyFor, linkToken, manageLink, ownedBox, rememberAsked, rememberBox } from "./store.ts";
 
 /** Một hộp hỏi: chủ hộp trả lời, người khác hỏi và đọc. */
 export function Box({ id }: { id: string }) {
@@ -37,7 +37,7 @@ export function Box({ id }: { id: string }) {
 
   useEffect(() => {
     let active = true;
-    refresh().then((b) => { if (active && b.owner && pushState() === "on") enablePush().catch(() => { /* vẫn còn cái chuông trong app */ }); }, (err) => {
+    refresh().then((b) => { if (active && (b.owner || b.waiting.length) && pushState() === "on") enablePush().catch(() => { /* vẫn còn cái chuông trong app */ }); }, (err) => {
       if (!active) return;
       if (err instanceof ApiError && err.status === 404) forgetBox(id);
       setError(messageOf(err));
@@ -103,7 +103,12 @@ export function Box({ id }: { id: string }) {
   return (
     <>
       <h1 className="break-words">Hỏi lén {box.name}</h1>
-      <AskForm box={id} onSent={reload} />
+      <AskForm box={id} onSent={() => {
+        rememberAsked(id);
+        reload();
+        if (pushState() === "on") enablePush().catch(() => { /* vẫn còn cái chuông trong app */ });
+      }} />
+      {box.waiting.length > 0 && <PushToggle label="Báo về máy khi có trả lời" iphone="iPhone chỉ báo được khi mở từ màn hình chính: bấm Chia sẻ, chọn Thêm vào MH chính, mở RiêuPhen từ đó rồi hỏi ở đó." />}
       {box.waiting.length > 0 && (
         <section className="mt-6">
           <h2>Bạn đã hỏi</h2>

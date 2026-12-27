@@ -1,6 +1,17 @@
 import type { ComponentType, ReactNode } from "react";
 import type { Insight } from "../insight.ts";
 
+/** Một tin trong trang Thông báo. */
+export interface Notice {
+  /** Cách đây bao lâu (mili giây), tính theo giờ máy chủ. Khung xếp mọi app theo số này. */
+  age: number;
+  href: string;
+  text: ReactNode;
+  unread: boolean;
+  /** Mã sự kiện khi chạm. */
+  track: string;
+}
+
 /** Phần giao diện của một app. Khai trong app/features.ts. */
 export interface WebFeature {
   name: string;
@@ -14,8 +25,8 @@ export interface WebFeature {
   routes: [string, (params: Record<string, string>) => ReactNode][];
   /** Số tin mới hiện trên icon. */
   useBadge?: () => number;
-  /** Các tin của app trong trang Thông báo. Không có tin thì không vẽ gì. Mở ra là tính đã xem. */
-  Notices?: ComponentType;
+  /** Hook lấy tin của app cho trang Thông báo. Gọi là tính đã xem. */
+  useNotices?: () => { items: Notice[]; error: string };
   /** Một câu ở chân trang khi đang trong app, ví dụ bao lâu thì xóa dữ liệu. */
   footer?: string;
   /** Chiếm trọn màn hình, tự cuộn bên trong, không có chân trang. Chiều cao theo --view-height để bàn phím không che. */

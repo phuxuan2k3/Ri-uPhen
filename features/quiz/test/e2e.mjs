@@ -180,16 +180,16 @@ try {
     assert.equal(await owner.locator('.slide-item[data-pos]').count(), 0, "thả ra thì hết phồng");
   };
   await slide("pointerdown", 0);
-  await slide("pointermove", 3);
-  await slide("pointerup", 3);
-  await owner.evaluate(() => document.querySelectorAll(".slide-item")[3].dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }))); // trình duyệt bắn click theo sau
+  await slide("pointermove", 1);
+  await slide("pointerup", 1);
+  await owner.evaluate(() => document.querySelectorAll(".slide-item")[1].dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }))); // trình duyệt bắn click theo sau
   await nothingOpened("rê rồi thả thì không chọn");
-  await slide("pointerdown", 3);
+  await slide("pointerdown", 1);
   await owner.waitForTimeout(400);
-  await slide("pointerup", 3);
+  await slide("pointerup", 1);
   await nothingOpened("giữ lâu rồi thả thì không chọn");
-  await slide("pointerdown", 3); // chạm nhanh mới chọn
-  await slide("pointerup", 3);
+  await slide("pointerdown", 1); // chạm nhanh mới chọn
+  await slide("pointerup", 1);
   await owner.getByText("Câu 1/6").waitFor();
   await owner.getByText("bao giờ cưới").waitFor();
   await owner.getByRole("link", { name: "RiêuPhen" }).click();
@@ -458,8 +458,12 @@ try {
   assert.equal(await player.locator("main ol > li").count(), 3);
   await swipe(player);
   await player.getByRole("heading", { name: "Đố gì đây?" }).waitFor();
-  // Đố trend: có đáp án sẵn, hai lần chạm là có link
+  // Đố trend: có đáp án sẵn nhưng vẫn lật từng thẻ, bấm Sau tới Xong là ra danh sách
   await button(player, /Đố trend/).click();
+  for (let i = 0; i < 6; i++) {
+    await player.getByRole("button", { name: i < 5 ? "Sau" : "Xong", exact: true }).click();
+    await player.waitForTimeout(350);
+  }
   await player.getByRole("heading", { name: "Xem lại rồi gửi" }).waitFor();
   assert.equal(await player.evaluate(() => JSON.parse(localStorage.draft).source), link.split("/").pop());
 

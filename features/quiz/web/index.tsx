@@ -4,7 +4,7 @@ import { ownedQuizzes } from "./store.ts";
 import { Crab } from "../../../core/web/icons.tsx";
 import { Editor } from "./Editor.tsx";
 import { Manage } from "./Manage.tsx";
-import { Notices } from "./Notices.tsx";
+import { useNotices } from "./Notices.tsx";
 import { Play } from "./Play.tsx";
 import { RieuPhen } from "./RieuPhen.tsx";
 import { insight } from "../insight.ts";
@@ -23,7 +23,7 @@ export const quiz: WebFeature = {
     ["/manage/:id", ({ id }) => <Manage key={id} id={id!} />],
   ],
   useBadge: () => countNews(useInbox()),
-  Notices,
+  useNotices,
   footer: "Quiz tự xóa sau 1 ngày không ai làm.",
   start() {
     addPushTargets(() => ownedQuizzes().slice(0, 20).map(({ id, token }) => ({ path: `/quizzes/${id}/push`, token })));

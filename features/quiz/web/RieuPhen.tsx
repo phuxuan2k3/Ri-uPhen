@@ -5,7 +5,7 @@ import { SlideList } from "../../../core/web/SlideList.tsx";
 import { track } from "../../../core/web/track.ts";
 import { loadName, nextName, saveName } from "../../../core/web/name.ts";
 import { PRESELECTED, TEMPLATES } from "../content/templates.ts";
-import { KIND_LABEL, KINDS, LIMITS, type Kind } from "../shared.ts";
+import { KIND_LABEL, LIMITS, type Kind } from "../shared.ts";
 import { useInbox } from "./inbox.ts";
 import { loadDraft, ownedQuizzes, saveDraft, withKey } from "./store.ts";
 
@@ -16,6 +16,14 @@ const HINT: Record<Kind, string> = {
   tet: "Cả nhà hiểu bạn cỡ nào",
   custom: "Đố gì cũng được",
 };
+
+/** Thứ tự và độ nổi: Bạn thân đứng đầu, tới Tết, còn lại như nhau. */
+const ORDER: Kind[] = ["friends", "tet", "trend", "couple", "custom"];
+const FACE: Partial<Record<Kind, { box: string; title: string; hint: string }>> = {
+  friends: { box: "bg-brand py-5 text-on-brand", title: "text-2xl", hint: "" },
+  tet: { box: "bg-tint-strong py-4", title: "text-xl", hint: "text-sm" },
+};
+const PLAIN = { box: "bg-tint py-3", title: "text-lg", hint: "text-sm text-soft" };
 
 /** Màn đầu của app RiêuPhen: chọn bộ câu hỏi. */
 export function RieuPhen() {
@@ -35,7 +43,7 @@ export function RieuPhen() {
     const questions = kind === "custom"
       ? Array.from({ length: LIMITS.minQuestions }, () => withKey({ text: "", options: ["", ""] }))
       : TEMPLATES[kind].slice(0, PRESELECTED).map(withKey);
-    saveDraft({ name, kind, questions, source });
+    saveDraft({ name, kind, questions, source, walk: kind === "trend" }); // đố trend có sẵn đáp án, vẫn cho lật từng thẻ
     go("/create");
   }
 
@@ -44,15 +52,18 @@ export function RieuPhen() {
       <h1>Đố gì đây?</h1>
       <p className="mt-1">Bạn đang là <b className="font-semibold">{name}</b>. <Link href={`/${source ? `?from=${source}` : ""}`} data-track="quiz-doi-ten" className="link">Đổi tên</Link></p>
       <div className="mt-4" data-track="quiz-bo">
-        <SlideList items={KINDS} onPick={start}>
-          {(k) => (
-            <span className={`slide-face flex w-full items-center rounded-xl px-4 ${k === "trend" ? "bg-brand py-5 text-on-brand" : "bg-tint py-3"}`}>
-              <span className="slide-text flex-1">
-                <span className={`block font-bold leading-snug ${k === "trend" ? "text-2xl" : "text-lg"}`}>{KIND_LABEL[k]}</span>
-                <span className={k === "trend" ? "" : "text-sm text-soft"}>{HINT[k]}</span>
+        <SlideList items={ORDER} onPick={start}>
+          {(k) => {
+            const face = FACE[k] ?? PLAIN;
+            return (
+              <span className={`slide-face flex w-full items-center rounded-xl px-4 ${face.box}`}>
+                <span className="slide-text flex-1">
+                  <span className={`block font-bold leading-snug ${face.title}`}>{KIND_LABEL[k]}</span>
+                  <span className={face.hint}>{HINT[k]}</span>
+                </span>
               </span>
-            </span>
-          )}
+            );
+          }}
         </SlideList>
       </div>
 

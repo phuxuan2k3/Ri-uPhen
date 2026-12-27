@@ -13,7 +13,7 @@ export const insight: Insight = {
     "ask-xem": "Xem ảnh hoặc nghe", "ask-tra-loi": "Trả lời", "ask-sua": "Sửa câu trả lời", "ask-xoa": "Xóa", "ask-chan": "Chặn", "ask-bao-cao": "Báo cáo",
     "ask-tao-rieng": "Tạo link của bạn", "ask-xoa-hop": "Xóa link", "ask-link-quan-ly": "Chép link quản lý", "ask-tin": "Mở một tin",
   },
-  api: ["/ask/boxes", "/ask/boxes/:id", "/ask/boxes/:id/push", "/ask/questions", "/ask/questions/:id", "/ask/questions/:id/media", "/ask/questions/:id/answer", "/ask/questions/:id/block", "/ask/questions/:id/report", "/ask/inbox"],
+  api: ["/ask/answers", "/ask/boxes/:id/push/sender", "/ask/boxes", "/ask/boxes/:id", "/ask/boxes/:id/push", "/ask/questions", "/ask/questions/:id", "/ask/questions/:id/media", "/ask/questions/:id/answer", "/ask/questions/:id/block", "/ask/questions/:id/report", "/ask/inbox"],
   funnels: [
     { id: "ask-tao", name: "Tạo link", steps: [["/ask", "Mở màn tạo"], ["ask-co-link", "Có link"], [["ask-gui-link", "ask-copy"], "Gửi hoặc copy link"]] },
     { id: "ask-hoi", name: "Hỏi", steps: [["/ask/:id", "Mở link"], ["ask-nut-gui", "Bấm Gửi"], ["ask-da-gui", "Gửi xong"]] },
