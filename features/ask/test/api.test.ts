@@ -150,3 +150,10 @@ it("người hỏi thấy tin khi được trả lời, máy khác thì không",
   expect((await sub(NA)).body).toEqual({ ok: true });
   expect((await sub(TI)).body).toEqual({ ok: false });
 });
+
+it("chủ đề không bắt buộc, có thì hiện cho người hỏi", async () => {
+  const made = (await call("POST", "/ask/boxes", { name: "Bơ", topic: "  Người yêu cũ  " })).body as { id: string };
+  expect(await view(made.id, "z".repeat(32))).toMatchObject({ topic: "Người yêu cũ" });
+  expect((await view((await create()).id, "z".repeat(32))).topic).toBe("");
+  expect((await call("POST", "/ask/boxes", { name: "Bơ", topic: "x".repeat(61) })).status).toBe(400);
+});

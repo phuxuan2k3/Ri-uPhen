@@ -6,7 +6,7 @@ import { Box } from "./Box.tsx";
 import { countNews, useInbox, watchInbox } from "./inbox.ts";
 import { useNotices } from "./Notices.tsx";
 import { Start } from "./Start.tsx";
-import { askedBoxes, ownedBox, senderKey } from "./store.ts";
+import { askedBoxes, ownedBoxes, senderKey } from "./store.ts";
 
 const Icon = () => (
   <svg viewBox="0 0 48 48" aria-hidden className="size-full" fill="none" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
@@ -29,7 +29,7 @@ export const ask: WebFeature = {
   useNotices,
   footer: "Câu hỏi tự xóa sau 14 ngày.",
   start() {
-    addPushTargets(() => (ownedBox() ? [{ path: `/ask/boxes/${ownedBox()!.id}/push`, token: ownedBox()!.token }] : []));
+    addPushTargets(() => ownedBoxes().map((b) => ({ path: `/ask/boxes/${b.id}/push`, token: b.token })));
     addPushTargets(() => askedBoxes().map((id) => ({ path: `/ask/boxes/${id}/push/sender`, token: senderKey() })));
     watchInbox();
     answers.watch();

@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { request } from "../../../core/web/request.ts";
 import { load, save } from "../../../core/web/storage.ts";
 import type { AskInbox } from "../shared.ts";
-import { forgetBox, ownedBox } from "./store.ts";
+import { forgetBox, ownedBoxes } from "./store.ts";
 
 // Hộp tin dùng chung cho cái chuông, icon app và trang Thông báo.
 const EMPTY: AskInbox = { fresh: {}, items: [], alive: [], now: 0 };
@@ -14,21 +14,25 @@ function set(next: AskInbox) {
 }
 
 export const seenAt = () => load<number>("ask:seen", 0);
+/** Mỗi link nhớ riêng đã xem tới đâu, mở link này không làm mất số mới của link khác. */
+const seenOf = (id: string) => load<number>(`ask:seen:${id}`, seenAt());
 
 export async function refreshInbox(): Promise<AskInbox> {
-  const mine = ownedBox();
-  if (mine) {
-    const next = await request<AskInbox>("POST", "/ask/inbox", { data: { boxes: [{ id: mine.id, token: mine.token, since: seenAt() }] } });
-    if (!next.alive.includes(mine.id)) forgetBox(mine.id); // đã tự xóa
+  const mine = ownedBoxes();
+  if (mine.length) {
+    const next = await request<AskInbox>("POST", "/ask/inbox", { data: { boxes: mine.map((b) => ({ id: b.id, token: b.token, since: seenOf(b.id) })) } });
+    for (const b of mine) if (!next.alive.includes(b.id)) forgetBox(b.id); // đã tự xóa
     set(next);
   } else if (inbox.items.length) set(EMPTY);
   return inbox;
 }
 
-/** Đánh dấu đã xem tới giờ now (giờ máy chủ). */
-export function markSeen(now: number) {
-  save("ask:seen", now);
-  set({ ...inbox, fresh: {} });
+/** Đánh dấu đã xem tới giờ now (giờ máy chủ). Không nói link nào là xem hết ở trang Thông báo. */
+export function markSeen(now: number, box?: string) {
+  if (!box) save("ask:seen", now);
+  for (const b of ownedBoxes()) if (!box || b.id === box) save(`ask:seen:${b.id}`, now);
+  const { [box ?? ""]: _, ...rest } = inbox.fresh;
+  set({ ...inbox, fresh: box ? rest : {} });
 }
 
 export const useInbox = () => useSyncExternalStore((notify) => {

@@ -54,3 +54,7 @@ Những chỗ bản nháp đầu làm sai hoặc thiếu, đã sửa ở trên:
 4. Ẩn danh dễ thành chỗ bắt nạt. Thêm chặn, báo cáo, tự xóa.
 
 **Còn ngỏ, chủ dự án cân nhắc:** nội dung do người lạ đăng công khai có thể thuộc diện quản lý của Nghị định 147/2024 (giống Chợ Phèn). Ẩn danh cũng dễ thu hút người dưới 16 tuổi. Cách giới hạn theo máy chỉ cản được người phá bình thường; xóa dữ liệu trình duyệt là qua được.
+
+## Đổi 27/12/2026 (chủ dự án yêu cầu)
+- Một máy mở được tới 10 link, mỗi link một chủ đề (không bắt buộc, có nút xáo chủ đề). `/ask` là danh sách link và ô tạo, `/ask/:id` là chi tiết.
+- Gửi xong có màn thư bay đi thay cho dòng chữ.

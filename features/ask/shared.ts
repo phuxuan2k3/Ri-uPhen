@@ -3,6 +3,8 @@ import { cleanText, parseName, textProblem, type Problem } from "../../core/text
 // Kiểu dữ liệu và luật dùng chung cho cả giao diện lẫn API.
 
 export const LIMITS = {
+  topic: 60,
+  boxes: 10, // số link một máy giữ cùng lúc
   question: 300,
   answer: 500,
   photoBytes: 200 * 1024,
@@ -31,6 +33,7 @@ export interface Question {
 }
 export interface BoxView {
   id: string;
+  topic: string;
   name: string;
   owner: boolean;
   /** Hồ sơ của chủ link. Người hỏi thì không bao giờ có. */
@@ -46,6 +49,13 @@ export interface AskInbox { fresh: Record<string, number>; items: { box: string;
 export interface AnswerNews { box: string; name: string; answer: string; at: number }
 
 const clean = (value: unknown) => cleanText(typeof value === "string" ? value.replace(/\p{Cs}/gu, "") : value);
+
+/** Chủ đề không bắt buộc. */
+export function parseTopic(value: unknown): { topic: string } | { problem: Problem } {
+  const topic = clean(value);
+  const message = topic ? textProblem(topic, "Chủ đề", LIMITS.topic) : null;
+  return message ? { problem: { message } } : { topic };
+}
 
 export function parseQuestion(value: unknown, hasMedia: boolean): { text: string } | { problem: Problem } {
   const text = clean(value);

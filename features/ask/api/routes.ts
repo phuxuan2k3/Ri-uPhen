@@ -3,9 +3,9 @@ import { body, DAY, randomId, sha256, type App } from "../../../core/api.ts";
 import { personOf } from "../../../core/people.ts";
 import { isPushEndpoint, sendPush } from "../../../core/push.ts";
 import { mediaType } from "../../../core/media.ts";
-import { LIMITS, parseAnswer, parseName, parseQuestion, type AnswerNews, type AskInbox, type BoxView, type MediaKind, type Question } from "../shared.ts";
+import { LIMITS, parseAnswer, parseName, parseQuestion, parseTopic, type AnswerNews, type AskInbox, type BoxView, type MediaKind, type Question } from "../shared.ts";
 
-export interface BoxRow { id: string; owner_hash: string; owner_name: string }
+export interface BoxRow { id: string; owner_hash: string; owner_name: string; topic: string }
 interface QuestionRow { id: string; box_id: string; sender_hash: string; text: string; media: MediaKind; answer: string | null; answered_at: number | null; created_at: number; reports: number }
 
 const KEY = /^[a-z0-9]{32}$/;
@@ -14,7 +14,7 @@ const keyOf = (c: Context<App>) => c.req.header("x-owner-token") ?? "";
 const senderHash = (key: string, box: string) => sha256(`${box}|${key}`);
 const isOwner = async (c: Context<App>, box: BoxRow) => (await sha256(keyOf(c))) === box.owner_hash;
 
-export const findBox = (db: D1Database, id: string) => db.prepare("SELECT id, owner_hash, owner_name FROM ask_boxes WHERE id = ?").bind(id).first<BoxRow>();
+export const findBox = (db: D1Database, id: string) => db.prepare("SELECT id, owner_hash, owner_name, topic FROM ask_boxes WHERE id = ?").bind(id).first<BoxRow>();
 
 const NO_BOX = { message: "Link hỏi này không còn nữa" };
 const NO_QUESTION = { message: "Câu này không còn nữa" };
@@ -50,11 +50,13 @@ routes.post("/ask/boxes", async (c) => {
   const input = await body(c);
   const named = parseName(input.name);
   if ("problem" in named) return c.json(named.problem, 400);
+  const about = parseTopic(input.topic);
+  if ("problem" in about) return c.json(about.problem, 400);
   const id = randomId(8), token = randomId(32), now = Date.now();
   const source = typeof input.source === "string" && /^[a-z0-9]{8}$/.test(input.source) ? input.source : null;
   const person = await personOf(c.env.DB, input.me);
-  await c.env.DB.prepare("INSERT INTO ask_boxes (id, owner_hash, owner_name, source_id, created_at, active_at, owner_person) VALUES (?1, ?2, ?3, ?4, ?5, ?5, ?6)")
-    .bind(id, await sha256(token), named.name, source, now, person?.id ?? null).run();
+  await c.env.DB.prepare("INSERT INTO ask_boxes (id, owner_hash, owner_name, source_id, created_at, active_at, owner_person, topic) VALUES (?1, ?2, ?3, ?4, ?5, ?5, ?6, ?7)")
+    .bind(id, await sha256(token), named.name, source, now, person?.id ?? null, about.topic).run();
   return c.json({ id, token }, 201);
 });
 
@@ -72,7 +74,7 @@ routes.get("/ask/boxes/:id", async (c) => {
   const host = await c.env.DB.prepare("SELECT p.id, p.avatar_rev AS avatar FROM ask_boxes b JOIN core_people p ON p.id = b.owner_person WHERE b.id = ?").bind(box.id).first<{ id: string; avatar: number }>();
   const view: BoxView = {
     ...(host && { host }),
-    id: box.id, name: box.owner_name, owner, now: Date.now(),
+    id: box.id, name: box.owner_name, topic: box.topic, owner, now: Date.now(),
     answered: answered!.results.filter((q) => owner || q.reports < LIMITS.reports).map((q) => show(q, owner)),
     waiting: waiting!.results.map((q) => show(q, owner)),
   };
@@ -186,7 +188,7 @@ routes.post("/ask/boxes/:id/push", async (c) => {
 /** Câu mới chờ trả lời trong hộp của máy này. */
 routes.post("/ask/inbox", async (c) => {
   const { boxes } = await body(c);
-  const asked = JSON.stringify(await Promise.all((Array.isArray(boxes) ? boxes.slice(0, 5) : []).map(async (b: Record<string, unknown> | null) =>
+  const asked = JSON.stringify(await Promise.all((Array.isArray(boxes) ? boxes.slice(0, LIMITS.boxes) : []).map(async (b: Record<string, unknown> | null) =>
     ({ id: String(b?.id), hash: await sha256(String(b?.token)), since: Number(b?.since) || 0 }))));
   const mine = `WITH mine AS (SELECT b.id, j.value ->> 'since' AS since FROM json_each(?1) j JOIN ask_boxes b ON b.id = j.value ->> 'id' AND b.owner_hash = j.value ->> 'hash')`;
   const query = (sql: string) => c.env.DB.prepare(`${mine} ${sql}`).bind(asked);

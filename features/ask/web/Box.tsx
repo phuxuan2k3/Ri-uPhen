@@ -12,7 +12,7 @@ import { LIMITS, MEDIA_LABEL, type BoxView } from "../shared.ts";
 import { AskForm } from "./AskForm.tsx";
 import { OwnerCard, PublicCard } from "./Cards.tsx";
 import { markSeen } from "./inbox.ts";
-import { forgetBox, keyFor, linkToken, ownedBox, rememberAsked, rememberBox } from "./store.ts";
+import { forgetBox, keyFor, linkToken, ownedBoxes, rememberAsked, rememberBox } from "./store.ts";
 
 /** Một hộp hỏi: chủ hộp trả lời, người khác hỏi và đọc. */
 export function Box({ id }: { id: string }) {
@@ -27,11 +27,11 @@ export function Box({ id }: { id: string }) {
     let next = await request<BoxView>("GET", `/ask/boxes/${id}`, { token: token || keyFor(id) });
     if (token) {
       // Máy này nhận quyền quản lý, rồi giấu mã khỏi thanh địa chỉ để lỡ chép địa chỉ gửi đi cũng không lộ
-      if (next.owner) rememberBox({ id, token, name: next.name, createdAt: next.now });
+      if (next.owner) rememberBox({ id, token, name: next.name, topic: next.topic, createdAt: next.now });
       history.replaceState(history.state, "", location.pathname + location.search);
       if (!next.owner) next = await request<BoxView>("GET", `/ask/boxes/${id}`, { token: keyFor(id) });
     }
-    if (next.owner) markSeen(next.now);
+    if (next.owner) markSeen(next.now, id);
     setBox(next);
     return next;
   }, [id]);
@@ -58,7 +58,7 @@ export function Box({ id }: { id: string }) {
   ) : <p role="status" className="text-lg">Đang mở…</p>;
 
   const token = keyFor(id), url = `${location.origin}/ask/${id}`, reload = () => void refresh().catch((err) => setError(messageOf(err)));
-  const mine = ownedBox();
+  const mine = ownedBoxes().length > 0;
 
   async function share() {
     track("ask-gui-link");
@@ -68,7 +68,8 @@ export function Box({ id }: { id: string }) {
 
   if (box.owner) return (
     <>
-      <h1>Link hỏi của bạn</h1>
+      <Link data-track="ask-ve-ds" href="/ask" className="link">← Các link của bạn</Link>
+      <h1 className="break-words">{box.topic || "Link hỏi của bạn"}</h1>
       <div className="sheet mt-4">
         <label htmlFor="ask-link" className="font-semibold">Link hỏi lén</label>
         <input id="ask-link" readOnly value={url} className="field mt-2" onFocus={(e) => e.target.select()} />
@@ -104,7 +105,8 @@ export function Box({ id }: { id: string }) {
     <>
       {box.host && <p className="mb-2"><PersonAvatar person={box.host.id} name={box.name} rev={box.host.avatar} className="size-16 text-2xl" /></p>}
       <h1 className="break-words">Hỏi lén {box.name}</h1>
-      <AskForm box={id} onSent={() => {
+      {box.topic && <p className="mt-2 break-words text-xl font-bold text-ink">Chủ đề: {box.topic}</p>}
+      <AskForm box={id} to={box.name} onSent={() => {
         rememberAsked(id);
         reload();
         if (pushState() === "on") enablePush().catch(() => { /* vẫn còn cái chuông trong app */ });
@@ -120,7 +122,7 @@ export function Box({ id }: { id: string }) {
       )}
       {box.answered.length > 0 && <h2 className="mt-6">Đã trả lời</h2>}
       <ul className="mt-2 space-y-3">{box.answered.map((q) => <PublicCard key={q.id} q={q} now={box.now} token={token} host={box.name} />)}</ul>
-      <Link data-track="ask-tao-rieng" href={mine ? `/ask/${mine.id}` : `/ask?from=${id}`} className="btn-line mt-6 w-full">{mine ? "Link của bạn" : "Tạo link của bạn"}</Link>
+      <Link data-track="ask-tao-rieng" href={mine ? "/ask" : `/ask?from=${id}`} className="btn-line mt-6 w-full">{mine ? "Link của bạn" : "Tạo link của bạn"}</Link>
     </>
   );
 }
