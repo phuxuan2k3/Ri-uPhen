@@ -265,15 +265,19 @@ it("bot chỉ nói khi được tag, hoặc khi người thật im 15 phút thì
     const say = async (text: string) => { later(5000); await act(a, { t: "say", cid: `cid${Date.now()}`, text }); await Promise.all(done.splice(0)); };
     const bots = () => a.box.flatMap((e) => (e.t === "msg" && e.m.who.id.startsWith("bot:") ? [e.m] : []));
     const ring = async (ms: number) => { later(ms); await act(a, { t: "typing" }); await room.alarm(); };
+    await say("một mình tui hả"); // phòng chỉ có một người thì không tag cũng đáp
+    expect(bots().map((m) => m.who.name)).toEqual(["Tí Cà Khịa (bot)"]);
+    await join("b".repeat(20), "Bê"); // có hai người thì phải tag
+    const alone = bots().length;
     await say("alo có ai không");
     await say("tính sao đây"); // không tag, "tính" không phải "Tí"
     await say("@tính ơi");
-    expect(bots()).toHaveLength(0);
+    expect(bots()).toHaveLength(alone);
     await say("@Tí đâu rồi");
-    expect(bots().map((m) => [m.who.name, m.text])).toEqual([["Tí Cà Khịa (bot)", "seen là một dạng tự do đó"]]);
+    expect(bots().slice(alone).map((m) => [m.who.name, m.text])).toEqual([["Tí Cà Khịa (bot)", "seen là một dạng tự do đó"]]);
     answer = "";
     await say("@Mận @Tí trả lời coi"); // AI hỏng vẫn phải rep
-    expect(bots().map((m) => m.who.name).slice(1).sort()).toEqual(["Mận Triết Lý (bot)", "Tí Cà Khịa (bot)"]);
+    expect(bots().map((m) => m.who.name).slice(alone + 1).sort()).toEqual(["Mận Triết Lý (bot)", "Tí Cà Khịa (bot)"]);
     answer = "cãi nè";
     const before = bots().length;
     await ring(5 * 60_000);
