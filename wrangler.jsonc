@@ -22,6 +22,8 @@
   // Tính theo IP. Để rộng vì mạng 4G và wifi quán có nhiều người dùng chung một IP
   "ratelimits": [
     { "name": "WRITE_LIMIT", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } },
+    // Lượt đọc: chặn một mạng gọi dồn dập. Để rất rộng vì app tự hỏi tin mới liên tục
+    { "name": "READ_LIMIT", "namespace_id": "1005", "simple": { "limit": 600, "period": 60 } },
     { "name": "IMAGE_LIMIT", "namespace_id": "1002", "simple": { "limit": 40, "period": 60 } },
     // Mở phòng chat riêng: mỗi phòng là một kho dữ liệu nên giữ chặt
     { "name": "ROOM_LIMIT", "namespace_id": "1003", "simple": { "limit": 6, "period": 60 } },

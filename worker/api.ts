@@ -21,8 +21,9 @@ const bigger = new Map(FEATURES.flatMap((f) => Object.entries(f.bodyLimits ?? {}
 const ownLimit = new Set(FEATURES.flatMap((f) => f.ownLimit ?? []));
 api.use((c, next) => (bigger.get(c.req.path) ?? textLimit)(c, next));
 api.use(async (c, next) => {
-  if (c.req.method !== "GET" && !ownLimit.has(c.req.path)) {
-    const { success } = await c.env.WRITE_LIMIT.limit({ key: c.req.header("cf-connecting-ip") ?? "local" });
+  if (!ownLimit.has(c.req.path)) {
+    const limit = c.req.method === "GET" ? c.env.READ_LIMIT : c.env.WRITE_LIMIT;
+    const { success } = await limit.limit({ key: c.req.header("cf-connecting-ip") ?? "local" });
     if (!success) return c.json({ message: "Bạn thao tác nhanh quá, chờ một phút rồi thử lại nhé" }, 429);
   }
   await next();
