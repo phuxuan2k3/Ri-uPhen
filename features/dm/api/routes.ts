@@ -1,5 +1,6 @@
 import { Hono, type Context } from "hono";
 import { body, DAY, type App } from "../../../core/api.ts";
+import { REACTIONS } from "../../../core/reactions.ts";
 import { fromBase64, mediaType } from "../../../core/media.ts";
 import { personOf, type Person } from "../../../core/people.ts";
 import { isPushEndpoint, sendPush } from "../../../core/push.ts";
@@ -67,10 +68,11 @@ routes.get("/dm/with/:id", async (c) => {
   const them = await findPerson(c.env.DB, c.req.param("id"));
   if (!them || them.id === me.id) return c.json(NO_ONE, 404);
   const { results } = await c.env.DB.prepare(
-    `SELECT id, from_id = ?1 AS mine, text, media, created_at AS at FROM dm_messages
+    `SELECT id, from_id = ?1 AS mine, text, media, created_at AS at,
+       COALESCE(CASE WHEN from_id = ?1 THEN react_from ELSE react_to END, -1) AS my, COALESCE(CASE WHEN from_id = ?1 THEN react_to ELSE react_from END, -1) AS their FROM dm_messages
      WHERE (from_id = ?1 AND to_id = ?2) OR (from_id = ?2 AND to_id = ?1) ORDER BY id DESC LIMIT 100`,
   ).bind(me.id, them.id).all<Line>();
-  const talk: Talk = { them, blocked: !!(await blocks(c.env.DB, me.id, them.id)), state: stateOf(await findLink(c.env.DB, me.id, them.id), me.id), messages: results.reverse().map((m) => ({ ...m, mine: !!m.mine })) };
+  const talk: Talk = { them, blocked: !!(await blocks(c.env.DB, me.id, them.id)), state: stateOf(await findLink(c.env.DB, me.id, them.id), me.id), messages: results.reverse().map((m) => ({ ...m, mine: !!m.mine, reacts: REACTIONS.map((_, r) => Number(m.my === r) + Number(m.their === r)) })) };
   return c.json(talk);
 });
 
@@ -140,6 +142,21 @@ routes.get("/dm/media/:id", async (c) => {
     .bind(Number(c.req.param("id")) || 0, me.id).first<{ data: ArrayBuffer | number[]; media_type: string }>();
   if (!row) return c.json({ message: "Không còn file này" }, 404);
   return c.body(new Uint8Array(row.data), 200, { "Content-Type": row.media_type, "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'" });
+});
+
+/** Thả hoặc gỡ (r = -1) cảm xúc ở một tin của cuộc nhắn đã nhận nhau. */
+routes.put("/dm/react/:id", async (c) => {
+  const me = await whoami(c);
+  if (!me) return c.json(NO_ME, 401);
+  const { r } = await body(c);
+  if (typeof r !== "number" || !Number.isInteger(r) || r < -1 || r >= REACTIONS.length) return c.json({ message: "Không có cảm xúc này" }, 400);
+  const done = await c.env.DB.prepare(
+    `UPDATE dm_messages SET react_from = CASE WHEN from_id = ?2 THEN ?3 ELSE react_from END, react_to = CASE WHEN to_id = ?2 THEN ?3 ELSE react_to END
+     WHERE id = ?1 AND (from_id = ?2 OR to_id = ?2)
+       AND EXISTS (SELECT 1 FROM dm_links WHERE accepted_at IS NOT NULL AND low = MIN(from_id, to_id) AND high = MAX(from_id, to_id))
+       AND NOT EXISTS (SELECT 1 FROM dm_blocks WHERE (owner_id = from_id AND blocked_id = to_id) OR (owner_id = to_id AND blocked_id = from_id))`,
+  ).bind(Number(c.req.param("id")) || 0, me.id, r < 0 ? null : r).run();
+  return done.meta.changes ? c.json({ ok: true }) : c.json({ message: "Không thả được ở tin này" }, 404);
 });
 
 routes.put("/dm/blocks/:id", async (c) => {

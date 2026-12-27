@@ -6,6 +6,7 @@ import { CommentBar } from "../../../core/web/CommentBar.tsx";
 import { haptic } from "../../../core/web/feel.ts";
 import { Camera, Crab } from "../../../core/web/icons.tsx";
 import { base64, useObjectUrl } from "../../../core/web/media.ts";
+import { ReactionChips, ReactorSheet } from "../../../core/web/Reactions.tsx";
 import { PhotoButton } from "../../../core/web/PhotoButton.tsx";
 import { compress } from "../../../core/web/photo.ts";
 import { canRecord, Recorder } from "../../../core/web/Recorder.tsx";
@@ -18,11 +19,11 @@ import { load, save } from "../../../core/web/storage.ts";
 import { useViewHeight } from "../../../core/web/viewport.ts";
 import { markRead } from "./unread.ts";
 import { track } from "../../../core/web/track.ts";
-import { LIMITS, messageProblem, nameOf, PUBLIC_ROOM, REACTIONS, tidy, typingLine, type Message } from "../shared.ts";
+import { LIMITS, messageProblem, nameOf, PUBLIC_ROOM, tidy, typingLine, type Message } from "../shared.ts";
 import { Connection } from "./connection.ts";
-import { MessageSheet, Reaction, type Action } from "./MessageSheet.tsx";
+import { MessageSheet, type Action } from "./MessageSheet.tsx";
 import { NameSheet } from "./NameSheet.tsx";
-import { linesOf, reactsLabel, type Pending, type Stop } from "./state.ts";
+import { linesOf, type Pending, type Stop } from "./state.ts";
 import { deviceKey, loadBlocked, randomKey, saveBlocked, visitRoom } from "./store.ts";
 
 const STOPS: Record<Stop, { title: string; text: string; mood: "cry" | "dead" | "sweat"; button: "new" | "name" }> = {
@@ -91,6 +92,7 @@ export function Room({ id }: { id: string }) {
 
   const [file, setFile] = useState<{ kind: "photo" | "audio"; blob: Blob; cid: string } | null>(null);
   const fileUrl = useObjectUrl(file?.blob ?? null);
+  const [whoOf, setWhoOf] = useState(0);
   const [sending, setSending] = useState(false);
   const pick = (kind: "photo" | "audio", blob: Blob) => { setFile({ kind, blob, cid: randomKey(12) }); setProblem(""); };
   async function sendFile() {
@@ -244,11 +246,8 @@ export function Room({ id }: { id: string }) {
                     {m.text}
                   </button>
                   )}
-                  {m.reacts.some(Boolean) && (
-                    <p aria-label={reactsLabel(m.reacts)} className={`pop relative z-1 -mt-1.5 flex gap-2 rounded-full border border-line bg-surface px-2 text-sm leading-6 ${mine ? "mr-2" : "ml-2"}`}>
-                      {REACTIONS.map((x, r) => (m.reacts[r] ? <span key={x.label} aria-hidden className={m.mine === r ? "font-bold" : ""}><Reaction r={r} /> {m.reacts[r]}</span> : null))}
-                    </p>
-                  )}
+                  <ReactionChips reacts={m.reacts} mine={m.mine} code="chat-tha-tim" className={mine ? "mr-2" : "ml-2"}
+                    onReact={(r) => link.act({ t: "react", id: m.id, r })} onWho={() => { setWhoOf(m.id); link.act({ t: "who", id: m.id }); }} />
                 </div>
               );
             })}
@@ -313,6 +312,7 @@ export function Room({ id }: { id: string }) {
 
       {live && <MessageSheet m={live} mine={live.who.id === s.me?.id} owner={!!s.room?.owner} onClose={() => setPicked(null)} onAction={act}
         onReact={(r) => { link.act({ t: "react", id: live.id, r }); setPicked(null); }} />}
+      {whoOf > 0 && <ReactorSheet list={s.who?.id === whoOf ? s.who.list : null} onClose={() => setWhoOf(0)} />}
       {naming && <NameSheet name={name} onClose={() => setNaming(false)} onSave={rename} />}
     </div>
   );

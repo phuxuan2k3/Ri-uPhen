@@ -1,3 +1,4 @@
+import { REACTIONS, type Reactor } from "../../core/reactions.ts";
 import { cleanText, textProblem } from "../../core/text.ts";
 
 // Kiểu dữ liệu và luật dùng chung cho cả giao diện lẫn máy chủ. Máy chủ mới là nơi quyết định, giao diện chỉ báo sớm.
@@ -22,14 +23,7 @@ export const LIMITS = {
   mediaKept: 30, // phòng chỉ giữ chừng này file mới nhất
 } as const;
 
-/** Năm cảm xúc. Mục đầu vẽ bằng con cua của app. */
-export const REACTIONS = [
-  { label: "Cua khen", emoji: "" },
-  { label: "Cười xỉu", emoji: "😂" },
-  { label: "Thương", emoji: "❤️" },
-  { label: "Khóc thét", emoji: "😭" },
-  { label: "Chết lặng", emoji: "💀" },
-] as const;
+export { REACTIONS };
 
 export interface Who {
   /** Hồ sơ dùng chung và phiên bản ảnh, để hiện ảnh và xin nhắn riêng. */
@@ -68,6 +62,7 @@ export type FromServer =
   | { t: "no"; cid: string; why: string; /** Chờ chừng này mili giây rồi tự gửi lại, 0 là gửi lại cũng không được. */ wait: number }
   | { t: "note"; text: string }
   | { t: "react"; id: number; by: string; r: number; reacts: number[] }
+  | { t: "who"; id: number; list: Reactor[] }
   | { t: "gone"; ids: number[] }
   | { t: "typing"; who: Who }
   | { t: "online"; n: number }
@@ -78,6 +73,7 @@ export type FromClient =
   | { t: "say"; cid: string; text: string }
   | { t: "typing" }
   | { t: "react"; id: number; r: number }
+  | { t: "who"; id: number }
   | { t: "report"; id: number }
   | { t: "del"; id: number }
   | { t: "kick"; by: string }

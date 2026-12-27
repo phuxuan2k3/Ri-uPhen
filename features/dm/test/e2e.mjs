@@ -64,6 +64,15 @@ try {
   await owner.getByLabel("Tin DM").fill("tại bạn tối cổ");
   await button(owner, "Gửi").click();
   await player.getByRole("listitem").filter({ hasText: "tại bạn tối cổ" }).waitFor();
+  // Thả cảm xúc, người kia chạm để thả theo, nhấn giữ để xem ai thả
+  await button(player, "tại bạn tối cổ").click();
+  await button(player, "Thương").click();
+  await button(owner, "Thương: 1").click();
+  await button(player, "Thương: 2").click({ delay: 700 });
+  await player.getByRole("dialog", { name: "Ai đã thả cảm xúc" }).getByText("Bống Chủ").waitFor();
+  await shot(player, "2-ai-tha");
+  await player.keyboard.press("Escape");
+  await button(player, "Thương: 2").waitFor();
   // Đã nhận DM thì gửi được ảnh, người kia chạm mới xem
   await owner.getByLabel("Gửi ảnh").setInputFiles({ name: "b.png", mimeType: "image/png", buffer: png });
   await button(owner, "Gửi ảnh").click();

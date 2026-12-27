@@ -149,6 +149,9 @@ it("cảm xúc: mỗi người một cái, đổi được, bỏ được", asyn
   later(1000);
   await act(b, { t: "react", id: m.id, r: 2 });
   expect(last(a, "react").reacts).toEqual([0, 0, 1, 0, 0]);
+  await act(a, { t: "who", id: m.id });
+  expect(last(a, "who")).toMatchObject({ id: m.id, list: [{ r: 2 }] });
+  expect(last(a, "who").list[0].name).not.toBe("Người đã rời phòng");
   nap();
   expect(last(await join("binh"), "hi").messages[0]).toMatchObject({ reacts: [0, 0, 1, 0, 0], mine: 2 });
   await act(sockets.at(-1)!, { t: "react", id: m.id, r: -1 });

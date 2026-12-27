@@ -82,3 +82,21 @@ it("ảnh, ghi âm: nhận DM rồi mới gửi, chỉ hai người lấy đư�
   expect([res.status, res.headers.get("content-type"), (await res.arrayBuffer()).byteLength]).toEqual([200, "image/jpeg", 503]);
   expect((await get(C)).status).toBe(404);
 });
+
+it("cảm xúc: hai người thả được, người ngoài thì không", async () => {
+  await env.DB.batch(["dm_messages", "dm_links", "dm_blocks"].map((t) => env.DB.prepare(`DELETE FROM ${t}`)));
+  const a = await join(A, "Bơ"), b = await join(B, "Na");
+  await join(C, "Ti");
+  await call("POST", `/dm/with/${b}`, A, { text: "ê" });
+  const first = async (key: string, other: string) => (await call("GET", `/dm/with/${other}`, key)).body.messages[0];
+  const { id } = await first(A, b);
+  expect((await call("PUT", `/dm/react/${id}`, B, { r: 1 })).status).toBe(404); // chưa đồng ý
+  await call("PUT", `/dm/requests/${a}`, B, { accept: true });
+  expect((await call("PUT", `/dm/react/${id}`, B, { r: 1 })).status).toBe(200);
+  expect((await call("PUT", `/dm/react/${id}`, A, { r: 1 })).status).toBe(200);
+  expect(await first(A, b)).toMatchObject({ reacts: [0, 2, 0, 0, 0], my: 1, their: 1 });
+  expect((await call("PUT", `/dm/react/${id}`, A, { r: -1 })).status).toBe(200);
+  expect(await first(B, a)).toMatchObject({ reacts: [0, 1, 0, 0, 0], my: 1, their: -1 });
+  expect((await call("PUT", `/dm/react/${id}`, C, { r: 2 })).status).toBe(404);
+  expect((await call("PUT", `/dm/react/${id}`, A, { r: 9 })).status).toBe(400);
+});

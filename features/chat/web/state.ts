@@ -1,4 +1,5 @@
-import { CLOSE, LIMITS, nameOf, REACTIONS, type FromServer, type Message, type RoomInfo, type Who } from "../shared.ts";
+import type { Reactor } from "../../../core/reactions.ts";
+import { CLOSE, LIMITS, nameOf, type FromServer, type Message, type RoomInfo, type Who } from "../shared.ts";
 
 // Trạng thái một phòng trên máy và cách nó đổi theo gói tin từ máy chủ. Hàm thuần, không đụng tới trình duyệt.
 
@@ -17,6 +18,8 @@ export interface RoomState {
   outbox: Pending[];
   typing: { who: Who; until: number }[];
   note: string;
+  /** Danh sách người thả cảm xúc vừa hỏi. */
+  who?: { id: number; list: Reactor[] };
 }
 export const EMPTY: RoomState = { link: "opening", stop: "", room: null, me: null, online: 0, messages: [], outbox: [], typing: [], note: "" };
 
@@ -42,6 +45,7 @@ export function apply(s: RoomState, e: FromServer, now: number): RoomState {
     }
     case "no": return e.wait ? s : { ...s, outbox: s.outbox.map((p) => (p.cid === e.cid ? { ...p, why: e.why, refused: true } : p)) };
     case "react": return { ...s, messages: s.messages.map((m) => (m.id === e.id ? { ...m, reacts: e.reacts, mine: e.by === s.me?.id ? e.r : m.mine } : m)) };
+    case "who": return { ...s, who: { id: e.id, list: e.list } };
     case "gone": return { ...s, messages: s.messages.filter((m) => !e.ids.includes(m.id)) };
     case "typing": return { ...s, typing: [...s.typing.filter((t) => t.who.id !== e.who.id), { who: e.who, until: now + LIMITS.typingFor }] };
     case "online": return { ...s, online: e.n };
@@ -67,5 +71,3 @@ export function clock(at: number, now: number): string {
   const d = new Date(at), hm = `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
   return d.toDateString() === new Date(now).toDateString() ? hm : `Hôm qua ${hm}`;
 }
-/** "3 cười xỉu, 1 thương" cho trình đọc màn hình. */
-export const reactsLabel = (reacts: number[]) => reacts.map((n, i) => (n ? `${n} ${REACTIONS[i]!.label.toLowerCase()}` : "")).filter(Boolean).join(", ");

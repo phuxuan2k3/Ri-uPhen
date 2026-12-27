@@ -150,6 +150,7 @@ export class ChatRoom implements DurableObject {
         return this.tell({ t: "typing", who: seat.who }, by);
       }
       case "react": return this.react(seat, data);
+      case "who": return this.who(ws, seat, data.id);
       case "report": return this.report(ws, seat, data.id);
       case "del": return this.remove(seat.owner ? this.messages.filter((m) => m.id === data.id) : []);
       case "kick": return this.kick(seat, data.by);
@@ -386,6 +387,17 @@ export class ChatRoom implements DurableObject {
     this.acted.add(by, now);
     this.acted.add(seat.ip, now);
     return true;
+  }
+
+  /** Ai đã thả cảm xúc ở một tin, chỉ trả cho người hỏi. */
+  private who(ws: WebSocket, seat: Seat, id: unknown) {
+    const m = this.find(id);
+    if (!m || !this.mayAct(seat)) return;
+    const list = Object.entries(m.reacts).map(([by, r]) => {
+      const [member] = this.rows<{ name: string; tag: number }>("SELECT name, tag FROM members WHERE id = ?", by);
+      return { name: member ? nameOf(member) : "Người đã rời phòng", r };
+    });
+    this.send(ws, { t: "who", id: m.id, list });
   }
 
   private react(seat: Seat, data: Record<string, unknown>) {

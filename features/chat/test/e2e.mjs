@@ -192,6 +192,15 @@ try {
   await shot(owner, "4-sheet");
   await button(owner, "Cười xỉu").click();
   await guest.getByLabel("1 cười xỉu").waitFor();
+  // Như Messenger: chạm vào cảm xúc là thả theo, chạm lại là gỡ, nhấn giữ là xem ai thả
+  await button(guest, "Cười xỉu: 1").click();
+  await button(owner, "Cười xỉu: 2").waitFor();
+  await button(guest, "Cười xỉu: 2").click();
+  await button(guest, "Cười xỉu: 1").click({ delay: 700 });
+  await guest.getByRole("dialog", { name: "Ai đã thả cảm xúc" }).getByRole("listitem").waitFor();
+  await shot(guest, "4-ai-tha");
+  await guest.keyboard.press("Escape");
+  await button(guest, "Cười xỉu: 1").waitFor();
   await bubble(guest, "alo alo").click();
   await shot(guest, "4-sheet-noel");
   assert.equal(await button(guest, "Xóa tin này").count(), 0, "người thường không có nút xóa");
