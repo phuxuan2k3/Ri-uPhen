@@ -1,6 +1,6 @@
 import { cleanText, textProblem, type Problem } from "../../core/text.ts";
 
-export const LIMITS = { text: 500, keepDays: 7, perDay: 200, requests: 20, profileDays: 90 } as const;
+export const LIMITS = { text: 500, keepDays: 7, perDay: 200, requests: 20, pending: 3, profileDays: 90 } as const;
 
 export interface Other { id: string; name: string; avatar: number }
 export interface Line { id: number; mine: boolean; text: string; at: number }

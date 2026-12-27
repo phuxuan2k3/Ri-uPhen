@@ -10,8 +10,6 @@ export function forgetBox(id: string) {
   save("ask:seen", null);
 }
 
-/** Link quản lý: mã nằm sau dấu # nên không bị gửi lên máy chủ hay ghi vào log truy cập. */
-export const manageLink = (box: OwnedBox) => `${location.origin}/ask/${box.id}#${box.token}`;
 export const linkToken = () => (/^#[a-z0-9]{32}$/.test(location.hash) ? location.hash.slice(1) : "");
 
 /** Mã của máy này khi đi hỏi, để xem lại câu mình đã gửi. */

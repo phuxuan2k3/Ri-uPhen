@@ -29,12 +29,18 @@ const join = async (key: string, name: string) => (await call("POST", "/me", key
 it("hai người nhắn nhau, người thứ ba không đọc được, chặn thì tin không tới", async () => {
   const a = await join(A, "Bơ"), b = await join(B, "Na");
   await join(C, "Ti");
-  expect((await call("POST", `/dm/with/${b}`, A, { text: "chưa xin" })).status).toBe(409);
-  expect((await call("POST", `/dm/requests/${b}`, A, {})).body.state).toBe("waiting");
-  expect((await call("PUT", `/dm/requests/${b}`, A, { accept: true })).status).toBe(409);
-  expect((await call("POST", "/dm/inbox", B, {})).body.items).toMatchObject([{ from: a, kind: "request" }]);
-  expect((await call("PUT", `/dm/requests/${a}`, B, { accept: true })).status).toBe(200);
+  // Người lạ gửi được 3 tin, đồng ý rồi mới nhắn thêm
+  for (const text of ["một", "hai", "ba"]) expect((await call("POST", `/dm/with/${b}`, A, { text })).status).toBe(201);
+  expect((await call("POST", `/dm/with/${b}`, A, { text: "bốn" })).status).toBe(429);
+  expect((await call("GET", `/dm/with/${a}`, B)).body).toMatchObject({ state: "asked" });
+  expect((await call("POST", `/dm/with/${a}`, B, { text: "trả lời luôn" })).status).toBe(409);
+  expect((await call("POST", "/dm/inbox", B, {})).body.items).toMatchObject([{ from: a, kind: "request", text: "ba" }]);
+  expect((await call("POST", "/dm/inbox", B, {})).body.items).toHaveLength(1);
+  // Từ chối thì tin bị bỏ, gửi lại tính từ đầu
+  expect((await call("PUT", `/dm/requests/${a}`, B, { accept: false })).status).toBe(200);
+  expect((await call("GET", `/dm/with/${a}`, B)).body).toMatchObject({ state: "none", messages: [] });
   expect((await call("POST", `/dm/with/${b}`, A, { text: "ê" })).status).toBe(201);
+  expect((await call("PUT", `/dm/requests/${a}`, B, { accept: true })).status).toBe(200);
   expect((await call("GET", `/dm/with/${a}`, B)).body).toMatchObject({ them: { id: a, name: "Bơ" }, messages: [{ text: "ê", mine: false }] });
   expect((await call("GET", `/dm/with/${a}`, C)).body.messages).toEqual([]);
   expect((await call("GET", "/dm/threads", A)).body.threads).toMatchObject([{ id: b, text: "ê", mine: true }]);

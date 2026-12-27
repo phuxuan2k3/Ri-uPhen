@@ -204,13 +204,9 @@ try {
 
   // --- Link quản lý: mở ở máy khác là có quyền, mã không nằm lại trên thanh địa chỉ ---
   await owner.goto(link);
-  await owner.evaluate(() => { navigator.clipboard.writeText = async (text) => void (window.copied = text); });
-  await button(owner, "Chép link quản lý").click();
-  await owner.getByText("Đã chép link quản lý.").waitFor();
-  await look(owner, "9-link-quan-ly");
-  const manage = await owner.evaluate(() => window.copied);
-  assert.match(manage, new RegExp(`/plan/${id}#[a-z0-9]{32}$`));
-  assert.equal(await button(na, "Chép link quản lý").count(), 0, "khách không có link quản lý");
+  // Nút chép đã bỏ, nhưng link người ta chép từ trước vẫn phải mở được
+  const token = await owner.evaluate((plan) => JSON.parse(localStorage["plan:mine"]).find((p) => p.id === plan).token, id);
+  const manage = `${link}#${token}`;
   const laptop = await phone("");
   const sent = [];
   laptop.on("request", (r) => sent.push(r.url()));

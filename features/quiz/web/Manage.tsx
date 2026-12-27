@@ -132,12 +132,10 @@ export function Manage({ id }: { id: string }) {
 
       <details data-track="quiz-tuy-chon" className="sheet mt-6">
       <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-ink">Tùy chọn khác</summary>
-      <p className="mt-2">Trình duyệt này tự nhớ quiz của bạn. Muốn mở ở máy khác thì chép link quản lý, và đừng gửi link đó cho người chơi.</p>
       <div className="mt-2 flex flex-wrap gap-x-5">
         <Link href={`/q/${id}`} data-track="quiz-choi-thu" className="link">Chơi thử</Link>
         {quiz.attempts.length === 0 && <button data-track="quiz-sua" className="link" onClick={() => edit(false)}>Sửa câu hỏi</button>}
         <button data-track="quiz-nhan-ban" className="link" onClick={() => edit(true)}>Nhân bản thành quiz mới</button>
-        <button data-track="quiz-link-quan-ly" className="link" onClick={async () => setNote((await copyText(`${location.origin}/manage/${id}#${token}`)) ? "Đã chép link quản lý." : "Chưa chép được link quản lý.")}>Chép link quản lý</button>
         {!confirming && <button data-track="quiz-xoa" className="link text-red" onClick={() => setConfirming(true)}>Xóa quiz</button>}
       </div>
       {quiz.attempts.length > 0 && <p className="text-soft">Đã có người chơi nên câu hỏi bị khóa, để điểm không bị lệch.</p>}

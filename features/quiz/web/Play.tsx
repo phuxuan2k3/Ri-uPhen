@@ -92,7 +92,7 @@ function Questions({ quiz, onDone }: { quiz: PublicQuiz; onDone: (played: Played
     const written = Object.fromEntries(Object.entries(comments).filter(([, text]) => cleanText(text)));
     setError("");
     try {
-      // Có hồ sơ thì người tạo thấy ảnh và nhắn riêng được. Tạo không được cũng vẫn nộp bài
+      // Có hồ sơ thì người tạo thấy ảnh và DM được. Tạo không được cũng vẫn nộp bài
       const me = await ensureMe(loadName() || name.trim()).then(meKey, () => undefined);
       const result = await request<AttemptResult>("POST", `/quizzes/${quiz.id}/attempts`, { data: { name, version: quiz.version, answers: all, comments: written, me } });
       if (alive.current) await screens.collapse(); // vuốt về từ phiếu không phải đi ngược từng câu
@@ -254,7 +254,7 @@ function Result({ quiz, played }: { quiz: PublicQuiz; played: Played }) {
         {quiz.owner && quiz.owner.id !== cachedMe()?.id && (
           <p className="flex items-center justify-center gap-3">
             <PersonAvatar person={quiz.owner.id} name={quiz.name} rev={quiz.owner.avatar} className="size-12" />
-            <span className="min-w-0 break-words">Bấm ảnh để nhắn riêng {quiz.name}</span>
+            <span className="min-w-0 break-words">Bấm ảnh để DM {quiz.name}</span>
           </p>
         )}
         <button data-track="quiz-chia-phieu" className="btn-line" disabled={!image} onClick={share}>Chia sẻ phiếu</button>

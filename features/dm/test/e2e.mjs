@@ -44,22 +44,20 @@ try {
     await player.waitForTimeout(400);
     await player.locator("[data-card] button[aria-pressed]").first().click();
   }
-  await button(player, "Ảnh của Bống Chủ, bấm để nhắn riêng").click();
+  await button(player, "Ảnh của Bống Chủ, bấm để DM").click();
   await player.waitForTimeout(600); // tấm trượt lên xong
   await shot(player, "2-ask");
-  await button(player, "Gửi yêu cầu nhắn riêng").click();
-  await player.getByText("Đợi Bống Chủ đồng ý").waitFor();
-  await owner.goto(`${base}/notifications`);
-  await owner.getByRole("link", { name: /Tí Chơi muốn nhắn riêng/ }).click();
-  await button(owner, "Đồng ý").click();
-  await player.getByLabel("Tin nhắn riêng").fill("câu 3 khó quá nha");
+  await player.getByRole("link", { name: "Gửi DM" }).click();
+  await player.getByLabel("Tin DM").fill("câu 3 khó quá nha");
   await button(player, "Gửi").click();
+  await player.getByText("Còn gửi được 2 tin").waitFor();
   await player.getByRole("listitem").filter({ hasText: "câu 3 khó quá nha" }).waitFor();
   await shot(player, "2-talk");
 
   await owner.goto(`${base}/notifications`);
-  await owner.getByRole("link", { name: /Tí Chơi nhắn riêng: câu 3 khó quá nha/ }).click();
-  await owner.getByLabel("Tin nhắn riêng").fill("tại bạn tối cổ");
+  await owner.getByRole("link", { name: /Tí Chơi muốn DM bạn: câu 3 khó quá nha/ }).click();
+  await button(owner, "Đồng ý").click();
+  await owner.getByLabel("Tin DM").fill("tại bạn tối cổ");
   await button(owner, "Gửi").click();
   await player.getByRole("listitem").filter({ hasText: "tại bạn tối cổ" }).waitFor();
   await owner.goto(`${base}/dm`);
@@ -68,20 +66,20 @@ try {
 
   // Ảnh ở bảng điểm và trong Chợ Phèn
   await owner.goto(link.replace("/q/", "/manage/"));
-  await button(owner, "Ảnh của Tí Chơi, bấm để nhắn riêng").click();
-  await button(owner, "Gửi yêu cầu nhắn riêng").waitFor();
+  await button(owner, "Ảnh của Tí Chơi, bấm để DM").click();
+  await owner.getByRole("link", { name: "Gửi DM" }).waitFor();
   for (const page of [owner, player]) {
     await page.goto(`${base}/chat/chung`);
     await page.getByLabel("Tin nhắn", { exact: true }).waitFor();
   }
   await owner.getByLabel("Tin nhắn", { exact: true }).fill("chào cả chợ");
   await owner.keyboard.press("Enter");
-  await button(player, "Ảnh của Bống Chủ, bấm để nhắn riêng").first().click();
-  await button(player, "Gửi yêu cầu nhắn riêng").waitFor();
+  await button(player, "Ảnh của Bống Chủ, bấm để DM").first().click();
+  await player.getByRole("link", { name: "Gửi DM" }).waitFor();
   await shot(player, "4-chat");
 
   assert.deepEqual(errors, []);
-  console.log(`E2E nhắn riêng đạt (${mode})`);
+  console.log(`E2E DM đạt (${mode})`);
 } finally {
   await browser.close();
 }

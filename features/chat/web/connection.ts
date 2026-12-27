@@ -83,7 +83,7 @@ export class Connection {
     const ws = (this.ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/api/chat/ws/${this.room}`));
     this.expect();
     const hello = () => this.ws === ws && this.send({ t: "hello", key: deviceKey(), name: this.name, token: ownerToken(this.room), me: meKey() });
-    // Máy chưa có hồ sơ thì tạo trước, để người khác thấy ảnh và xin nhắn riêng được
+    // Máy chưa có hồ sơ thì tạo trước, để người khác thấy ảnh và DM được
     ws.onopen = () => (cachedMe() ? hello() : void ensureMe().then(hello, hello));
     ws.onmessage = (e) => {
       clearTimeout(this.overdue);

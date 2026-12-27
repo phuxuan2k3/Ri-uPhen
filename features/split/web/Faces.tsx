@@ -6,7 +6,7 @@ import type { Member } from "../shared.ts";
 
 interface Face { member: string; person: string; avatar: number }
 
-/** Ai trong nhóm đã vào: bấm ảnh để nhắn riêng. */
+/** Ai trong nhóm đã vào: bấm ảnh để DM. */
 export function Faces({ group, members, me }: { group: string; members: Member[]; me?: string }) {
   const [faces, setFaces] = useState<Face[]>([]);
   useEffect(() => {
