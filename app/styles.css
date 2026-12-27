@@ -155,7 +155,7 @@
   .stamp { animation: stamp 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
   .fill { transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
 
-  .deal { animation: deal 0.28s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+  .deal { animation: deal 0.28s cubic-bezier(0.2, 1.3, 0.4, 1) both; transform-origin: 50% 0; } /* thẻ cao: phóng từ mép trên cho đầu thẻ đứng yên */
   .undeal { animation: undeal 0.3s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
   @keyframes deal { from { transform: scale(0.94) rotate(-1deg); } } /* đừng làm mờ: nhìn xuyên xuống xấp bài là thấy nháy */
   @keyframes undeal { from { transform: translateX(-110%) rotate(-12deg); } }

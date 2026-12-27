@@ -92,12 +92,15 @@ export function enableSwipeBack() {
     if (!isCard || !ready || !("vibrate" in navigator)) haptic(); // Android kéo đủ xa thì đã rung rồi. iPhone có thể chặn rung lúc đang kéo nên rung lại lúc thả
     (document.activeElement as HTMLElement | null)?.blur(); // cất bàn phím
     place(el, side * innerWidth * (isCard ? 1.2 : 1), true);
+    // Đang cuộn xuống thì cuộn êm lên đầu trong lúc thẻ bay ra, để thẻ mới không hiện lưng chừng rồi giật lên
+    const scrolled = isCard && window.scrollY > 0;
+    if (scrolled) window.scrollTo({ top: 0, behavior: "smooth" });
     const reset = () => { el.style.transition = "none"; el.style.transform = el.style.opacity = ""; };
     setTimeout(() => {
       addEventListener("popstate", reset, { once: true });
       setTimeout(() => { removeEventListener("popstate", reset); reset(); }, 400); // thẻ cuối, hoặc trình duyệt không lùi được
       go();
-    }, 130);
+    }, scrolled ? 350 : 130);
   };
   addEventListener("popstate", () => { start = moving = null; }); // trình duyệt đã tự lùi thì thôi, khỏi lùi hai lần
   addEventListener("touchend", () => end(false));
