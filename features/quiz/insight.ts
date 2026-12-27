@@ -13,7 +13,7 @@ export const sampleCode = (kind: Kind, text: string) => (TEMPLATES[kind].some((t
 /** Mã sự kiện và phễu của quiz. Ngưỡng và gợi ý sửa nằm ở features/insight/content/rules.ts. */
 export const insight: Insight = {
   id: "quiz",
-  name: "RiêuPhen",
+  name: "Rieuphen",
   screens: {
     "/rieuphen": "Chọn bộ câu hỏi",
     "/create": "Soạn quiz", "/create#*": "Soạn câu", "/create#-1": "Xem lại rồi lấy link",

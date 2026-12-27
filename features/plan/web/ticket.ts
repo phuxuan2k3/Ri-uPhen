@@ -25,6 +25,6 @@ export async function drawTicket(input: { player: string; title: string }): Prom
   ctx.drawImage(t.crab, W / 2 - 215, 665, 430, 430);
   t.stamp("TRÙM XÙ", W / 2 + 190, 1080);
   write(pickLine(LINES, input.player + input.title), 1235, 44, TEXT, true);
-  write("RiêuPhen", 1330, 48, GREEN);
+  write("Rieuphen", 1330, 48, GREEN);
   return t.done();
 }

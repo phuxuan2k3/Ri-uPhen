@@ -1,4 +1,4 @@
-# Quy ước cho người và agent phát triển RiêuPhen
+# Quy ước cho người và agent phát triển Rieuphen
 
 Mỗi app nằm trọn trong một folder `features/<app>/`. Làm app nào thì **chỉ sửa folder của app đó**, để nhiều người làm cùng lúc không đụng nhau.
 

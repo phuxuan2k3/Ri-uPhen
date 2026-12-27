@@ -113,7 +113,7 @@ it("phễu, hôm nay, quay lại", () => {
   const data = report([[0, session(full), 40], [0, session(quit), 60], [3, session(quit, { visit: 2, days: 1, back: 1 }), 10]]);
   expect(funnelsOf(data, apps, NONE).find((f) => f.id === "quiz-lam")!.steps.map((s) => s.sessions)).toEqual([110, 40, 40, 40, 40]);
   expect(todayOf(data.days["2026-12-27"]!, apps, NONE)).toEqual({ opens: 100, makers: 40, viral: 1, quick: 0.6 });
-  expect(returnsOf(data, apps, NONE)).toEqual([{ name: "RiêuPhen", after1: { hit: 10, seen: 0 }, after7: { hit: 0, seen: 0 } }]);
+  expect(returnsOf(data, apps, NONE)).toEqual([{ name: "Rieuphen", after1: { hit: 10, seen: 0 }, after7: { hit: 0, seen: 0 } }]);
   expect(stopsOf({ steps: quit, info: { age: 60 } as SessionRow["info"] }, apps).map((s) => [s.screen, s.stay])).toEqual([["Đang mở quiz", 5], ["Nhập biệt danh", 55]]);
 });
 

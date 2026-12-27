@@ -34,6 +34,6 @@ export async function drawSummary(group: Group): Promise<Blob> {
   write(freeloader?.name ?? "Không có ai", 1010, 104, INK);
   write(freeloader ? `còn nợ ${money(freeloader.amount)}` : "nhóm này sòng phẳng ghê", 1080, 42, TEXT, true);
   ctx.drawImage(t.crab, W / 2 - 125, 1115, 250, 250);
-  write("RiêuPhen", 1430, 48, GREEN);
+  write("Rieuphen", 1430, 48, GREEN);
   return t.done();
 }

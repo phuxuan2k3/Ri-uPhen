@@ -212,7 +212,7 @@ export function Group({ id }: { id: string }) {
         <button data-track="split-them-khoan" className={`${expenses.length ? "btn-line" : "btn-main"} mt-3 w-full`} onClick={() => open(`expense:${expenses.length}`)}>Thêm khoản</button>
       )}
       {token && expenses.length > 0 && <>{transferList()}{myPart}</>}
-      {token && expenses.length > 0 && <PushToggle label="Báo về máy khi có người chuyển tiền" iphone="iPhone chỉ báo được khi mở từ màn hình chính: bấm Chia sẻ, chọn Thêm vào MH chính, mở RiêuPhen từ đó rồi tạo nhóm ở đó." />}
+      {token && expenses.length > 0 && <PushToggle label="Báo về máy khi có người chuyển tiền" iphone="iPhone chỉ báo được khi mở từ màn hình chính: bấm Chia sẻ, chọn Thêm vào MH chính, mở Rieuphen từ đó rồi tạo nhóm ở đó." />}
 
       {expenses.length > 0 && <button data-track="split-tong-ket" className="link mt-4" onClick={() => open("ticket")}>Xem phiếu tổng kết</button>}
       {token && (

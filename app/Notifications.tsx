@@ -11,7 +11,7 @@ export function Notifications() {
   return (
     <>
       <h1>Thông báo</h1>
-      <PushToggle label="Báo về máy cả khi tắt app" iphone="Muốn iPhone báo cả khi tắt app: bấm Chia sẻ, chọn Thêm vào MH chính, rồi mở RiêuPhen từ đó." />
+      <PushToggle label="Báo về máy cả khi tắt app" iphone="Muốn iPhone báo cả khi tắt app: bấm Chia sẻ, chọn Thêm vào MH chính, rồi mở Rieuphen từ đó." />
       {lists.map(({ error }, i) => error && <p key={i} role="alert" className="mt-3 text-red">{error}</p>)}
       {items.length > 0 ? (
         <ul className="mt-3 space-y-2">

@@ -13,7 +13,7 @@
   --color-on-brand: #1c0d06;
   --color-tint: #f3f1ef;
   --color-tint-strong: #ffd9ca;
-  --color-icon: #1c1a19;       /* nền icon RiêuPhen */
+  --color-icon: #1c1a19;       /* nền icon Rieuphen */
   --color-red: #c4262e;
   --color-danger: #c4262e;
   --color-green: #1b7a4b;
@@ -139,7 +139,7 @@
   @keyframes sheet { from { transform: translateY(60%); opacity: 0; } }
   .pop { animation: pop 0.3s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
   .spin { transition: transform 0.4s cubic-bezier(0.2, 1.3, 0.4, 1); }
-  /* RiêuPhen mời gọi: vòng sáng lan ra và hai càng vẫy */
+  /* Rieuphen mời gọi: vòng sáng lan ra và hai càng vẫy */
   .hero::before { content: ""; position: absolute; inset: 0; border-radius: 23%; background: var(--color-brand); animation: ring 2.2s ease-out infinite; }
   .claw-left, .claw-right { animation: wave 2.2s ease-in-out infinite; transform-origin: 31px 56px; }
   .claw-right { animation-name: wave-right; transform-origin: 69px 56px; }

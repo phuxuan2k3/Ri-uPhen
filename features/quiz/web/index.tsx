@@ -11,7 +11,7 @@ import { insight } from "../insight.ts";
 import { countNews, useInbox, watchInbox } from "./inbox.ts";
 
 export const quiz: WebFeature = {
-  name: "RiêuPhen",
+  name: "Rieuphen",
   tagline: "Đố bạn bè, coi ai tối cổ",
   Icon: Crab,
   path: "/rieuphen",

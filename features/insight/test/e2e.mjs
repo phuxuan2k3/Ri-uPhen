@@ -82,7 +82,7 @@ try {
   const owner = await phone();
   await owner.goto(base);
   await owner.getByLabel("Hôm nay bạn là").fill("Bống Bí Mật");
-  await button(owner, /Mở RiêuPhen/).click();
+  await button(owner, /Mở Rieuphen/).click();
   await button(owner, /Bạn thân/).click();
   await owner.getByLabel("Nội dung câu hỏi").fill("Mình giấu gì dưới gầm giường");
   await owner.getByLabel("Đáp án 1", { exact: true }).fill("Rau má bí mật");
@@ -160,7 +160,7 @@ try {
   // ----- Tắt ghi -----
   const quiet = async (page, why) => {
     const sent = packets.length;
-    await button(page, /Mở RiêuPhen/).click();
+    await button(page, /Mở Rieuphen/).click();
     await button(page, /Đố trend/).click();
     await page.getByText("Câu 1/6").waitFor();
     await leave(page);
@@ -198,7 +198,7 @@ try {
   assert.equal(await soi.locator('a[href*="soi"]').count(), 0, "không có link công khai tới /soi");
   const chunks = [];
   soi.on("request", (r) => { if (/\/Soi-.*\.js/.test(r.url())) chunks.push(r.url()); });
-  await button(soi, /Mở RiêuPhen/).click();
+  await button(soi, /Mở Rieuphen/).click();
   assert.equal(chunks.length, 0);
   await soi.goto(`${base}/soi`);
   await soi.getByLabel("Khóa").fill("doan-bua");

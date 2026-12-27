@@ -129,7 +129,7 @@ export function Plan({ id }: { id: string }) {
       {screen === "main" && <p role="alert" className="mt-2 text-red">{error}</p>}
       {screen === "main" && owner && (
         <section className="mt-6">
-          <PushToggle label="Báo về máy khi tụi nó trả lời" iphone="iPhone chỉ báo được khi mở từ màn hình chính: bấm Chia sẻ, chọn Thêm vào MH chính, mở RiêuPhen từ đó rồi tạo kèo ở đó." />
+          <PushToggle label="Báo về máy khi tụi nó trả lời" iphone="iPhone chỉ báo được khi mở từ màn hình chính: bấm Chia sẻ, chọn Thêm vào MH chính, mở Rieuphen từ đó rồi tạo kèo ở đó." />
           <p className="mt-3 text-sm text-soft">Máy này tự nhớ kèo của bạn. Muốn chốt từ máy khác thì chép link quản lý, đừng gửi link đó cho tụi nó.</p>
           <button data-track="plan-link-quan-ly" className="link" onClick={async () => setCopied((await copyText(manageLink(id))) ? "Đã chép link quản lý." : "Chưa chép được link quản lý.")}>Chép link quản lý</button>
           <p role="status">{copied}</p>

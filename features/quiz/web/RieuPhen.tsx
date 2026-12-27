@@ -25,7 +25,7 @@ const FACE: Partial<Record<Kind, { box: string; title: string; hint: string }>> 
 };
 const PLAIN = { box: "bg-tint py-3", title: "text-lg", hint: "text-sm text-soft" };
 
-/** Màn đầu của app RiêuPhen: chọn bộ câu hỏi. */
+/** Màn đầu của app Rieuphen: chọn bộ câu hỏi. */
 export function RieuPhen() {
   const [, go] = useLocation();
   const source = new URLSearchParams(useSearch()).get("from") ?? undefined;

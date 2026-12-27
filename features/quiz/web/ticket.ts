@@ -27,7 +27,7 @@ export async function drawTicket(input: { kind: Kind; player: string; owner: str
     writeScore(1545, 250);
     write(line, 1690, 44, TEXT, true);
     write(reason, 1755, 34, TEXT, true);
-    write("RiêuPhen", 1835, 46, GREEN);
+    write("Rieuphen", 1835, 46, GREEN);
   } else {
     write(heading, 235, 124, RED);
     write("Phát cho", 330, 42, TEXT, true);
@@ -45,7 +45,7 @@ export async function drawTicket(input: { kind: Kind; player: string; owner: str
     write(title, 1040, 104, INK);
     write(line, 1115, 40, TEXT, true);
     ctx.drawImage(t.crab, W / 2 - 120, 1135, 240, 240);
-    write("RiêuPhen", 1430, 48, GREEN);
+    write("Rieuphen", 1430, 48, GREEN);
   }
   return t.done();
 }

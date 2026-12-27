@@ -1,4 +1,4 @@
-/** Con cua RiêuPhen, vẽ bằng SVG để dùng chung cho giao diện và phiếu ảnh. */
+/** Con cua Rieuphen, vẽ bằng SVG để dùng chung cho giao diện và phiếu ảnh. */
 export type Mood = "happy" | "cool" | "sweat" | "cry" | "dead";
 /** Vẻ mặt theo mức điểm, từ trọn điểm (0) xuống bét (4). */
 export const MOODS: Mood[] = ["cool", "happy", "sweat", "cry", "dead"];
