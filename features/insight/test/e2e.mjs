@@ -112,6 +112,10 @@ try {
   await player.reload(); // tải lại giữa chừng vẫn là một phiên
   await player.getByRole("link", { name: "Tạo quiz của bạn" }).click();
   await button(player, /Đố trend/).click();
+  for (let i = 0; i < 6; i++) { // lật hết sáu thẻ có sẵn đáp án
+    await player.getByRole("button", { name: i < 5 ? "Sau" : "Xong", exact: true }).click();
+    await player.waitForTimeout(350);
+  }
   await button(player, "Lấy link chia sẻ").click();
   const second = (await player.getByLabel("Link quiz").inputValue()).split("/").pop();
   await leave(player);
@@ -158,7 +162,7 @@ try {
     const sent = packets.length;
     await button(page, /Mở RiêuPhen/).click();
     await button(page, /Đố trend/).click();
-    await page.getByRole("heading", { name: "Xem lại rồi gửi" }).waitFor();
+    await page.getByText("Câu 1/6").waitFor();
     await leave(page);
     assert.equal(packets.length, sent, why);
   };
