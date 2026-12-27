@@ -1,3 +1,4 @@
+import { memeUrl } from "./content/memes.ts";
 import { cleanText, parseName, pickLine, textProblem, type Problem } from "../../core/text.ts";
 
 // Kiểu dữ liệu và luật dùng chung cho cả giao diện lẫn API.
@@ -52,9 +53,11 @@ export interface Question {
   pics?: string[];
 }
 
-const IMAGE_ID = /^[a-z0-9]{16}$/;
-export const imageUrl = (id: string) => `/api/images/${id}`;
-export const imagesOf = (questions: Question[]) => [...new Set(questions.flatMap((q) => [q.image, ...(q.pics ?? [])]).filter((id) => !!id))] as string[];
+/** Ảnh tự tải lên là mã 16 ký tự, ảnh có sẵn là "meme-<tên>". */
+const IMAGE_ID = /^([a-z0-9]{16}|meme-[a-z0-9-]{2,30})$/;
+export const imageUrl = (id: string) => (id.startsWith("meme-") ? memeUrl(id.slice(5)) : `/api/images/${id}`);
+/** Ảnh tải lên mà quiz đang dùng, để giữ và dọn. Ảnh có sẵn không nằm trong cơ sở dữ liệu. */
+export const imagesOf = (questions: Question[]) => [...new Set(questions.flatMap((q) => [q.image, ...(q.pics ?? [])]).filter((id) => !!id && !id.startsWith("meme-")))] as string[];
 /** Tên gọi của đáp án ở chỗ chỉ hiện chữ. */
 export const optionLabel = (q: { options: string[] }, i: number) => q.options[i] || `Hình ${i + 1}`;
 
