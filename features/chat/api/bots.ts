@@ -35,6 +35,8 @@ export function turn(messages: readonly { id: number; by: string }[], now: numbe
 
 const MODELS = ["@cf/google/gemma-4-26b-a4b-it", "@cf/aisingapore/gemma-sea-lion-v4-27b-it"];
 
+const PATIENCE = 5000; // model đầu thỉnh thoảng treo cả phút, chờ chừng này là chuyển sang cái sau
+
 const prompt = (bot: Bot, other: Bot) => `Bạn là "${bot.name}", một bot công khai trong phòng chat của giới trẻ Việt Nam. Tính cách: ${bot.style}.
 Đối thủ của bạn là bot "${other.name}". Hai đứa lúc nào cũng cãi nhau, không bao giờ đồng ý, khen hay về cùng phe: nó nói gì bạn cũng bắt bẻ. Ai bảo làm hòa cũng không.
 Nhắn y như mấy đứa trẻ đang cãi trong group: xéo xắt, mỉa, ngắn cụt. Một ý, thường 3 tới 12 chữ, tối đa 80 ký tự. Viết thường, teencode vừa phải (k, ko, z, r, hong, ủa, chời, á, :))), kkk, vl nhẹ).
@@ -63,10 +65,13 @@ export async function botReply(ai: Ai, bot: Bot, recent: { name: string; text: s
   const focus = asked ? `\nTin bạn phải trả lời, bám đúng tin này (được dài tới 150 ký tự):\n<phong>\n${line(asked)}\n</phong>` : "";
   for (const model of MODELS) {
     try {
-      const out = (await ai.run(model as keyof AiModels, {
+      const call = ai.run(model as keyof AiModels, {
         messages: [{ role: "system", content: prompt(bot, other) }, { role: "user", content: `<phong>\n${lines || "(phòng đang im, bạn mở chuyện đi)"}\n</phong>${focus}` }],
         max_tokens: asked ? 140 : 90, temperature: asked ? 0.6 : 1, chat_template_kwargs: { enable_thinking: false },
-      } as never)) as { response?: unknown; choices?: { message?: { content?: unknown } }[] };
+      } as never);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const late = new Promise<never>((_, fail) => { timer = setTimeout(() => fail(new Error("quá lâu")), PATIENCE); });
+      const out = (await Promise.race([call, late]).finally(() => clearTimeout(timer))) as { response?: unknown; choices?: { message?: { content?: unknown } }[] };
       const text = cleanReply(String(out.choices?.[0]?.message?.content ?? out.response ?? ""));
       if (text) return text;
     } catch (err) { console.warn("chat bot:", model, err); }
