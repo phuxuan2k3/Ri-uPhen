@@ -65,6 +65,11 @@ node features/ask/test/e2e.mjs http://localhost:8787     # tạo hộp, hỏi k�
 node features/split/test/e2e.mjs http://localhost:8787   # cả luồng trên Chrome
 ```
 
+### Bảo trì từng app
+
+Mở `/admin` trên bản thật, nhập khóa, mục Bảo trì ở đầu trang: bấm Bảo trì hoặc Mở lại. App đang bảo trì thì màn của nó hiện thông báo, API trả 503, phòng chat đóng kết nối. Có tác dụng sau tối đa khoảng một phút. Việc dọn dữ liệu và nhắc hẹn mỗi giờ vẫn chạy.
+Khóa là secret `INSIGHT_KEY` (chung với phần soi hành vi): `npx wrangler secret put INSIGHT_KEY`. Sai 5 lần thì chờ 15 phút.
+
 ### Chợ Phèn
 
 Chạy `npx wrangler login` một lần trước. Công tắc, gỡ tin và từ chặn có tác dụng trong vòng một phút, không cần deploy.

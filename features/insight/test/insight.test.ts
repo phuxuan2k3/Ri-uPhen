@@ -185,7 +185,7 @@ it("ngày đông thì chỉ giữ 1/10 và nhân lại khi tính", async () => {
   expect(tallies.find((t) => t[2] === "all")![3]).toBe(saved.length * 10);
 });
 
-it("/soi: thiếu khóa thì khóa chặt, sai 5 lần thì chờ", async () => {
+it("/admin: thiếu khóa thì khóa chặt, sai 5 lần thì chờ", async () => {
   expect((await get("report", KEY, "1.1.1.1", { ...env, INSIGHT_KEY: undefined })).status).toBe(503);
   expect((await get("report", "", "1.1.1.1", { ...env, INSIGHT_KEY: "" })).status).toBe(503);
   for (const path of ["report", "sessions?mark=all"]) expect((await get(path)).status).toBe(401);
@@ -253,7 +253,7 @@ it("dọn mỗi giờ: chốt số tổng của ngày cũ, xóa chi tiết sau 3
   vi.useRealTimers();
 });
 
-it("trang /soi không cho máy tìm kiếm ghi", async () => {
-  const res = await worker.fetch(new Request("https://x.vn/soi") as never, { ...env, ASSETS: { fetch: async () => new Response("<html>") } } as unknown as Env, {} as ExecutionContext);
+it("trang /admin không cho máy tìm kiếm ghi", async () => {
+  const res = await worker.fetch(new Request("https://x.vn/admin") as never, { ...env, ASSETS: { fetch: async () => new Response("<html>") } } as unknown as Env, {} as ExecutionContext);
   expect(res.headers.get("x-robots-tag")).toContain("noindex");
 });

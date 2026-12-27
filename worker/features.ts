@@ -9,5 +9,6 @@ import { quiz } from "../features/quiz/api/index.ts";
 import { split } from "../features/split/api/index.ts";
 
 /** Thêm app mới: một dòng import, một chỗ trong danh sách. */
-const APPS: ApiFeature[] = [quiz, chat, plan, split, ask, dm];
+/** Các app người dùng chơi: bảo trì được từng cái. */
+export const APPS: ApiFeature[] = [quiz, chat, plan, split, ask, dm];
 export const FEATURES: ApiFeature[] = [...APPS, bug, insight(APPS)];

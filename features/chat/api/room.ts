@@ -4,6 +4,7 @@ import { personOf } from "../../../core/people.ts";
 import { sendPush } from "../../../core/push.ts";
 import { chatProblem, CLOSE, GONE_QUOTE, LIMITS, mediaLabel, mentioned, messageProblem, PUBLIC_ROOM, REACTIONS, nameOf, tidy, type FromServer, type Message, type Quoted, type Who } from "../shared.ts";
 import { NAME_MAX } from "../../../core/text.ts";
+import { offApps } from "../../../core/maintenance.ts";
 import { BOT_PER_DAY, botReply, BOTS, isBot, tagged, turn, type Bot } from "./bots.ts";
 import { Counter, network, nextWake, pickColor, pickTag, RATES, REPORTS_TO_HIDE, STRIKES_TO_LOCK, vnDay } from "./rules.ts";
 import { fold, hasBlocked, readWords, type BlockedWord } from "./words.ts";
@@ -147,6 +148,7 @@ export class ChatRoom implements DurableObject {
     if (data.t === "hello") return this.hello(ws, seat, data);
     if (!seat.who) return;
     const by = seat.who.id;
+    if (await this.down()) return this.drop(ws, CLOSE.off);
     switch (data.t) {
       case "say": return this.say(ws, data);
       case "typing": {
@@ -370,7 +372,7 @@ export class ChatRoom implements DurableObject {
     return (this.botQueue = this.botQueue.then(async () => {
       this.botWaiting.delete(bot.id);
       const config = await this.settings();
-      if (!config?.bots || !config.open || !this.env.AI) return;
+      if (!config?.bots || !config.open || !this.env.AI || (await this.down())) return;
       const day = vnDay(Date.now()).label, used = this.meta.botDay === day ? Number(this.meta.botCount) : 0;
       if (used >= BOT_PER_DAY) return;
       this.set("botDay", day); this.set("botCount", String(used + 1));
@@ -502,9 +504,11 @@ export class ChatRoom implements DurableObject {
     this.config = { at: Date.now(), open, bots: bots?.results[0]?.value !== "off", words: readWords(words!.results.map((r) => r.value)) };
     const ids = new Set(removed!.results.map((r) => r.value));
     this.hide(this.messages.filter((m) => ids.has(this.reportId(m))), Date.now());
-    if (this.isPublic && !open) for (const { ws } of this.seats()) this.drop(ws, CLOSE.off);
+    if ((await this.down()) || (this.isPublic && !open)) for (const { ws } of this.seats()) this.drop(ws, CLOSE.off);
     return this.config;
   }
+  /** Đang bảo trì thì đóng cả phòng riêng. */
+  private async down() { return (await offApps(this.env.DB)).includes("chat"); }
   private count(key: string, now: number) {
     this.ctx.waitUntil(this.env.DB.prepare("INSERT INTO chat_stats (day, key, n) VALUES (?, ?, 1) ON CONFLICT (day, key) DO UPDATE SET n = n + 1")
       .bind(vnDay(now).label, key).run().catch((err) => console.error("chat: không đếm được", err)));
