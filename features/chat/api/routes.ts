@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { body, randomId, sha256, type App } from "../../../core/api.ts";
+import { fromBase64, mediaType } from "../../../core/media.ts";
 import { isPushEndpoint } from "../../../core/push.ts";
 import { chatProblem, CLOSE, LIMITS, PUBLIC_ROOM, ROOM_ID, tidy, type MentionNews } from "../shared.ts";
 import { hasBlocked, readWords } from "./words.ts";
@@ -48,6 +49,25 @@ routes.get("/chat/ws/:id", async (c) => {
 });
 
 const DEVICE_KEY = /^[a-z0-9]{16,64}$/;
+
+/** Gửi một ảnh hoặc ghi âm vào phòng mình đang ở. */
+routes.post("/chat/media", async (c) => {
+  const key = c.req.header("x-owner-token") ?? "";
+  const input = await body(c);
+  const id = String(input.room), cid = String(input.cid);
+  if (!DEVICE_KEY.test(key) || !/^[a-z0-9]{8,32}$/.test(cid) || (id !== PUBLIC_ROOM && !(await findRoom(c.env.DB, id)))) return c.json({ message: "Phòng này không còn nữa" }, 404);
+  const kind = input.photo !== undefined ? "photo" : "audio";
+  const data = fromBase64(input[kind]);
+  const type = data && mediaType(kind, data, LIMITS);
+  if (!type) return c.json({ message: kind === "photo" ? "Ảnh này không đọc được, thử ảnh khác nha" : "Đoạn ghi âm này không dùng được, ghi lại ngắn hơn nha" }, 400);
+  return roomStub(c.env, id).fetch("https://room/media", { method: "POST", body: JSON.stringify({ key, cid, kind, type, data: input[kind] }) });
+});
+
+routes.get("/chat/media/:room/:id", async (c) => {
+  const room = c.req.param("room");
+  if (room !== PUBLIC_ROOM && !(await findRoom(c.env.DB, room))) return c.json({ message: "Phòng này không còn nữa" }, 404);
+  return roomStub(c.env, room).fetch(`https://room/media?id=${Number(c.req.param("id")) || 0}`, { headers: { "x-key": c.req.header("x-owner-token") ?? "" } });
+});
 
 routes.post("/chat/rooms/:id/push", async (c) => {
   const id = c.req.param("id"), key = c.req.header("x-owner-token") ?? "";

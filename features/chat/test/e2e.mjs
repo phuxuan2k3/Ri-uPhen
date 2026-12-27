@@ -98,6 +98,15 @@ try {
   await watcher.goto(base);
   await watcher.waitForTimeout(1500);
   assert.equal(await badged.count(), 0, "xem rồi thì số trên icon mất");
+
+  // Gửi ảnh: người khác trong phòng chạm mới xem
+  await watcher.goto(`${base}/chat`);
+  await ready(watcher);
+  await talker.waitForTimeout(5000); // phòng chung không cho gửi dồn
+  await talker.getByLabel("Gửi ảnh").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: await talker.screenshot() });
+  await talker.getByRole("button", { name: "Gửi ảnh", exact: true }).click();
+  await watcher.getByRole("button", { name: "Chạm để xem ảnh" }).last().click();
+  await watcher.getByAltText(/^Ảnh của người nói/).last().waitFor();
   for (const p of [talker, watcher]) await p.context().close();
 
   // --- Phòng riêng: mở, gửi link, hai người trùng tên ---

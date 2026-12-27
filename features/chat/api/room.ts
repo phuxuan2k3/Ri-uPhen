@@ -2,7 +2,7 @@ import { DAY, randomId, sha256 } from "../../../core/api.ts";
 import { recordMetric } from "../../../core/metrics.ts";
 import { personOf } from "../../../core/people.ts";
 import { sendPush } from "../../../core/push.ts";
-import { chatProblem, CLOSE, LIMITS, mentioned, messageProblem, PUBLIC_ROOM, REACTIONS, nameOf, tidy, type FromServer, type Message, type Who } from "../shared.ts";
+import { chatProblem, CLOSE, LIMITS, mediaLabel, mentioned, messageProblem, PUBLIC_ROOM, REACTIONS, nameOf, tidy, type FromServer, type Message, type Who } from "../shared.ts";
 import { NAME_MAX } from "../../../core/text.ts";
 import { BOT_EVERY, BOT_PAUSE, BOT_PER_DAY, botReply, BOTS, isBot } from "./bots.ts";
 import { Counter, network, nextWake, pickColor, pickTag, RATES, REPORTS_TO_HIDE, STRIKES_TO_LOCK, vnDay } from "./rules.ts";
@@ -28,13 +28,15 @@ interface Seat {
   owner?: boolean;
 }
 interface Row { id: number; cid: string; by: string; name: string; tag: number; color: number; text: string; ip: string; reacts: string }
-interface Stored extends Omit<Row, "reacts"> { reacts: Record<string, number>; reports: number }
+interface Stored extends Omit<Row, "reacts"> { reacts: Record<string, number>; reports: number; media?: "photo" | "audio" }
 interface Config { at: number; open: boolean; bots: boolean; words: BlockedWord[] }
 interface Meta { id: string; name: string; owner: string; salt: string; locked: string; last: string; origin: string; botDay: string; botCount: string }
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY, cid TEXT NOT NULL, by TEXT NOT NULL, name TEXT NOT NULL, tag INTEGER NOT NULL, color INTEGER NOT NULL, text TEXT NOT NULL, ip TEXT NOT NULL, reacts TEXT NOT NULL DEFAULT '{}');
+CREATE TABLE IF NOT EXISTS files (message INTEGER PRIMARY KEY, kind TEXT NOT NULL, type TEXT NOT NULL, data BLOB NOT NULL);
+CREATE TABLE IF NOT EXISTS uploads (ip TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS members (id TEXT PRIMARY KEY, name TEXT NOT NULL, fold TEXT NOT NULL, tag INTEGER NOT NULL, color INTEGER NOT NULL, seen INTEGER NOT NULL, spoke INTEGER NOT NULL DEFAULT 0, kicked INTEGER NOT NULL DEFAULT 0) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS members_fold ON members (fold);
 CREATE TABLE IF NOT EXISTS reports (message INTEGER NOT NULL, by TEXT NOT NULL, ip TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (message, by)) WITHOUT ROWID;
@@ -69,6 +71,10 @@ export class ChatRoom implements DurableObject {
     if (!this.meta.salt) this.set("salt", randomId(24));
     const reports = new Map(this.rows<{ message: number; n: number }>("SELECT message, COUNT(*) AS n FROM reports GROUP BY message").map((r) => [r.message, r.n]));
     this.messages = this.rows<Row>("SELECT * FROM messages ORDER BY id").map((m) => ({ ...m, reacts: JSON.parse(m.reacts) as Record<string, number>, reports: reports.get(m.id) ?? 0 }));
+    for (const { message, kind } of this.rows<{ message: number; kind: "photo" | "audio" }>("SELECT message, kind FROM files")) {
+      const m = this.messages.find((x) => x.id === message);
+      if (m) m.media = kind;
+    }
     for (const { member, ...face } of this.rows<{ member: string; person: string; avatar: number }>("SELECT * FROM faces")) this.faces.set(member, face);
     for (const m of this.messages) { this.said.add(m.by, m.id); this.said.add(m.ip, m.id); } // ngủ dậy vẫn nhớ ai vừa nhắn
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong")); // trả lời mà không đánh thức phòng
@@ -83,8 +89,10 @@ export class ChatRoom implements DurableObject {
   }
   private get isPublic() { return this.meta.id === PUBLIC_ROOM; }
 
-  /** Chỉ Worker gọi được: POST là lập phòng riêng, PATCH là đếm tin chưa xem, còn lại là một người kết nối vào. */
+  /** Chỉ Worker gọi được: /media là gửi hoặc lấy ảnh, ghi âm, POST là lập phòng riêng, PATCH là đếm tin chưa xem, còn lại là một người kết nối vào. */
   async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    if (url.pathname === "/media") return request.method === "POST" ? this.upload(request) : this.file(request.headers.get("x-key") ?? "", Number(url.searchParams.get("id")));
     if (request.method === "POST") {
       const { id, name, owner } = await request.json<{ id: string; name: string; owner: string }>();
       if (this.meta.id) return new Response(null, { status: 409 });
@@ -260,6 +268,7 @@ export class ChatRoom implements DurableObject {
     if (this.messages.length >= LIMITS.keepMessages + 20) {
       this.messages = this.messages.slice(-LIMITS.keepMessages);
       this.sql.exec("DELETE FROM messages WHERE id < ?", this.messages[0]!.id);
+      this.sql.exec("DELETE FROM files WHERE message < ?", this.messages[0]!.id);
     }
     if (!this.isPublic && this.sql.exec("UPDATE members SET spoke = 1 WHERE id = ? AND spoke = 0", who.id).rowsWritten) {
       if (this.rows<{ n: number }>("SELECT COUNT(*) AS n FROM members WHERE spoke = 1")[0]!.n === 3) this.count("rooms3", now);
@@ -271,6 +280,51 @@ export class ChatRoom implements DurableObject {
       if (called.length) this.ctx.waitUntil(this.call(called, m).catch((err) => console.error("chat: không báo được", err)));
     }
     await this.wakeBy(now + DAY);
+  }
+
+  // --- Ảnh và ghi âm ---
+
+  /** Người đang ở trong phòng gửi một file. Tên, màu và địa chỉ mạng lấy từ kết nối của họ. */
+  private async upload(request: Request): Promise<Response> {
+    const { key, cid, kind, type, data } = await request.json<{ key: string; cid: string; kind: "photo" | "audio"; type: string; data: string }>();
+    const no = (message: string, status: number) => new Response(JSON.stringify({ message }), { status, headers: { "Content-Type": "application/json" } });
+    const config = await this.settings();
+    if (!config || !this.meta.id) return no("Chợ đang trục trặc, chờ xíu nha", 503);
+    if (this.isPublic && !config.open) return no("Phòng chung đang nghỉ", 409);
+    const member = await memberId(this.meta.id, key);
+    const seat = this.people().get(member);
+    if (!seat?.who) return no("Vô lại phòng rồi gửi nha", 409);
+    const { who, ip } = seat, now = Date.now();
+    if (this.messages.some((m) => m.cid === cid && m.by === who.id)) return new Response(null, { status: 201 });
+    if (this.isPublic && this.lockedUntil(ip) > now) return no("Bạn bị khóa mõm tới hết hôm nay vì nhiều tin bị báo cáo", 403);
+    if (this.said.wait(who.id, this.isPublic ? RATES.publicSay : RATES.privateSay, now) || this.said.wait(ip, RATES.networkSay, now)) return no("Từ từ thôi, chờ xíu", 429);
+    this.sql.exec("DELETE FROM uploads WHERE at <= ?", now - DAY);
+    if (this.rows<{ n: number }>("SELECT COUNT(*) AS n FROM uploads WHERE ip = ?", ip)[0]!.n >= LIMITS.mediaPerDay) return no(`Một ngày gửi được ${LIMITS.mediaPerDay} ảnh và ghi âm thôi, mai tiếp nha`, 429);
+
+    const id = Math.max(now, (this.messages.at(-1)?.id ?? 0) + 1);
+    const m: Stored = { id, cid, by: who.id, name: who.name, tag: who.tag, color: who.color, text: "", ip, reacts: {}, reports: 0, media: kind };
+    this.sql.exec("INSERT INTO messages (id, cid, by, name, tag, color, text, ip) VALUES (?, ?, ?, ?, ?, ?, '', ?)", id, cid, m.by, m.name, m.tag, m.color, ip);
+    this.sql.exec("INSERT INTO files (message, kind, type, data) VALUES (?, ?, ?, ?)", id, kind, type, Uint8Array.from(atob(data), (c) => c.charCodeAt(0)).buffer);
+    this.sql.exec("INSERT INTO uploads (ip, at) VALUES (?, ?)", ip, now);
+    this.messages.push(m);
+    this.said.add(who.id, now);
+    this.said.add(ip, now);
+    // Đầy kho thì bỏ tin có file cũ nhất
+    const old = this.messages.filter((x) => x.media).slice(0, -LIMITS.mediaKept);
+    this.tell({ t: "msg", m: this.view(m, "") });
+    this.remove(old);
+    this.measure(now);
+    await this.wakeBy(now + DAY);
+    return new Response(null, { status: 201 });
+  }
+
+  /** Chỉ người đã vào phòng này và chưa bị mời ra mới lấy được file. */
+  private async file(key: string, id: number): Promise<Response> {
+    const member = this.meta.id ? await memberId(this.meta.id, key) : "";
+    const inside = this.rows("SELECT 1 FROM members WHERE id = ? AND kicked = 0", member).length;
+    const row = inside ? this.rows<{ type: string; data: ArrayBuffer }>("SELECT type, data FROM files WHERE message = ?", id)[0] : undefined;
+    if (!row) return new Response(JSON.stringify({ message: "Không còn file này" }), { status: 404, headers: { "Content-Type": "application/json" } });
+    return new Response(new Uint8Array(row.data), { headers: { "Content-Type": row.type, "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'" } });
   }
 
   /** Báo cho người được nhắc: ghi vào D1 cho cái chuông, rồi rung máy nào đã bật. */
@@ -301,7 +355,7 @@ export class ChatRoom implements DurableObject {
     this.botBusy = true;
     try {
       this.set("botDay", day); this.set("botCount", String(used + 1));
-      const text = await botReply(this.env.AI, bot, this.messages.slice(-8).map((m) => ({ name: m.name, text: m.text })));
+      const text = await botReply(this.env.AI, bot, this.messages.slice(-8).map((m) => ({ name: m.name, text: m.media ? mediaLabel(m.media) : m.text })));
       if (!text || hasBlocked(text, config.words)) return;
       const id = Math.max(Date.now(), (this.messages.at(-1)?.id ?? 0) + 1);
       const m: Stored = { id, cid: randomId(12), by: bot.id, name: bot.name, tag: 0, color: bot.color, text, ip: "bot", reacts: {}, reports: 0 };
@@ -356,7 +410,7 @@ export class ChatRoom implements DurableObject {
     this.ctx.waitUntil(this.env.DB.prepare(
       `INSERT INTO chat_reports (id, room, name, text, sent_at, reported_at, reports, hidden) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
        ON CONFLICT (id) DO UPDATE SET reports = MAX(reports, excluded.reports), hidden = MAX(hidden, excluded.hidden)`,
-    ).bind(this.reportId(m), this.meta.id!, m.name, m.text, m.id, now, m.reports, hide ? 1 : 0).run().catch((err) => console.error("chat: không lưu được báo cáo", err)));
+    ).bind(this.reportId(m), this.meta.id!, m.name, m.media ? mediaLabel(m.media) : m.text, m.id, now, m.reports, hide ? 1 : 0).run().catch((err) => console.error("chat: không lưu được báo cáo", err)));
     await this.wakeBy(now + MINUTE); // canh lệnh gỡ của chủ dự án
   }
   private reportId = (m: Stored) => `${this.meta.id}-${m.id}`;
@@ -382,6 +436,7 @@ export class ChatRoom implements DurableObject {
     this.messages = this.messages.filter((m) => !ids.includes(m.id));
     for (const id of ids) {
       this.sql.exec("DELETE FROM messages WHERE id = ?", id);
+      this.sql.exec("DELETE FROM files WHERE message = ?", id);
       this.sql.exec("DELETE FROM reports WHERE message = ?", id);
     }
     this.tell({ t: "gone", ids });
@@ -510,6 +565,6 @@ export class ChatRoom implements DurableObject {
   private view(m: Stored, viewer: string): Message {
     const reacts = REACTIONS.map(() => 0);
     for (const r of Object.values(m.reacts)) reacts[r]!++;
-    return { id: m.id, cid: m.cid, who: { id: m.by, name: m.name, tag: m.tag, color: m.color, ...this.faces.get(m.by) }, text: m.text, reacts, mine: m.reacts[viewer] ?? -1 };
+    return { id: m.id, cid: m.cid, who: { id: m.by, name: m.name, tag: m.tag, color: m.color, ...this.faces.get(m.by) }, text: m.text, ...(m.media && { media: m.media }), reacts, mine: m.reacts[viewer] ?? -1 };
   }
 }
