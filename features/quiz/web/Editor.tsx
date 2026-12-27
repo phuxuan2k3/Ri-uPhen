@@ -144,7 +144,7 @@ export function Editor() {
         quiz = await request<{ id: string; token: string }>("POST", "/quizzes", { data: { ...parsed.quiz, source } });
         track("quiz-co-link");
         if (source) track("quiz-lan");
-        rememberQuiz({ ...quiz, name: parsed.quiz.name, createdAt: Date.now() });
+        rememberQuiz({ ...quiz, name: parsed.quiz.name, kind: parsed.quiz.kind, createdAt: Date.now() });
       }
       saveDraft(null);
       haptic("success");

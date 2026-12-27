@@ -21,7 +21,7 @@ export const withKey = (q: Omit<Question, "correct"> & { correct?: number }): Dr
   ...q, options: [...q.options], correct: q.correct ?? -1, key: `${Date.now()}-${counter++}`,
 });
 
-export interface OwnedQuiz { id: string; token: string; name: string; createdAt: number }
+export interface OwnedQuiz { id: string; token: string; name: string; createdAt: number; kind?: Kind }
 export const ownedQuizzes = () =>
   load<OwnedQuiz[]>("mine", []).filter((q) => q.createdAt > Date.now() - LIMITS.keepDays * 86_400_000);
 export const rememberQuiz = (quiz: OwnedQuiz) => save("mine", [quiz, ...ownedQuizzes().filter((q) => q.id !== quiz.id)]);

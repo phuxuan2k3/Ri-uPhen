@@ -69,7 +69,10 @@ export function RieuPhen() {
             {mine.map((q) => (
               <li key={q.id}>
                 <Link href={`/manage/${q.id}#${q.token}`} data-track="quiz-mo-cu" className="flex min-h-12 items-center justify-between gap-3">
-                  <span className="min-w-0 truncate">{q.name}</span>
+                  <span className="min-w-0 py-1.5">
+                    <span className="block truncate font-semibold text-ink">{q.kind ? KIND_LABEL[q.kind] : "Quiz"}</span>
+                    <span className="block truncate text-sm text-soft">ký tên {q.name}</span>
+                  </span>
                   {fresh[q.id]
                     ? <span className="shrink-0 rounded-full bg-danger px-2.5 py-0.5 text-sm font-semibold text-white">{fresh[q.id]} mới</span>
                     : <span className="shrink-0 text-soft">{new Date(q.createdAt).toLocaleDateString("vi-VN")}</span>}

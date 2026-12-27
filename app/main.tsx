@@ -46,7 +46,9 @@ function App() {
           <NoelButton />
           {path !== "/" && (
             <Link href="/" data-track="ve-nha" aria-label="Về màn hình chính" className="press grid h-11 w-10 place-items-center">
-              <span className="size-4.5 rounded-[5px] border-2 border-ink" />
+              <svg viewBox="0 0 24 24" aria-hidden className="size-6 text-ink" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10M10 20v-5.500h4V20" />
+              </svg>
             </Link>
           )}
         </div>
