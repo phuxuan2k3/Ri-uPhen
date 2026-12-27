@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { haptic } from "../core/web/feel.ts";
 import { useNoel } from "../core/web/theme.ts";
 
 const FLAKES = Array.from({ length: 22 }, (_, i) => ({
@@ -14,21 +15,40 @@ const FLAKES = Array.from({ length: 22 }, (_, i) => ({
 export function Snow() {
   const noel = useNoel();
   const box = useRef<HTMLDivElement>(null);
-  // Chạm đâu thì tuyết ở đó bắn ra
+  // Chạm đâu thì tuyết ở đó bắn ra. Chạm chỗ trống thì bắn to hơn và rung nhẹ
   useEffect(() => {
-    if (!noel || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const burst = (e: PointerEvent) => {
-      for (let i = 0; i < 10; i++) {
-        const flake = document.createElement("span"), angle = (i / 10) * 2 * Math.PI + Math.random(), far = 30 + Math.random() * 45, size = 4 + Math.random() * 5;
+    if (!noel) return;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const puff = (x: number, y: number, big: boolean) => {
+      if (still) return;
+      const count = big ? 18 : 10;
+      for (let i = 0; i < count; i++) {
+        const flake = document.createElement("span"), angle = (i / count) * 2 * Math.PI + Math.random();
+        const far = big ? 55 + Math.random() * 75 : 30 + Math.random() * 45, size = big ? 7 + Math.random() * 9 : 4 + Math.random() * 5;
         flake.className = "puff";
-        flake.style.cssText = `left:${e.clientX - size / 2}px;top:${e.clientY - size / 2}px;width:${size}px;height:${size}px`;
+        flake.style.cssText = `left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px`;
         box.current!.append(flake);
         flake.animate([{ transform: "none", opacity: 0.95 }, { transform: `translate(${Math.cos(angle) * far}px, ${Math.sin(angle) * far + 30}px) scale(0.3)`, opacity: 0 }],
-          { duration: 550 + Math.random() * 250, easing: "cubic-bezier(0.2, 0.7, 0.4, 1)" }).onfinish = () => flake.remove();
+          { duration: (big ? 750 : 550) + Math.random() * 250, easing: "cubic-bezier(0.2, 0.7, 0.4, 1)" }).onfinish = () => flake.remove();
       }
     };
-    addEventListener("pointerdown", burst, { passive: true });
-    return () => removeEventListener("pointerdown", burst);
+    // Chỗ trống: đợi nhấc tay mà không xê dịch, để cuộn trang không bị rung
+    let blank: { id: number; x: number; y: number } | null = null;
+    const down = (e: PointerEvent) => {
+      const busy = (e.target as Element).closest("button, a, input, textarea, select, label, summary, audio, dialog, [role=button], [data-card]");
+      blank = busy ? null : { id: e.pointerId, x: e.clientX, y: e.clientY };
+      if (busy) puff(e.clientX, e.clientY, false);
+    };
+    const up = (e: PointerEvent) => {
+      if (blank?.id === e.pointerId && Math.hypot(e.clientX - blank.x, e.clientY - blank.y) < 10) {
+        puff(e.clientX, e.clientY, true);
+        haptic("tap");
+      }
+      blank = null;
+    };
+    addEventListener("pointerdown", down, { passive: true });
+    addEventListener("pointerup", up, { passive: true });
+    return () => { removeEventListener("pointerdown", down); removeEventListener("pointerup", up); };
   }, [noel]);
   if (!noel) return null;
   return (
