@@ -1,4 +1,4 @@
-// Đi một vòng tạo và làm quiz trên trình duyệt thật, quét mọi gói gửi đi, rồi xem /soi có đúng không.
+// Đi một vòng tạo và làm quiz trên trình duyệt thật, quét mọi gói gửi đi, rồi xem /admin có đúng không.
 // INSIGHT_KEY=... node features/insight/test/e2e.mjs [địa chỉ app] [thư mục lưu ảnh chụp] [android|small|iphone]
 // Chạy từng lượt một: bài này đếm số phiên tăng thêm, hai lượt cùng lúc trên một cơ sở dữ liệu sẽ đếm lẫn nhau.
 // Máy chủ phải chạy với cùng khóa: npx wrangler dev --port 8791 --var INSIGHT_KEY:...
@@ -53,7 +53,7 @@ async function look(page, name) {
     }).filter(([r]) => r < 4.5);
   });
   assert.deepEqual(faint, [], `${name}: chữ khó đọc`);
-  // Trang /soi có thể dài cả chục nghìn điểm ảnh, chụp hết thì máy bận sẽ quá giờ
+  // Trang /admin có thể dài cả chục nghìn điểm ảnh, chụp hết thì máy bận sẽ quá giờ
   if (shots) await page.screenshot({ path: `${shots}/${mode}-${name}.png`, fullPage: await page.evaluate(() => document.documentElement.scrollHeight < 6000) });
 }
 const button = (page, name, exact = false) => page.getByRole("button", { name, exact });
@@ -186,7 +186,7 @@ try {
     ["test", undefined, "đánh dấu bài thử"],
   ]) { const page = await phone(track, init); await page.goto(base); await quiet(page, `${why} thì không gửi`); }
 
-  // ----- /soi -----
+  // ----- /admin -----
   const after = await tally(), grew = (mark) => (after[mark] ?? 0) - (before[mark] ?? 0);
   assert.equal(grew("all"), 4);
   for (const [mark, n] of Object.entries({ "f:quiz-tao:0": 2, "f:quiz-tao:3": 2, "f:quiz-tao:4": 1, "f:quiz-lam:0": 3, "f:quiz-lam:1": 2, "f:quiz-lam:2": 2, "f:quiz-lam:3": 1, "f:quiz-lam:4": 1, "f:quiz-rut:2": 1,
@@ -195,14 +195,14 @@ try {
 
   const soi = await phone();
   await soi.goto(`${base}/?theme=noel`);
-  assert.equal(await soi.locator('a[href*="soi"]').count(), 0, "không có link công khai tới /soi");
+  assert.equal(await soi.locator('a[href*="admin"]').count(), 0, "không có link công khai tới /admin");
   const chunks = [];
   soi.on("request", (r) => { if (/\/Soi-.*\.js/.test(r.url())) chunks.push(r.url()); });
   await button(soi, /Mở Rieuphen/).click();
   assert.equal(chunks.length, 0);
-  await soi.goto(`${base}/soi`);
+  await soi.goto(`${base}/admin`);
   await soi.getByLabel("Khóa").fill("doan-bua");
-  assert.equal(chunks.length, 1, "phần /soi phải tải riêng");
+  assert.equal(chunks.length, 1, "phần /admin phải tải riêng");
   await button(soi, "Mở", true).click();
   await soi.getByText(/Sai khóa/).waitFor();
   assert.equal(await soi.getByText("Chỗ đáng sửa").count(), 0);
@@ -210,7 +210,7 @@ try {
   await soi.getByLabel("Khóa").fill(KEY);
   await button(soi, "Mở", true).click();
   await soi.getByRole("heading", { name: "Tuần này sửa gì?" }).waitFor();
-  assert.ok(!soi.url().includes(KEY) && soi.url().endsWith("/soi"), "khóa không được nằm trong URL");
+  assert.ok(!soi.url().includes(KEY) && soi.url().endsWith("/admin"), "khóa không được nằm trong URL");
   assert.equal(await soi.evaluate(() => localStorage.getItem("insight:off")), "chu", "máy của chủ app phải tự bị loại");
   // Đúng phễu
   const funnel = soi.locator("#pheu .sheet").filter({ hasText: "Làm quiz" });
@@ -231,7 +231,7 @@ try {
   assert.match(await trail.innerText(), /Nhập biệt danh[\s\S]*bấm "Nút Bắt đầu"[\s\S]*Làm câu 1[\s\S]*Làm câu 2[\s\S]*Làm câu 3[\s\S]*chạm dồn/);
   await soi.locator("#bo-do ~ div details").first().waitFor();
   await look(soi, "soi-noel");
-  await soi.goto(`${base}/soi?theme=thuong`); // nhớ khóa trên máy này
+  await soi.goto(`${base}/admin?theme=thuong`); // nhớ khóa trên máy này
   await soi.getByRole("heading", { name: "Tuần này sửa gì?" }).waitFor();
   await soi.locator("ol.sheet > li summary").first().click();
   await soi.getByText("Máy nào bị").waitFor();

@@ -113,7 +113,7 @@ export function insight(apps: ApiFeature[]): ApiFeature {
     routes,
     bodyLimits: { "/api/insight/steps": MAX_BYTES + 512 },
     ownLimit: ["/api/insight/steps"],
-    pages: { "/soi": soiPage },
+    pages: { "/admin": adminPage },
     async cleanup(env) {
       const db = env.DB, now = Date.now(), today = dayOf(now);
       const { results } = await db.prepare("SELECT day FROM insight_daily WHERE day >= ?").bind(addDays(today, -KEEP_DAYS)).all<{ day: string }>();
@@ -128,8 +128,8 @@ export function insight(apps: ApiFeature[]): ApiFeature {
   };
 }
 
-/** Trang /soi: đúng index.html của app, thêm lời dặn máy tìm kiếm đừng ghi. */
-async function soiPage(request: Request, env: Env): Promise<Response> {
+/** Trang /admin: đúng index.html của app, thêm lời dặn máy tìm kiếm đừng ghi. */
+async function adminPage(request: Request, env: Env): Promise<Response> {
   const page = await env.ASSETS.fetch(new Request(new URL("/", request.url), { headers: request.headers }));
   const headers = new Headers(page.headers);
   headers.delete("etag");

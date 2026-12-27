@@ -41,10 +41,10 @@ App mới có số liệu chung ngay (chuyển màn, chạm, lùi, lỗi, gọi 
 4. Ngưỡng và gợi ý sửa: thêm dòng theo `id` của goal hoặc mã màn vào `features/insight/content/rules.ts`. Không thêm thì dùng mức chung.
 
 - Mã là chữ viết sẵn trong code. Không bao giờ ghép tên, nội dung, số tiền hay mã phòng vào mã. Mã không khai thì máy ghi thành "nút không tên", máy chủ bỏ.
-- Sửa xong một chỗ theo `/soi` và đưa lên thì thêm một dòng vào `MILESTONES` trong `rules.ts`, biểu đồ sẽ vẽ vạch để so trước sau.
+- Sửa xong một chỗ theo `/admin` và đưa lên thì thêm một dòng vào `MILESTONES` trong `rules.ts`, biểu đồ sẽ vẽ vạch để so trước sau.
 - Bài thử tự động không được tính vào số liệu: đặt `localStorage["insight:off"] = "test"` trước khi mở trang (`context.addInitScript`, xem `features/quiz/test/e2e.mjs`). Trình duyệt tự nhận là đang chạy bằng máy (`navigator.webdriver`) cũng bị bỏ. Muốn thử chính phần ghi thì đặt `"0"`.
-- Máy của chủ dự án: mở `/soi` đúng khóa một lần trên trình duyệt đó là tự bị loại. Mỗi trình duyệt làm một lần, kể cả trình duyệt trong Zalo; hoặc bật "Đừng ghi hành vi của tôi" ở trang quyền riêng tư.
-- Khóa vào `/soi` là secret `INSIGHT_KEY`, tạo chuỗi dài ngẫu nhiên rồi chạy `npx wrangler secret put INSIGHT_KEY`. Thiếu thì `/soi` báo chưa cấu hình. Chạy ở máy thì thêm `--var INSIGHT_KEY:<khóa thử>` vào `npx wrangler dev`.
+- Máy của chủ dự án: mở `/admin` đúng khóa một lần trên trình duyệt đó là tự bị loại. Mỗi trình duyệt làm một lần, kể cả trình duyệt trong Zalo; hoặc bật "Đừng ghi hành vi của tôi" ở trang quyền riêng tư.
+- Khóa vào `/admin` là secret `INSIGHT_KEY`, tạo chuỗi dài ngẫu nhiên rồi chạy `npx wrangler secret put INSIGHT_KEY`. Thiếu thì `/admin` báo chưa cấu hình. Chạy ở máy thì thêm `--var INSIGHT_KEY:<khóa thử>` vào `npx wrangler dev`.
 
 - Các app phải khớp nhau. Thông báo là phần chung, app nào cũng phải có: chuông trong app (`useBadge`, `useNotices`), báo về máy (`sendPush`, `addPushTargets`) và nút bật (`PushToggle`) ngay tại màn của chủ.
 

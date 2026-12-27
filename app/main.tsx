@@ -7,6 +7,8 @@ import { lazy, Suspense, useLayoutEffect, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import { Link, Route, Switch, useLocation } from "wouter";
 import { Home } from "./Home.tsx";
+import { Closed, Switches } from "./Maintenance.tsx";
+import { useOffApps } from "./maintenance.ts";
 import { NoelButton } from "./NoelButton.tsx";
 import { Privacy } from "./Privacy.tsx";
 import { Snow } from "./Snow.tsx";
@@ -27,8 +29,11 @@ function App() {
   // Lần tải đầu, hoặc trình duyệt đã tự làm hiệu ứng vuốt, thì hiện ngay
   const motion = useMemo(() => ({ next: FEATURES.some((f) => f.path === path) ? "launch" : "enter", back: "back", "": "" })[lastMotion()], [path]);
   useLayoutEffect(() => { window.scrollTo(0, 0); trackPath(path); }, [path]); // giữ ngoặc nhọn: Chrome mới trả về Promise
-  const app = FEATURES.find((f) => f.routes.some(([at]) => at.split("/")[1] === path.split("/")[1])) ?? FEATURES[0]; // app đang mở
-  const fill = typeof app.fill === "function" ? app.fill(path) : !!app.fill;
+  const own = FEATURES.find((f) => f.routes.some(([at]) => at.split("/")[1] === path.split("/")[1]));
+  const app = own ?? FEATURES[0]; // app đang mở
+  const [off, setOff] = useOffApps(path);
+  const down = !!own?.insight && off.includes(own.insight.id);
+  const fill = !down && (typeof app.fill === "function" ? app.fill(path) : !!app.fill);
   return (
     <>
     <Snow />
@@ -55,17 +60,17 @@ function App() {
         </div>
       </header>
       <main key={path} className={`${motion} flex-1 ${fill ? "min-h-0 touch-pan-y touch-pinch-zoom" : "pb-10"}`}>
-        <Switch>
-          <Route path="/"><Home /></Route>
+        {down ? <Closed app={app} /> : <Switch>
+          <Route path="/"><Home off={off} /></Route>
           {FEATURES.flatMap((f) => f.routes).map(([at, screen]) => <Route key={at} path={at}>{(params) => screen(params as Record<string, string>)}</Route>)}
           <Route path="/notifications"><Notifications /></Route>
           <Route path="/privacy"><Privacy /></Route>
-          <Route path="/soi"><Suspense><Soi features={FEATURES} /></Suspense></Route>
+          <Route path="/admin"><Suspense><Soi features={FEATURES} tools={(token) => <Switches apps={FEATURES.filter((f) => !f.hidden)} off={off} token={token} onChange={setOff} />} /></Suspense></Route>
           <Route>
             <h1>Không có trang này</h1>
             <Link href="/" className="btn-main mt-6">Về màn hình chính</Link>
           </Route>
-        </Switch>
+        </Switch>}
       </main>
       {!fill && (
         <footer className="border-t border-line py-4 text-sm text-soft">

@@ -21,7 +21,7 @@ let sockets: Socket[], db: DatabaseSync, alarm: number | null, d1: { sql: string
 const env = {
   DB: {
     prepare: (sql: string) => {
-      const made = { sql, args: [] as unknown[], bind: (...args: unknown[]) => ((made.args = args), made), run: async () => void d1.push(made) };
+      const made = { sql, args: [] as unknown[], bind: (...args: unknown[]) => ((made.args = args), made), run: async () => void d1.push(made), all: async () => ({ results: [] as unknown[] }) };
       return made;
     },
     batch: async () => [[{ value: open ? "on" : "off" }], words.map((value) => ({ value })), removed.map((value) => ({ value }))].map((results) => ({ results })),

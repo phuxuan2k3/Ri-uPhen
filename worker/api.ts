@@ -3,7 +3,8 @@ import { bodyLimit } from "hono/body-limit";
 import type { App } from "../core/api.ts";
 import { people } from "../core/people.ts";
 import { pushKey } from "../core/push.ts";
-import { FEATURES } from "./features.ts";
+import { APPS, FEATURES } from "./features.ts";
+import { maintenanceGate, maintenanceRoutes } from "./maintenance.ts";
 import { measureApi } from "./measure.ts";
 
 // Phần chung của mọi API: giới hạn dung lượng, chống bấm liên tục, báo lỗi. API của từng app nằm trong features/<app>/api.
@@ -28,6 +29,7 @@ api.use(async (c, next) => {
   }
   await next();
 });
+api.use(maintenanceGate(APPS));
 api.onError((err, c) => {
   console.error(err);
   return c.json({ message: "Máy chủ đang gặp lỗi, thử lại sau nhé" }, 500);
@@ -35,5 +37,6 @@ api.onError((err, c) => {
 
 api.get("/push-key", (c) => c.json({ key: pushKey(c.env) }));
 api.route("/", people);
+api.route("/", maintenanceRoutes(APPS));
 for (const feature of FEATURES) api.route("/", feature.routes);
 api.all("*", (c) => c.json({ message: "Không có API này" }, 404));

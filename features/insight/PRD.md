@@ -1,6 +1,6 @@
 # PRD: Soi hành vi
 
-Trạng thái: đã duyệt 27/12/2026. Chủ dự án chốt: theo dõi theo phiên, không ghi thông tin cá nhân; trang soi hiện tất cả chỗ đáng sửa kèm số liệu. Folder: `features/insight/`, phần ghi nhận ở `core/web/track.ts`. Trang xem: `/soi` (cần khóa). Bảng: `insight_*`.
+Trạng thái: đã duyệt 27/12/2026. Chủ dự án chốt: theo dõi theo phiên, không ghi thông tin cá nhân; trang soi hiện tất cả chỗ đáng sửa kèm số liệu. Folder: `features/insight/`, phần ghi nhận ở `core/web/track.ts`. Trang xem: `/admin` (cần khóa). Bảng: `insight_*`.
 
 ## Mục tiêu
 Trả lời bằng số liệu, không bằng cảm giác: người ta **bỏ đi ở đâu, vì sao, và sửa gì trước**. Số quan trọng nhất của app là **mỗi người tạo quiz kéo về bao nhiêu người tạo mới**. Sự kiện nào không giúp trả lời một câu hỏi bên dưới thì không ghi.
@@ -22,7 +22,7 @@ Các ngưỡng là giả định ban đầu, có 2 tuần số liệu thì chỉ
 | App nào giữ chân? | Quay lại sau 1 ngày, 7 ngày, theo app dùng lần đầu | Chat giữ chân hơn quiz | Cho người vừa làm quiz xong vào thẳng phòng chat của quiz đó |
 | Lỗi có đuổi khách không? | Tỉ lệ thoát trong 30 giây sau khi gặp lỗi so với không gặp | Cao gấp đôi | Ưu tiên sửa theo số người bị, không theo số lần lỗi |
 
-**Cách chọn việc:** điểm = số người bị × phần rơi thêm so với trung bình × độ gần với lúc chia sẻ. Trang `/soi` xếp sẵn **toàn bộ** danh sách theo điểm này. Mỗi lần sửa ghi một mốc trên biểu đồ để so trước và sau.
+**Cách chọn việc:** điểm = số người bị × phần rơi thêm so với trung bình × độ gần với lúc chia sẻ. Trang `/admin` xếp sẵn **toàn bộ** danh sách theo điểm này. Mỗi lần sửa ghi một mốc trên biểu đồ để so trước và sau.
 
 ## Ghi những gì
 Một lượt mở là một chuỗi ngắn, ví dụ: vào từ link quiz, xem intro 4 giây, bắt đầu, câu 1 6 giây, câu 2 3 giây, kéo lùi, thoát ở câu 3.
@@ -39,7 +39,7 @@ Một lượt mở là một chuỗi ngắn, ví dụ: vào từ link quiz, xem 
 - Không dùng công cụ bên thứ ba, không quảng cáo.
 - Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 có hiệu lực từ 1/1/2026. Cần hỏi luật sư: dữ liệu ẩn danh kiểu này có phải xin đồng ý trước không, và với người dưới 16 tuổi thì sao.
 
-## Trang `/soi`
+## Trang `/admin`
 1. Hôm nay: lượt mở, người tạo quiz, hệ số lan truyền, tỉ lệ thoát 10 giây; so với cùng ngày tuần trước.
 2. **Tất cả chỗ đáng sửa**, xếp từ nặng tới nhẹ. Mỗi chỗ hiện: tên màn hoặc nút, số phiên bị và tỉ lệ, so với tuần trước, máy nào bị nhiều, gợi ý sửa. Bấm vào thấy luôn số liệu đứng sau: các phiên bị, từng bước đã đi và thời gian mỗi bước. Không giấu chỗ nhẹ, chỉ xếp xuống dưới.
    Cuối trang có **Dữ liệu thô** (chủ dự án yêu cầu 27/12/2026): từng phiên với mã gốc trong 30 ngày, hiện thành bảng theo bộ lọc, có nút tải CSV bên cạnh.
@@ -53,13 +53,13 @@ Dưới 100 lượt ở một bước thì ghi "chưa đủ số liệu", không
 - Gom trên máy, gửi khi rời trang hoặc mỗi 20 giây bằng `sendBeacon`. **Một dòng D1 cho một lượt mở**, chuỗi bước nén trong một ô, để không tốn hạn mức ghi. Không bao giờ làm chậm thao tác; gửi hỏng thì bỏ.
 - Tối đa 200 bước và 8 KB một lượt. Giới hạn tốc độ riêng. Vượt 10.000 lượt một ngày (đo thật: mỗi phiên tốn 2 đến 3 dòng ghi, 30.000 sẽ hết hạn mức ghi miễn phí của cả app) thì chỉ ghi 1/10 và nhân lại khi tính.
 - Bỏ lượt của bài thử tự động và của chủ dự án (đánh dấu trên máy).
-- Khóa vào `/soi` là secret của Worker, so sánh an toàn, sai 5 lần thì chờ.
+- Khóa vào `/admin` là secret của Worker, so sánh an toàn, sai 5 lần thì chờ.
 
 ## Xong khi
-- Bài thử đi hết một vòng tạo và làm quiz, `/soi` hiện đúng phễu và đúng màn thoát.
+- Bài thử đi hết một vòng tạo và làm quiz, `/admin` hiện đúng phễu và đúng màn thoát.
 - Bài thử quét mọi gói gửi đi: không có tên, nội dung hay mã quiz.
 - Bật công tắc thì không còn gói nào gửi đi.
-- Chủ dự án mở `/soi` trên điện thoại, trong 1 phút nói được tuần này sửa gì.
+- Chủ dự án mở `/admin` trên điện thoại, trong 1 phút nói được tuần này sửa gì.
 
 ## Không làm ở bản đầu
 Quay màn hình, bản đồ nhiệt, thử A/B tự động, gộp nhiều máy của một người.

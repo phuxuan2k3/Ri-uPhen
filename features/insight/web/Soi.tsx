@@ -14,7 +14,7 @@ import { Trail } from "./Trail.tsx";
 const KEY = "insight:key";
 
 /** Trang của chủ app: tuần này sửa gì. Không có link nào dẫn tới. */
-export default function Soi({ features }: { features: WebFeature[] }) {
+export default function Soi({ features, tools }: { features: WebFeature[]; tools?: (key: string) => ReactNode }) {
   const apps = useMemo(() => [FRAME, ...features.map((f) => f.insight ?? bareInsight(f.path, f.name))], [features]);
   const [key, setKey] = useState(() => load(KEY, ""));
   const [report, setReport] = useState<Report | null>(null);
@@ -38,14 +38,14 @@ export default function Soi({ features }: { features: WebFeature[] }) {
     setBusy(false);
   }
   useEffect(() => {
-    document.title = "Soi hành vi";
+    document.title = "Quản trị";
     if (key) void open(key);
   }, []);
 
-  if (report) return <Board report={report} apps={apps} token={key} />;
+  if (report) return <>{tools?.(key)}<Board report={report} apps={apps} token={key} /></>;
   return (
     <>
-      <h1>Soi hành vi</h1>
+      <h1>Quản trị</h1>
       <form className="sheet mt-4" onSubmit={(e) => { e.preventDefault(); void open(String(new FormData(e.currentTarget).get("key") ?? "").trim()); }}>
         <label htmlFor="key" className="font-semibold">Khóa</label>
         <input id="key" name="key" type="password" autoComplete="current-password" autoCapitalize="none" className="field mt-2" />
@@ -66,7 +66,7 @@ function Board({ report, apps, token }: { report: Report; apps: Insight[]; token
 
   return (
     <>
-      <h1>Tuần này sửa gì?</h1>
+      <h2>Tuần này sửa gì?</h2>
       <p className="mt-1 text-soft">Số liệu 7 ngày qua, tính cả hôm nay.</p>
       <div className="mt-3 grid grid-cols-3 gap-1.5">
         <Choose label="App" value={filter.app} onChange={(app) => setFilter({ ...filter, app })} options={[["", "Mọi app"], ...apps.map((a): [string, string] => [a.id, a.name])]} />

@@ -5,6 +5,6 @@
     "strict": true, "noUnusedLocals": true, "noUnusedParameters": true, "skipLibCheck": true, "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "exclude": ["core/api.ts", "core/push.ts", "core/metrics.ts", "core/people.ts"],
+  "exclude": ["core/api.ts", "core/push.ts", "core/metrics.ts", "core/people.ts", "core/maintenance.ts"],
   "include": ["app", "core", "features/*/web", "features/*/content", "features/*/shared.ts"]
 }

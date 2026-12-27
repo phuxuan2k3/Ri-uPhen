@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 import { DAY, sha256, type App } from "../../../core/api.ts";
 
-// Khóa vào /soi là secret của Worker: npx wrangler secret put INSIGHT_KEY. Thiếu thì trang báo chưa cấu hình và không trả số liệu.
+// Khóa vào /admin là secret của Worker: npx wrangler secret put INSIGHT_KEY. Thiếu thì trang báo chưa cấu hình và không trả số liệu.
 type InsightEnv = Env & { INSIGHT_KEY?: string };
 
 const TRIES = 5;

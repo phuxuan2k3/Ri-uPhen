@@ -16,7 +16,8 @@ const [MAIN, ...OTHERS] = FEATURES;
 const useNoBadge = () => 0;
 
 /** Màn hình chính: một ô tên và lưới các app. Rieuphen là app đầu tiên. */
-export function Home() {
+export function Home({ off }: { off: string[] }) {
+  const closed = (app: WebFeature) => !!app.insight && off.includes(app.insight.id);
   const [, go] = useLocation();
   const search = useSearch();
   const [name, setName] = useState(() => loadName() || nextName());
@@ -82,11 +83,11 @@ export function Home() {
         <button data-track="mo-app" className="press col-span-2 row-span-2 flex flex-col items-center" onClick={() => openApp()}>
           <span className="hero relative block aspect-square w-full">
             <span className="app-icon relative size-full p-3" style={{ backgroundColor: "var(--color-icon)" }}><MAIN.Icon /></span>
-            <span className="absolute -top-2 -right-2 rounded-full border-2 border-paper bg-danger px-2.5 py-0.5 text-sm font-semibold text-white">{news > 0 ? <><span aria-hidden>{news > 99 ? "99+" : news}</span><span className="sr-only">{news} tin mới</span></> : "Mới"}</span>
+            <span className="absolute -top-2 -right-2 rounded-full border-2 border-paper bg-danger px-2.5 py-0.5 text-sm font-semibold text-white">{closed(MAIN) ? "Bảo trì" : news > 0 ? <><span aria-hidden>{news > 99 ? "99+" : news}</span><span className="sr-only">{news} tin mới</span></> : "Mới"}</span>
           </span>
           <span className="mt-2 text-lg font-semibold text-ink">{MAIN.name}</span>
         </button>
-        {OTHERS.filter((app) => !app.hidden).map((app) => <SmallApp key={app.name} app={app} onOpen={() => openApp(app.path)} />)}
+        {OTHERS.filter((app) => !app.hidden).map((app) => <SmallApp key={app.name} app={app} closed={closed(app)} onOpen={() => openApp(app.path)} />)}
         <span className="flex flex-col items-center">
           <span className="aspect-square w-full max-w-17 rounded-[23%] border-2 border-dashed border-edge" />
           <span className="mt-1 text-sm leading-tight text-soft">Còn nữa</span>
@@ -102,15 +103,16 @@ export function Home() {
   );
 }
 
-function SmallApp({ app, onOpen }: { app: WebFeature; onOpen: () => void }) {
+function SmallApp({ app, closed, onOpen }: { app: WebFeature; closed: boolean; onOpen: () => void }) {
   const news = (app.useBadge ?? useNoBadge)() + (app.useCount ?? useNoBadge)();
   return (
     <button data-track="mo-app" className="press flex flex-col items-center" onClick={onOpen}>
       <span className="relative w-full max-w-17">
-        <span className="app-icon aspect-square w-full bg-icon p-1.5"><app.Icon /></span>
-        {news > 0 && <span className="absolute -top-1.5 -right-1.5 rounded-full bg-danger px-1.5 text-sm font-semibold text-white">{news > 99 ? "99+" : news}</span>}
+        <span className={`app-icon aspect-square w-full bg-icon p-1.5 ${closed ? "opacity-40" : ""}`}><app.Icon /></span>
+        {!closed && news > 0 && <span className="absolute -top-1.5 -right-1.5 rounded-full bg-danger px-1.5 text-sm font-semibold text-white">{news > 99 ? "99+" : news}</span>}
       </span>
       <span className="mt-1 text-sm leading-tight">{app.name}</span>
+      {closed && <span className="text-xs text-red">Bảo trì</span>}
     </button>
   );
 }

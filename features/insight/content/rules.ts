@@ -1,4 +1,4 @@
-// Ngưỡng và gợi ý sửa của trang /soi. Đổi thoải mái ở đây, không cần sửa code.
+// Ngưỡng và gợi ý sửa của trang /admin. Đổi thoải mái ở đây, không cần sửa code.
 // Tỉ lệ viết dạng 0.25 = 25%. Đây là giả định ban đầu, có 2 tuần số liệu thì chỉnh lại.
 
 /** Dưới chừng này phiên thì trang ghi "chưa đủ số liệu". */

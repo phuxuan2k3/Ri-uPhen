@@ -41,7 +41,7 @@ export function setTracking(on: boolean, why = "tat") {
   try { sessionStorage.removeItem(KEY); } catch { /* không có gì để xóa */ }
 }
 
-/** Máy của chủ app: mở được /soi thì không tính vào số liệu nữa. */
+/** Máy của chủ app: mở được /admin thì không tính vào số liệu nữa. */
 export const ownerMachine = () => setTracking(false, "chu");
 
 function countVisit(): Pick<Session, "visit" | "days" | "first" | "back"> {
@@ -237,7 +237,7 @@ export function startTracking(apps: { path: string; routes: [string, unknown][];
   ];
   known = new Set(all.flatMap((a) => [...Object.keys(a.events), ...Object.keys(a.items ?? {}), ...Object.keys(a.screens), `api:${a.id}`]));
   apis = all.flatMap((a) => a.api ?? []).map((pattern) => ({ pattern, match: matcher(pattern) }));
-  if (location.pathname === "/soi") return; // trang xem số liệu không tự ghi chính nó
+  if (location.pathname === "/admin") return; // trang xem số liệu không tự ghi chính nó
   ready = true;
   listen();
   if (!trackingOn()) return;
