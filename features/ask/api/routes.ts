@@ -1,0 +1,201 @@
+import { Hono, type Context } from "hono";
+import { body, DAY, randomId, sha256, type App } from "../../../core/api.ts";
+import { isPushEndpoint, sendPush } from "../../../core/push.ts";
+import { LIMITS, mediaType, parseAnswer, parseName, parseQuestion, type AskInbox, type BoxView, type MediaKind, type Question } from "../shared.ts";
+
+export interface BoxRow { id: string; owner_hash: string; owner_name: string }
+interface QuestionRow { id: string; box_id: string; sender_hash: string; text: string; media: MediaKind; answer: string | null; answered_at: number | null; created_at: number; reports: number }
+
+const KEY = /^[a-z0-9]{32}$/;
+const keyOf = (c: Context<App>) => c.req.header("x-owner-token") ?? "";
+/** Mã máy người hỏi băm kèm mã hộp, nên không nối được một người qua các hộp. */
+const senderHash = (key: string, box: string) => sha256(`${box}|${key}`);
+const isOwner = async (c: Context<App>, box: BoxRow) => (await sha256(keyOf(c))) === box.owner_hash;
+
+export const findBox = (db: D1Database, id: string) => db.prepare("SELECT id, owner_hash, owner_name FROM ask_boxes WHERE id = ?").bind(id).first<BoxRow>();
+
+const NO_BOX = { message: "Hộp hỏi này không còn nữa" };
+const NO_QUESTION = { message: "Câu này không còn nữa" };
+const COLUMNS = "q.id, q.box_id, q.sender_hash, q.text, q.media, q.answer, q.answered_at, q.created_at, (SELECT COUNT(*) FROM ask_reports r WHERE r.question_id = q.id) AS reports";
+
+const findQuestion = (db: D1Database, id: string) => db.prepare(`SELECT ${COLUMNS} FROM ask_questions q WHERE q.id = ?`).bind(id).first<QuestionRow>();
+/** Câu hỏi thuộc hộp của người đang gọi. Sai mã cũng trả null, để không lộ câu có tồn tại hay không. */
+async function findOwned(c: Context<App>): Promise<QuestionRow | null> {
+  const q = await findQuestion(c.env.DB, c.req.param("id")!);
+  const box = q && (await findBox(c.env.DB, q.box_id));
+  return box && (await isOwner(c, box)) ? q : null;
+}
+
+const show = (q: QuestionRow, owner: boolean): Question => ({
+  id: q.id, text: q.text, media: q.media, answer: q.answer, answeredAt: q.answered_at, createdAt: q.created_at, ...(owner && { hidden: q.reports >= LIMITS.reports }),
+});
+
+async function notifyOwner(env: Env, box: string, origin: string): Promise<void> {
+  const { results } = await env.DB.prepare("SELECT endpoint FROM ask_push_subs WHERE box_id = ?").bind(box).all<{ endpoint: string }>();
+  for (const endpoint of await sendPush(env, results.map((r) => r.endpoint), box, origin))
+    await env.DB.prepare("DELETE FROM ask_push_subs WHERE endpoint = ?").bind(endpoint).run();
+}
+
+export const routes = new Hono<App>();
+
+routes.post("/ask/boxes", async (c) => {
+  const input = await body(c);
+  const named = parseName(input.name);
+  if ("problem" in named) return c.json(named.problem, 400);
+  const id = randomId(8), token = randomId(32), now = Date.now();
+  const source = typeof input.source === "string" && /^[a-z0-9]{8}$/.test(input.source) ? input.source : null;
+  await c.env.DB.prepare("INSERT INTO ask_boxes (id, owner_hash, owner_name, source_id, created_at, active_at) VALUES (?1, ?2, ?3, ?4, ?5, ?5)")
+    .bind(id, await sha256(token), named.name, source, now).run();
+  return c.json({ id, token }, 201);
+});
+
+routes.get("/ask/boxes/:id", async (c) => {
+  const box = await findBox(c.env.DB, c.req.param("id"));
+  if (!box) return c.json(NO_BOX, 404);
+  const owner = await isOwner(c, box);
+  const mine = owner ? "" : await senderHash(keyOf(c), box.id);
+  const [answered, waiting] = await c.env.DB.batch<QuestionRow>([
+    c.env.DB.prepare(`SELECT ${COLUMNS} FROM ask_questions q WHERE q.box_id = ? AND q.answer IS NOT NULL ORDER BY q.answered_at DESC LIMIT 100`).bind(box.id),
+    owner
+      ? c.env.DB.prepare(`SELECT ${COLUMNS} FROM ask_questions q WHERE q.box_id = ? AND q.answer IS NULL ORDER BY q.created_at DESC LIMIT ${LIMITS.pending}`).bind(box.id)
+      : c.env.DB.prepare(`SELECT ${COLUMNS} FROM ask_questions q WHERE q.box_id = ? AND q.sender_hash = ? AND q.answer IS NULL ORDER BY q.created_at DESC LIMIT ${LIMITS.perSender}`).bind(box.id, mine),
+  ]);
+  const view: BoxView = {
+    id: box.id, name: box.owner_name, owner, now: Date.now(),
+    answered: answered!.results.filter((q) => owner || q.reports < LIMITS.reports).map((q) => show(q, owner)),
+    waiting: waiting!.results.map((q) => show(q, owner)),
+  };
+  return c.json(view);
+});
+
+function decode(value: unknown): Uint8Array | null {
+  try {
+    return typeof value === "string" ? Uint8Array.from(atob(value), (ch) => ch.charCodeAt(0)) : null;
+  } catch { return null; }
+}
+
+routes.post("/ask/questions", async (c) => {
+  const input = await body(c);
+  if (!KEY.test(keyOf(c))) return c.json({ message: "Máy này chưa có mã gửi, tải lại trang nhé" }, 400);
+  const box = typeof input.box === "string" ? await findBox(c.env.DB, input.box) : null;
+  if (!box) return c.json(NO_BOX, 404);
+
+  const media: MediaKind = input.photo !== undefined ? "photo" : input.audio !== undefined ? "audio" : "";
+  if (input.photo !== undefined && input.audio !== undefined) return c.json({ message: "Mỗi câu chỉ kèm một ảnh hoặc một ghi âm" }, 400);
+  const data = media ? decode(input[media]) : null;
+  const type = data && mediaType(media, data);
+  if (media && !type) return c.json({ message: media === "photo" ? "Ảnh này không đọc được, thử ảnh khác nha" : "Đoạn ghi âm này không dùng được, ghi lại ngắn hơn nha" }, 400);
+  const parsed = parseQuestion(input.text, !!media);
+  if ("problem" in parsed) return c.json(parsed.problem, 400);
+
+  const db = c.env.DB, now = Date.now(), sender = await senderHash(keyOf(c), box.id);
+  // Người bị chặn vẫn thấy "đã gửi", để họ khỏi đổi cách phá
+  if (await db.prepare("SELECT 1 FROM ask_blocks WHERE box_id = ? AND sender_hash = ?").bind(box.id, sender).first()) return c.json({ ok: true }, 201);
+  if (data) {
+    const used = await db.prepare("SELECT COALESCE(SUM(bytes), 0) AS n FROM ask_questions").first<{ n: number }>();
+    if (used!.n + data.length > LIMITS.mediaTotal) return c.json({ message: "Kho ảnh và ghi âm đầy rồi, gửi chữ thôi nha" }, 507);
+  }
+  // Đếm ngay trong câu lệnh, để gửi dồn cùng lúc cũng không lọt
+  const saved = await db.prepare(
+    `INSERT INTO ask_questions (id, box_id, sender_hash, text, media, media_type, data, bytes, created_at)
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
+     WHERE (SELECT COUNT(*) FROM ask_questions WHERE box_id = ?2 AND sender_hash = ?3 AND created_at > ?10) < ?11
+       AND (SELECT COUNT(*) FROM ask_questions WHERE box_id = ?2 AND answer IS NULL) < ?12`,
+  ).bind(randomId(12), box.id, sender, parsed.text, media, type, data, data?.length ?? 0, now, now - DAY, LIMITS.perSender, LIMITS.pending).run();
+  if (!saved.meta.changes) return c.json({ message: "Hộp này đang đầy câu hỏi, mai hỏi tiếp nha" }, 429);
+  await db.prepare("UPDATE ask_boxes SET active_at = ? WHERE id = ?").bind(now, box.id).run();
+  c.executionCtx.waitUntil(notifyOwner(c.env, box.id, new URL(c.req.url).origin));
+  return c.json({ ok: true }, 201);
+});
+
+/** Ảnh hoặc ghi âm. Chưa trả lời (hoặc bị ẩn) thì chỉ chủ hộp tải được. */
+routes.get("/ask/questions/:id/media", async (c) => {
+  const q = await findQuestion(c.env.DB, c.req.param("id"));
+  if (!q?.media) return c.json(NO_QUESTION, 404);
+  if ((q.answer === null || q.reports >= LIMITS.reports) && !(await findOwned(c))) return c.json(NO_QUESTION, 404);
+  const row = await c.env.DB.prepare("SELECT data, media_type FROM ask_questions WHERE id = ?").bind(q.id).first<{ data: ArrayBuffer | number[]; media_type: string }>();
+  return new Response(new Uint8Array(row!.data), {
+    headers: { "Content-Type": row!.media_type, "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'" },
+  });
+});
+
+routes.put("/ask/questions/:id/answer", async (c) => {
+  const q = await findOwned(c);
+  if (!q) return c.json(NO_QUESTION, 404);
+  const parsed = parseAnswer((await body(c)).answer);
+  if ("problem" in parsed) return c.json(parsed.problem, 400);
+  await c.env.DB.prepare("UPDATE ask_questions SET answer = ?, answered_at = COALESCE(answered_at, ?) WHERE id = ?").bind(parsed.text, Date.now(), q.id).run();
+  return c.json({ ok: true });
+});
+
+routes.delete("/ask/questions/:id", async (c) => {
+  const q = await findOwned(c);
+  if (!q) return c.json(NO_QUESTION, 404);
+  await c.env.DB.prepare("DELETE FROM ask_questions WHERE id = ?").bind(q.id).run();
+  return c.json({ ok: true });
+});
+
+/** Chặn người hỏi câu này: xóa câu đó và mọi câu đang chờ của họ. */
+routes.post("/ask/questions/:id/block", async (c) => {
+  const q = await findOwned(c);
+  if (!q) return c.json(NO_QUESTION, 404);
+  await c.env.DB.batch([
+    c.env.DB.prepare("INSERT OR IGNORE INTO ask_blocks (box_id, sender_hash) VALUES (?, ?)").bind(q.box_id, q.sender_hash),
+    c.env.DB.prepare("DELETE FROM ask_questions WHERE box_id = ? AND sender_hash = ? AND (answer IS NULL OR id = ?)").bind(q.box_id, q.sender_hash, q.id),
+  ]);
+  return c.json({ ok: true });
+});
+
+routes.post("/ask/questions/:id/report", async (c) => {
+  if (!KEY.test(keyOf(c))) return c.json({ message: "Máy này chưa có mã gửi, tải lại trang nhé" }, 400);
+  await c.env.DB.prepare("INSERT OR IGNORE INTO ask_reports (question_id, reporter_hash) SELECT id, ?2 FROM ask_questions WHERE id = ?1 AND answer IS NOT NULL")
+    .bind(c.req.param("id"), await sha256(`report|${keyOf(c)}`)).run();
+  return c.json({ ok: true });
+});
+
+routes.post("/ask/boxes/:id/push", async (c) => {
+  const box = await findBox(c.env.DB, c.req.param("id"));
+  if (!box || !(await isOwner(c, box))) return c.json(NO_BOX, 404);
+  const { endpoint } = await body(c);
+  if (!isPushEndpoint(endpoint)) return c.json({ message: "Trình duyệt này chưa nhận được thông báo" }, 400);
+  await c.env.DB.prepare("INSERT OR IGNORE INTO ask_push_subs (box_id, endpoint) SELECT ?1, ?2 WHERE (SELECT COUNT(*) FROM ask_push_subs WHERE box_id = ?1) < 5")
+    .bind(box.id, endpoint).run();
+  return c.json({ ok: true }, 201);
+});
+
+/** Câu mới chờ trả lời trong hộp của máy này. */
+routes.post("/ask/inbox", async (c) => {
+  const { boxes } = await body(c);
+  const asked = JSON.stringify(await Promise.all((Array.isArray(boxes) ? boxes.slice(0, 5) : []).map(async (b: Record<string, unknown> | null) =>
+    ({ id: String(b?.id), hash: await sha256(String(b?.token)), since: Number(b?.since) || 0 }))));
+  const mine = `WITH mine AS (SELECT b.id, j.value ->> 'since' AS since FROM json_each(?1) j JOIN ask_boxes b ON b.id = j.value ->> 'id' AND b.owner_hash = j.value ->> 'hash')`;
+  const query = (sql: string) => c.env.DB.prepare(`${mine} ${sql}`).bind(asked);
+  const waiting = "mine JOIN ask_questions q ON q.box_id = mine.id AND q.answer IS NULL";
+  const [items, fresh, alive] = await c.env.DB.batch([
+    query(`SELECT mine.id AS box, q.text, q.media, q.created_at AS at FROM ${waiting} ORDER BY q.created_at DESC LIMIT 20`),
+    query(`SELECT mine.id, COUNT(*) AS n FROM ${waiting} WHERE q.created_at > mine.since GROUP BY mine.id`),
+    query("SELECT id FROM mine"),
+  ]);
+  const inbox: AskInbox = {
+    items: items!.results as AskInbox["items"],
+    fresh: Object.fromEntries((fresh!.results as { id: string; n: number }[]).map((r) => [r.id, r.n])),
+    alive: (alive!.results as { id: string }[]).map((r) => r.id),
+    now: Date.now(),
+  };
+  return c.json(inbox);
+});
+
+routes.delete("/ask/boxes/:id", async (c) => {
+  const box = await findBox(c.env.DB, c.req.param("id"));
+  if (!box || !(await isOwner(c, box))) return c.json(NO_BOX, 404);
+  await c.env.DB.prepare("DELETE FROM ask_boxes WHERE id = ?").bind(box.id).run();
+  return c.json({ ok: true });
+});
+
+export async function cleanup({ DB }: Env): Promise<void> {
+  const now = Date.now();
+  await DB.batch([
+    DB.prepare("DELETE FROM ask_questions WHERE created_at < ?").bind(now - LIMITS.questionDays * DAY),
+    DB.prepare("DELETE FROM ask_boxes WHERE active_at < ?").bind(now - LIMITS.boxDays * DAY),
+  ]);
+}
