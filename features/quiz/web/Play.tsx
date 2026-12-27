@@ -16,7 +16,7 @@ import { imageUrl, isAboutOwner, optionLabel, parseComment, quizTitle, verdict, 
 import { CommentBar } from "../../../core/web/CommentBar.tsx";
 import { LIMITS } from "../shared.ts";
 import { CommentForm } from "./CommentForm.tsx";
-import { OptionButton, StepFrame } from "./StepFrame.tsx";
+import { OptionButton, preload, StepFrame } from "./StepFrame.tsx";
 import { sampleCode } from "../insight.ts";
 import { markSeen } from "./inbox.ts";
 import { loadPlayed, loadProgress, savePlayed, saveProgress, type Played } from "./store.ts";
@@ -81,6 +81,7 @@ function Questions({ quiz, onDone }: { quiz: PublicQuiz; onDone: (played: Played
     if (step < 0) return;
     saveProgress(quiz.id, { name, answers, step, version: quiz.version, comments });
   }, [step, comments]);
+  useEffect(() => preload(quiz.questions, step), [step]);
   useEffect(() => { // đặt sau useScreens để màn được ghi trước
     if (step < 0) return;
     trackItem(sampleCode(quiz.kind, quiz.questions[step]!.text));
@@ -186,7 +187,7 @@ function Questions({ quiz, onDone }: { quiz: PublicQuiz; onDone: (played: Played
           if (step + 1 === total && firstGap(answers) === step) { haptic("error"); setCommentError("Chọn nốt câu này là xong"); return; }
           return commentReady() ? () => forward(answers) : undefined;
         }}>
-        {q.image && <img src={imageUrl(q.image)} alt="Ảnh của câu hỏi" draggable={false} className="mt-3 max-h-72 w-full rounded-xl object-contain" />}
+        {q.image && <img src={imageUrl(q.image)} alt="Ảnh của câu hỏi" draggable={false} className="mt-3 h-64 w-full rounded-xl object-contain" />}
         <div className={q.pics?.some(Boolean) ? "mt-4 grid grid-cols-2 gap-3" : "mt-4 space-y-3"}>
           {q.options.map((option, o) => (
             <OptionButton key={o} text={option} label={optionLabel(q, o)} pic={q.pics?.[o]} picked={answers[step] === o} disabled={sending} onPick={() => pick(o)} />
