@@ -322,6 +322,25 @@ try {
     await owner.getByRole("link", { name: "Mở phòng riêng" }).waitFor();
   }
 
+  // --- Nhắc tên: chạm "Trả lời", người được nhắc có tin trong chuông ---
+  const chu = await phone(`chủ ${run}`);
+  await chu.goto(`${base}/chat/new`);
+  await chu.getByLabel("Phòng tên gì").fill("xóm nhắc tên");
+  await button(chu, "Mở phòng", true).click();
+  await ready(chu);
+  await say(chu, "ai rảnh hông");
+  const ban = await phone(`bạn ${run}`);
+  await ban.goto(chu.url());
+  await ready(ban);
+  await bubble(ban, "ai rảnh hông").click();
+  await button(ban, "Trả lời", true).click();
+  await box(ban).pressSequentially("tui nè");
+  assert.equal(await box(ban).inputValue(), `@chủ ${run} tui nè`);
+  await button(ban, "Gửi", true).click();
+  await bubble(chu, "tui nè").waitFor();
+  await chu.goto(`${base}/notifications`);
+  await chu.getByText(`bạn ${run} nhắc bạn ở xóm nhắc tên`).waitFor();
+
   assert.deepEqual(errors, []);
   console.log(`E2E chat đạt (${mode}${local ? "" : ", chỉ phòng riêng"})`);
 } finally {

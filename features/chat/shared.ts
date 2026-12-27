@@ -90,7 +90,27 @@ export function chatProblem(text: string, label: string, max: number): string | 
 }
 export const messageProblem = (text: string) => chatProblem(text, "Tin nhắn", LIMITS.text);
 
-export const nameOf = (who: Who) => (who.tag ? `${who.name} #${who.tag}` : who.name);
+export const nameOf = (who: Pick<Who, "name" | "tag">) => (who.tag ? `${who.name} #${who.tag}` : who.name);
+
+export interface MentionNews { room: string; roomName: string | null; by: string; name: string; at: number }
+
+const lower = (text: string) => text.normalize("NFC").toLocaleLowerCase("vi");
+/** Những người được gọi bằng "@tên" trong tin. Tên dài thắng, để "@An #27" không gọi nhầm "An". */
+export function mentioned(text: string, members: { id: string; name: string; tag: number }[]): string[] {
+  const all = lower(text), found = new Set<string>();
+  for (let at = all.indexOf("@"); at >= 0; at = all.indexOf("@", at + 1)) {
+    const rest = all.slice(at + 1);
+    let best = 0, ids: string[] = [];
+    for (const m of members) {
+      const label = lower(nameOf(m));
+      if (label.length < best || !rest.startsWith(label) || /^[\p{L}\p{N}]/u.test(rest.slice(label.length))) continue;
+      if (label.length > best) { best = label.length; ids = []; }
+      ids.push(m.id);
+    }
+    ids.forEach((id) => found.add(id));
+  }
+  return [...found];
+}
 
 /** "thần cồn đang nhập...", từ 3 người thì gộp. */
 export function typingLine(names: string[]): string {

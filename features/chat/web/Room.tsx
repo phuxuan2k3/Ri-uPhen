@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import { Link } from "wouter";
 import { CommentBar } from "../../../core/web/CommentBar.tsx";
 import { haptic } from "../../../core/web/feel.ts";
 import { Crab } from "../../../core/web/icons.tsx";
 import { loadName, nextName, saveName } from "../../../core/web/name.ts";
+import { enablePush, pushState } from "../../../core/web/push.ts";
 import { copyText, shareNative } from "../../../core/web/share.ts";
 import { load, save } from "../../../core/web/storage.ts";
 import { useViewHeight } from "../../../core/web/viewport.ts";
@@ -13,7 +15,7 @@ import { Connection } from "./connection.ts";
 import { MessageSheet, Reaction, type Action } from "./MessageSheet.tsx";
 import { NameSheet } from "./NameSheet.tsx";
 import { linesOf, reactsLabel, type Pending, type Stop } from "./state.ts";
-import { loadBlocked, saveBlocked } from "./store.ts";
+import { loadBlocked, saveBlocked, visitRoom } from "./store.ts";
 
 const STOPS: Record<Stop, { title: string; text: string; mood: "cry" | "dead" | "sweat"; button: "new" | "name" }> = {
   off: { title: "Phòng chung đang nghỉ", text: "Chợ dọn dẹp chút. Trong lúc chờ, bạn mở phòng riêng tám với bạn bè nha.", mood: "dead", button: "new" },
@@ -43,10 +45,14 @@ export function Room({ id }: { id: string }) {
   const [naming, setNaming] = useState(false);
   const [blocked, setBlocked] = useState(() => loadBlocked(id));
   const [warned, setWarned] = useState(() => !isPublic || load("chat:warned", false));
+  const [push, setPush] = useState(pushState);
+  const [asked, setAsked] = useState(() => load("chat:asked-push", false));
+  const dismiss = () => { setAsked(true); save("chat:asked-push", true); };
   const lines = useMemo(() => linesOf(s.messages, blocked, Date.now()), [s.messages, blocked]);
 
   // Đang đứng cuối thì bám theo tin mới, đang đọc tin cũ thì đứng yên và báo số tin mới
   const list = useRef<HTMLDivElement>(null);
+  const form = useRef<HTMLFormElement>(null);
   const inner = useRef<HTMLDivElement>(null);
   const stuck = useRef(true);
   const top = useRef(0);
@@ -67,6 +73,13 @@ export function Room({ id }: { id: string }) {
     return () => watch.disconnect();
   }, [ready]);
 
+  // Vô được phòng thì nhớ phòng; đã cho phép báo từ trước thì đăng ký luôn
+  useEffect(() => {
+    if (!ready) return;
+    visitRoom(id);
+    if (pushState() === "on") enablePush().catch(() => { /* vẫn còn cái chuông trong app */ });
+  }, [id, ready]);
+
   const typing = typingLine(s.typing.filter((t) => t.who.id !== s.me?.id && !blocked.includes(t.who.id)).map((t) => nameOf(t.who)));
 
   function rename(next: string) {
@@ -84,6 +97,12 @@ export function Room({ id }: { id: string }) {
   function act(action: Action) {
     const m = picked!;
     setPicked(null);
+    if (action === "reply") { // vẽ xong rồi đặt con trỏ ở cuối, ngay trong cú chạm để bàn phím chịu mở
+      flushSync(() => setText((old) => `@${nameOf(m.who)} ${old}`.slice(0, LIMITS.text)));
+      const input = form.current?.querySelector<HTMLTextAreaElement | HTMLInputElement>("textarea, input");
+      input?.focus();
+      input?.setSelectionRange(input.value.length, input.value.length);
+    }
     if (action === "report") link.act({ t: "report", id: m.id });
     if (action === "del") link.act({ t: "del", id: m.id });
     if (action === "kick") link.act({ t: "kick", by: m.who.id });
@@ -138,6 +157,15 @@ export function Room({ id }: { id: string }) {
         </div>
       )}
 
+      {/* Chỉ rủ bật báo sau khi bạn đã nói trong phòng này */}
+      {warned && !asked && push === "off" && s.messages.some((m) => m.who.id === s.me?.id) && (
+        <div className="mt-2 flex items-center gap-1 rounded-xl bg-tint py-1 pl-4 text-sm">
+          <p className="flex-1">Ai nhắc tên bạn thì báo về máy nha?</p>
+          <button data-track="bat-bao" className="press min-h-11 px-3 font-semibold text-ink" onClick={() => enablePush().then((state) => { setPush(state); dismiss(); }, () => link.note("Chưa bật được trên trình duyệt này."))}>Bật</button>
+          <button data-track="chat-da-hieu" className="press min-h-11 px-3 text-soft" onClick={dismiss}>Thôi</button>
+        </div>
+      )}
+
       <div className="relative min-h-0 flex-1">
         <div ref={list} className="h-full overflow-y-auto overscroll-contain" onTouchStart={() => { touching.current = true; }}
           onTouchEnd={(e) => { touching.current = e.touches.length > 0; }} onTouchCancel={() => { touching.current = false; }} onScroll={(e) => {
@@ -189,7 +217,7 @@ export function Room({ id }: { id: string }) {
       </div>
 
       <p role="status" className={`h-6 truncate px-1 text-sm ${problem ? "text-red" : "text-soft"}`}>{problem || s.note || typing}</p>
-      <form className="pb-2" onSubmit={(e) => {
+      <form ref={form} className="pb-2" onSubmit={(e) => {
         e.preventDefault();
         const clean = tidy(text);
         if (!clean) return;

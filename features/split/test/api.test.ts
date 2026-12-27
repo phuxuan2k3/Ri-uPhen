@@ -125,3 +125,16 @@ it("30 ngày không ai mở thì hết hạn và bị dọn, có người mở t
   const { results } = await env.DB.prepare("SELECT id FROM split_groups WHERE id IN (?, ?)").bind(group.id, other.group.id).all();
   expect(results).toEqual([{ id: group.id }]);
 });
+
+it("người khác báo đã chuyển thì người tạo thấy tin; người tạo tự đánh dấu thì không", async () => {
+  const { group, token } = await withExpense();
+  const [first, second] = group.transfers;
+  const inbox = async (key: string) => (await call("POST", "/inbox", { groups: [{ id: group.id, token: key }] })).body.items as unknown[];
+  await call("PUT", `/groups/${group.id}/paid/${second!.id}`, undefined, token);
+  expect(await inbox(token)).toEqual([]);
+  await call("PUT", `/groups/${group.id}/paid/${first!.id}`);
+  expect(await inbox(token)).toMatchObject([{ name: "Tí", amount: 100_000, title: "Lẩu cua" }]);
+  expect(await inbox("sai")).toEqual([]);
+  await call("DELETE", `/groups/${group.id}/paid/${first!.id}`, undefined, token);
+  expect(await inbox(token)).toEqual([]);
+});

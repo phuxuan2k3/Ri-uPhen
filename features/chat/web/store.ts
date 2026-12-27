@@ -28,3 +28,7 @@ export function saveBlocked(room: string, ids: string[]) {
   if (ids.length) all[room] = ids;
   save("chat:blocked", Object.fromEntries(Object.entries(all).slice(-20)));
 }
+
+/** Các phòng ghé gần đây, để biết hỏi tin và đăng ký báo ở đâu. */
+export const visitedRooms = () => load<string[]>("chat:rooms", []);
+export const visitRoom = (id: string) => save("chat:rooms", [id, ...visitedRooms().filter((x) => x !== id)].slice(0, 5));

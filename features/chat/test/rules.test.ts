@@ -4,7 +4,7 @@ import { Counter, network, nextWake, pickColor, pickTag, RATES, vnDay, waitFor }
 import { sameSite } from "../api/routes.ts";
 import { fold, hasBlocked, readWords } from "../api/words.ts";
 import { ROOM_NAMES } from "../content/rooms.ts";
-import { chatProblem, CLOSE, LIMITS, messageProblem, tidy, typingLine, type Message } from "../shared.ts";
+import { chatProblem, CLOSE, LIMITS, mentioned, messageProblem, tidy, typingLine, type Message } from "../shared.ts";
 import { apply, EMPTY, linesOf, stopFor, type RoomState } from "../web/state.ts";
 
 const HOUR = 3_600_000, NOW = Date.UTC(2026, 11, 27, 5);
@@ -124,4 +124,17 @@ describe("trạng thái trên máy", () => {
     expect(lines.map((l) => l.first)).toEqual([true, false, false, true]);
   });
   it("mã đóng kết nối", () => expect([stopFor(CLOSE.kicked), stopFor(CLOSE.stale), stopFor(1006)]).toEqual(["kicked", "", ""]));
+});
+
+describe("nhắc tên", () => {
+  const members = [{ id: "a", name: "An", tag: 0 }, { id: "b", name: "An", tag: 27 }, { id: "c", name: "Thần Cồn", tag: 0 }];
+  it("gọi đúng người, không phân biệt hoa thường, tên có đuôi số không gọi nhầm người trùng tên", () => {
+    expect(mentioned("@an ơi", members)).toEqual(["a"]);
+    expect(mentioned("ê @An #27 đâu rồi", members)).toEqual(["b"]);
+    expect(mentioned("@thần cồn, @AN!", members).sort()).toEqual(["a", "c"]);
+  });
+  it("chữ dính liền hay không có @ thì không tính", () => {
+    expect(mentioned("@anh Ba", members)).toEqual([]);
+    expect(mentioned("An ơi", members)).toEqual([]);
+  });
 });

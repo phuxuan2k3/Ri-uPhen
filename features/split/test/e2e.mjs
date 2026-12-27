@@ -243,6 +243,10 @@ try {
   await button(mai, "Chuyển rồi").click();
   await mai.getByText(/Đã báo chuyển 200\.000/).waitFor();
   await look(mai, "9-chuyen-roi");
+  const bell = await owner.context().newPage(); // người tạo có tin trong chuông
+  await bell.goto(`${base}/notifications`);
+  await bell.getByText(/Mai báo đã chuyển 200\.000/).waitFor();
+  await bell.close();
   await mai.reload(); // máy nhớ mình là ai
   await mai.getByText(/Đã báo chuyển 200\.000/).waitFor();
   assert.equal(await mai.getByRole("button", { name: /chuyển Bống/ }).count(), 0, "người xem không bỏ dấu được");
