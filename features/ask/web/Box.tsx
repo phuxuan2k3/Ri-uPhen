@@ -77,7 +77,7 @@ export function Box({ id }: { id: string }) {
         </div>
         <p role="status" className="break-all">{note}</p>
       </div>
-      <PushToggle label="Báo về máy khi có người hỏi" iphone="iPhone chỉ báo được khi mở từ màn hình chính: bấm Chia sẻ, chọn Thêm vào MH chính, mở RiêuPhen từ đó rồi tạo link ở đó." />
+      <PushToggle label="Báo về máy khi có người hỏi" iphone="iPhone chỉ báo được khi mở từ màn hình chính: bấm Chia sẻ, chọn Thêm vào MH chính, mở Rieuphen từ đó rồi tạo link ở đó." />
       <h2 className="mt-6">Chờ bạn trả lời ({box.waiting.length})</h2>
       {box.waiting.length === 0 && <p className="sheet mt-2">Chưa ai hỏi. Gửi link đi.</p>}
       <ul className="mt-2 space-y-3">{box.waiting.map((q) => <OwnerCard key={q.id} q={q} now={box.now} token={token} onChange={reload} />)}</ul>
@@ -108,7 +108,7 @@ export function Box({ id }: { id: string }) {
         reload();
         if (pushState() === "on") enablePush().catch(() => { /* vẫn còn cái chuông trong app */ });
       }} />
-      {box.waiting.length > 0 && <PushToggle label="Báo về máy khi có trả lời" iphone="iPhone chỉ báo được khi mở từ màn hình chính: bấm Chia sẻ, chọn Thêm vào MH chính, mở RiêuPhen từ đó rồi hỏi ở đó." />}
+      {box.waiting.length > 0 && <PushToggle label="Báo về máy khi có trả lời" iphone="iPhone chỉ báo được khi mở từ màn hình chính: bấm Chia sẻ, chọn Thêm vào MH chính, mở Rieuphen từ đó rồi hỏi ở đó." />}
       {box.waiting.length > 0 && (
         <section className="mt-6">
           <h2>Bạn đã hỏi</h2>

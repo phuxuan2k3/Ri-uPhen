@@ -10,7 +10,7 @@ import { loadName, nextName, saveName } from "../core/web/name.ts";
 const [MAIN, ...OTHERS] = FEATURES;
 const useNoBadge = () => 0;
 
-/** Màn hình chính: một ô tên và lưới các app. RiêuPhen là app đầu tiên. */
+/** Màn hình chính: một ô tên và lưới các app. Rieuphen là app đầu tiên. */
 export function Home() {
   const [, go] = useLocation();
   const search = useSearch();
@@ -46,7 +46,7 @@ export function Home() {
         </button>
       </div>
 
-      {/* Lưới 4 cột: RiêuPhen chiếm 2x2, app khác mỗi app một ô */}
+      {/* Lưới 4 cột: Rieuphen chiếm 2x2, app khác mỗi app một ô */}
       <div className="mt-7 grid w-full max-w-sm grid-cols-4 items-start gap-x-3 gap-y-4">
         <button data-track="mo-app" className="press col-span-2 row-span-2 flex flex-col items-center" onClick={() => openApp()}>
           <span className="hero relative block aspect-square w-full">

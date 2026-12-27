@@ -1,4 +1,4 @@
-# RiêuPhen
+# Rieuphen
 
 Tạo quiz về bản thân, gửi link cho bạn bè, chấm điểm và phát "phiếu hiểu bạn".
 
@@ -22,7 +22,7 @@ node features/chat/test/e2e.mjs   # Chợ Phèn, khoảng 3 phút
 
 ## Sửa ở đâu
 
-- `features/quiz/`: app RiêuPhen. Bộ câu hỏi ở `content/templates.ts`, giới hạn và lời phê ở `shared.ts`, hình phiếu ở `web/ticket.ts`
+- `features/quiz/`: app Rieuphen. Bộ câu hỏi ở `content/templates.ts`, giới hạn và lời phê ở `shared.ts`, hình phiếu ở `web/ticket.ts`
 - `features/bug/`: nút báo lỗi trên thanh công cụ. Giới hạn ở `shared.ts`, xem và xử lý bằng `npm run bugs` (cách dùng ở đầu `scripts/bugs.mjs`)
 - `features/chat/`: app Chợ Phèn. Giới hạn ở `shared.ts` và `api/rules.ts`, phòng chat ở `api/room.ts`, tên phòng gợi ý ở `content/rooms.ts`
 - `features/ask/`: app Hỏi Lén (hỏi ẩn danh, kèm ảnh hoặc ghi âm). Xem `PRD.md`; luật và giới hạn ở `shared.ts`

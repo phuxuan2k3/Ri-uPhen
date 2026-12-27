@@ -90,7 +90,7 @@ try {
   assert.equal(await owner.locator(".flake").count(), 22);
   await shot(owner, "0-noel");
   await contrast(owner, "noel");
-  await button(owner, /Mở RiêuPhen/).click();
+  await button(owner, /Mở Rieuphen/).click();
   await owner.waitForTimeout(500);
   await shot(owner, "1-noel");
   await contrast(owner, "noel, trong app");
@@ -130,7 +130,7 @@ try {
   await owner.waitForTimeout(400);
   await shot(owner, "0-landing");
   await contrast(owner, "thường");
-  assert.ok(await button(owner, /Mở RiêuPhen/).evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight), "nút mở app phải thấy ngay không cần cuộn");
+  assert.ok(await button(owner, /Mở Rieuphen/).evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight), "nút mở app phải thấy ngay không cần cuộn");
   const seen = [suggested];
   for (let i = 0; i < 5; i++) { await button(owner, "Tên khác").click(); seen.push(await name.inputValue()); }
   await owner.reload(); // tải lại vẫn đi tiếp lượt cũ
@@ -142,18 +142,18 @@ try {
   }
   if (shots) await owner.screenshot({ path: `${shots}/0-long.png` });
   await name.fill("0912 345 678");
-  await button(owner, /Mở RiêuPhen/).click();
+  await button(owner, /Mở Rieuphen/).click();
   await owner.getByText("không được chứa số điện thoại").waitFor();
   await name.fill("Bống <b>");
   assert.equal(await owner.getByText("Bạn thân").count(), 0, "bộ câu hỏi không được nằm ở màn hình chính");
-  await owner.getByRole("button", { name: /Mới RiêuPhen/ }).click();
+  await owner.getByRole("button", { name: /Mới Rieuphen/ }).click();
   await owner.getByText("Bạn đang là Bống <b>").waitFor();
   await owner.waitForTimeout(400);
   await shot(owner, "1-home");
   await contrast(owner, "thường, trong app");
   await owner.getByRole("link", { name: "Về màn hình chính" }).click();
   assert.equal(await name.inputValue(), "Bống <b>", "tên phải được nhớ");
-  await button(owner, /Mở RiêuPhen/).click();
+  await button(owner, /Mở Rieuphen/).click();
   // Rê tay từ mục đầu xuống "Người yêu": mục đó phồng lên, rung mỗi lần đổi mục, kéo ra ngoài rồi thả thì không mở
   await owner.waitForTimeout(400);
   const slide = (type, index, dx = 0) => owner.evaluate(({ type, index, dx }) => {
@@ -192,7 +192,7 @@ try {
   await slide("pointerup", 1);
   await owner.getByText("Câu 1/6").waitFor();
   await owner.getByText("bao giờ cưới").waitFor();
-  await owner.getByRole("link", { name: "RiêuPhen" }).click();
+  await owner.getByRole("link", { name: "Rieuphen" }).click();
   await button(owner, /Ngày Tết/i).click();
   const cards = owner.locator("main ol > li");
   // Đi từng câu, chọn xong tự nhảy câu, không cần cuộn
@@ -507,7 +507,7 @@ try {
     return a.right <= b.left || a.top >= b.bottom;
   }), "chuông không được đè chữ");
   await shot(owner, "8-badge");
-  await button(owner, /Mở RiêuPhen/).click();
+  await button(owner, /Mở Rieuphen/).click();
   await owner.getByText("3 mới").waitFor();
   assert.ok(await owner.evaluate(() => document.querySelector("header").scrollWidth <= innerWidth), "thanh trên cùng bị tràn");
   await bell.click();

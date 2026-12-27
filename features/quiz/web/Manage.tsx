@@ -41,7 +41,7 @@ export function Manage({ id }: { id: string }) {
 
   if (!quiz) {
     return error
-      ? <><h1>Chưa mở được quiz</h1><p className="mt-3 text-lg">{error}</p><Link href="/rieuphen" className="btn-main mt-6">Về RiêuPhen</Link></>
+      ? <><h1>Chưa mở được quiz</h1><p className="mt-3 text-lg">{error}</p><Link href="/rieuphen" className="btn-main mt-6">Về Rieuphen</Link></>
       : <p role="status" className="text-lg">Đang mở quiz…</p>;
   }
 
@@ -82,7 +82,7 @@ export function Manage({ id }: { id: string }) {
         }}>Gửi link</button>
         <p role="status" className="mt-2">{note}</p>
       </div>
-      <PushToggle label="Báo về máy khi có người làm" iphone="iPhone chỉ báo được khi mở từ màn hình chính: bấm Chia sẻ, chọn Thêm vào MH chính, mở RiêuPhen từ đó rồi tạo quiz ở đó." />
+      <PushToggle label="Báo về máy khi có người làm" iphone="iPhone chỉ báo được khi mở từ màn hình chính: bấm Chia sẻ, chọn Thêm vào MH chính, mở Rieuphen từ đó rồi tạo quiz ở đó." />
 
       <h2 className="mt-8">Bảng điểm</h2>
       {quiz.attempts.length ? (
