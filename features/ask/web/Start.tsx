@@ -37,10 +37,10 @@ export function Start() {
 
   return (
     <>
-      <h1>Hỏi lén đi</h1>
-      <p className="mt-3 text-lg">Gửi link cho bạn bè. Họ hỏi gì cũng được mà không ký tên, bạn trả lời.</p>
+      <h1>Hỏi ẩn danh</h1>
+      <p className="mt-3 text-lg">Gửi link cho mọi người, hỏi mọi thứ trên đời...</p>
       {mine ? (
-        <button className="btn-main mt-6 w-full" onClick={() => go(`/ask/${mine.id}`)}>Mở hộp hỏi của bạn</button>
+        <button className="btn-main mt-6 w-full" onClick={() => go(`/ask/${mine.id}`)}>Tạo link hỏi</button>
       ) : (
         <form className="sheet mt-6" onSubmit={(e) => { e.preventDefault(); void create(); }}>
           <label htmlFor="ask-name" className="font-semibold">Bạn là</label>

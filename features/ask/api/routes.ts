@@ -14,7 +14,7 @@ const isOwner = async (c: Context<App>, box: BoxRow) => (await sha256(keyOf(c)))
 
 export const findBox = (db: D1Database, id: string) => db.prepare("SELECT id, owner_hash, owner_name FROM ask_boxes WHERE id = ?").bind(id).first<BoxRow>();
 
-const NO_BOX = { message: "Hộp hỏi này không còn nữa" };
+const NO_BOX = { message: "Link hỏi này không còn nữa" };
 const NO_QUESTION = { message: "Câu này không còn nữa" };
 const COLUMNS = "q.id, q.box_id, q.sender_hash, q.text, q.media, q.answer, q.answered_at, q.created_at, (SELECT COUNT(*) FROM ask_reports r WHERE r.question_id = q.id) AS reports";
 
@@ -108,7 +108,7 @@ routes.post("/ask/questions", async (c) => {
      WHERE (SELECT COUNT(*) FROM ask_questions WHERE box_id = ?2 AND sender_hash = ?3 AND created_at > ?10) < ?11
        AND (SELECT COUNT(*) FROM ask_questions WHERE box_id = ?2 AND answer IS NULL) < ?12`,
   ).bind(randomId(12), box.id, sender, parsed.text, media, first?.type ?? null, first?.data ?? null, bytes, now, now - DAY, LIMITS.perSender, LIMITS.pending, second?.type ?? null, second?.data ?? null).run();
-  if (!saved.meta.changes) return c.json({ message: "Hộp này đang đầy câu hỏi, mai hỏi tiếp nha" }, 429);
+  if (!saved.meta.changes) return c.json({ message: "Link này đang đầy câu hỏi, mai hỏi tiếp nha" }, 429);
   await db.prepare("UPDATE ask_boxes SET active_at = ? WHERE id = ?").bind(now, box.id).run();
   c.executionCtx.waitUntil(notifyOwner(c.env, box.id, new URL(c.req.url).origin));
   return c.json({ ok: true }, 201);

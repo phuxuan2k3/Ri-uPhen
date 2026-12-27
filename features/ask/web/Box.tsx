@@ -52,7 +52,7 @@ export function Box({ id }: { id: string }) {
     <>
       <h1>Chưa mở được</h1>
       <p className="mt-3 text-lg">{error}</p>
-      <Link data-track="ask-tao-rieng" href="/ask" className="btn-main mt-6">Tạo hộp của bạn</Link>
+      <Link data-track="ask-tao-rieng" href="/ask" className="btn-main mt-6">Tạo link của bạn</Link>
     </>
   ) : <p role="status" className="text-lg">Đang mở…</p>;
 
@@ -67,7 +67,7 @@ export function Box({ id }: { id: string }) {
 
   if (box.owner) return (
     <>
-      <h1>Hộp hỏi của bạn</h1>
+      <h1>Link hỏi của bạn</h1>
       <div className="sheet mt-4">
         <label htmlFor="ask-link" className="font-semibold">Link hỏi lén</label>
         <input id="ask-link" readOnly value={url} className="field mt-2" onFocus={(e) => e.target.select()} />
@@ -77,7 +77,7 @@ export function Box({ id }: { id: string }) {
         </div>
         <p role="status" className="break-all">{note}</p>
       </div>
-      <PushToggle label="Báo về máy khi có người hỏi" iphone="iPhone chỉ báo được khi mở từ màn hình chính: bấm Chia sẻ, chọn Thêm vào MH chính, mở RiêuPhen từ đó rồi tạo hộp ở đó." />
+      <PushToggle label="Báo về máy khi có người hỏi" iphone="iPhone chỉ báo được khi mở từ màn hình chính: bấm Chia sẻ, chọn Thêm vào MH chính, mở RiêuPhen từ đó rồi tạo link ở đó." />
       <h2 className="mt-6">Chờ bạn trả lời ({box.waiting.length})</h2>
       {box.waiting.length === 0 && <p className="sheet mt-2">Chưa ai hỏi. Gửi link đi.</p>}
       <ul className="mt-2 space-y-3">{box.waiting.map((q) => <OwnerCard key={q.id} q={q} now={box.now} token={token} onChange={reload} />)}</ul>
@@ -94,7 +94,7 @@ export function Box({ id }: { id: string }) {
             haptic("success");
             go("/ask");
           } catch (err) { setError(messageOf(err)); }
-        }}>{sure ? "Bấm lần nữa là xóa hết" : "Xóa hộp"}</button>
+        }}>{sure ? "Bấm lần nữa là xóa hết" : "Xóa link"}</button>
       </div>
       <p className="mt-2 text-sm text-soft">Bạn trả lời câu nào thì ai có link đều thấy câu đó. Câu hỏi tự xóa sau {LIMITS.questionDays} ngày.</p>
     </>
@@ -114,7 +114,7 @@ export function Box({ id }: { id: string }) {
       )}
       {box.answered.length > 0 && <h2 className="mt-6">Đã trả lời</h2>}
       <ul className="mt-2 space-y-3">{box.answered.map((q) => <PublicCard key={q.id} q={q} now={box.now} token={token} host={box.name} />)}</ul>
-      <Link data-track="ask-tao-rieng" href={mine ? `/ask/${mine.id}` : `/ask?from=${id}`} className="btn-line mt-6 w-full">{mine ? "Hộp của bạn" : "Tạo hộp của bạn"}</Link>
+      <Link data-track="ask-tao-rieng" href={mine ? `/ask/${mine.id}` : `/ask?from=${id}`} className="btn-line mt-6 w-full">{mine ? "Link của bạn" : "Tạo link của bạn"}</Link>
     </>
   );
 }
