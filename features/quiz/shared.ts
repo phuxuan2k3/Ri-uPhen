@@ -188,7 +188,7 @@ export function grade(questions: Question[], answers: unknown): number | null {
 export function verdict(kind: Kind, score: number, total: number, seed = ""): { title: string; line: string; level: number } {
   const ratio = total ? score / total : 0;
   const level = ratio === 1 ? 0 : ratio >= 0.75 ? 1 : ratio >= 0.5 ? 2 : ratio > 0.2 ? 3 : 4;
-  const [title, line] = pickLine((isAboutOwner(kind) ? ABOUT_OWNER : TRIVIA)[level]!, seed);
+  const [title, line] = pickLine((kind === "couple" ? COUPLE : isAboutOwner(kind) ? ABOUT_OWNER : TRIVIA)[level]!, seed);
   return { title, line, level };
 }
 
@@ -223,6 +223,39 @@ const ABOUT_OWNER: [string, string][][] = [
     ["Tình giả, nợ thật", "Đề nghị xem lại mối quan hệ này"],
     ["Sai có hệ thống", "Nhắm mắt chọn bừa còn cao điểm hơn"],
     ["Xin lỗi, bạn là ai?", "Bảo vệ ơi, có người lạ"],
+  ],
+];
+// Người yêu có lời riêng, điểm càng thấp càng móc
+const COUPLE: [string, string][][] = [
+  [
+    ["Yêu thiệt rồi đó", "Cưới lẹ đi, còn chờ gì nữa"],
+    ["Đi guốc trong tim", "Người ta nghĩ gì cũng biết, sợ quá"],
+    ["Camera tình yêu", "Theo dõi người ta kỹ vậy luôn hả?"],
+    ["Đúng người rồi", "Giữ cho chặt, hàng hiếm đó"],
+  ],
+  [
+    ["Yêu có tâm", "Sai chút xíu, dỗ một ly trà sữa là xong"],
+    ["Gần chuẩn người thương", "Còn vài chuyện người ta chưa dám kể"],
+    ["Cũng ra gì đó", "Nhưng câu sai thì chuẩn bị giải trình đi"],
+    ["Suýt trọn vẹn", "Thiếu đúng phần quan trọng nhất"],
+  ],
+  [
+    ["Yêu một nửa", "Nửa còn lại đang để cho ai?"],
+    ["Yêu cho vui hả?", "Người ta nói gì cũng ừ mà có nghe đâu"],
+    ["Nhớ nhớ quên quên", "Coi chừng quên luôn ngày kỷ niệm"],
+    ["Tạm được, chưa tha", "Tối nay ngồi ôn lại từ đầu nha"],
+  ],
+  [
+    ["Yêu kiểu gì vậy?", "Hỏi thiệt, hai người quen nhau chưa?"],
+    ["Yêu qua loa", "Chắc chỉ nhớ mỗi cái mặt"],
+    ["Là yêu dữ chưaaaa?", "Yêu mà đoán như bốc thăm"],
+    ["Ngủ sofa nha", "Gối với mền để sẵn ngoài đó rồi"],
+  ],
+  [
+    ["Là yêu dữ chưaaaa?", "Người dưng còn đoán trúng nhiều hơn"],
+    ["Chia tay đi cho lẹ", "Giỡn thôi, mà cũng nên suy nghĩ"],
+    ["Yêu nhầm người hả?", "Đang trả lời về người yêu cũ đúng không?"],
+    ["Bạn là ai dzậy?", "Người ta đang đứng hình, giải thích đi"],
   ],
 ];
 const TRIVIA: [string, string][][] = [

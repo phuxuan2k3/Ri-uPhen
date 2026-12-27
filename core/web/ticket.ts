@@ -25,7 +25,7 @@ function flower(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, 
 
 /** Mở một tờ phiếu có sẵn khung. Vẽ xong gọi done() để lấy ảnh PNG. */
 export async function openTicket(height: number, mood: Mood) {
-  const sample = "PHIẾU HIỂU BẠN RÀNH TREND GIẢI ĐỐ ấỡệửặ 0123456789";
+  const sample = "PHIẾU HIỂU BẠN NGƯỜI YÊU RÀNH TREND GIẢI ĐỐ ấỡệửặ 0123456789";
   await Promise.all(["90px 'Itim'", "400 40px 'Be Vietnam Pro'", "600 40px 'Be Vietnam Pro'"].map((f) => document.fonts.load(f, sample)));
 
   const canvas = document.createElement("canvas");
