@@ -3,7 +3,7 @@ import { insight } from "../insight.ts";
 import { addPushTargets } from "../../../core/web/push.ts";
 import { Create } from "./Create.tsx";
 import { countNews, useInbox, watchInbox } from "./inbox.ts";
-import { Notices } from "./Notices.tsx";
+import { useNotices } from "./Notices.tsx";
 import { Plan } from "./Plan.tsx";
 import { ownedPlans } from "./store.ts";
 
@@ -24,7 +24,7 @@ export const plan: WebFeature = {
     ["/plan/:id", ({ id }) => <Plan key={id} id={id!} />],
   ],
   useBadge: () => countNews(useInbox()),
-  Notices,
+  useNotices,
   footer: "Kèo tự xóa 3 ngày sau giờ hẹn.",
   start() {
     addPushTargets(() => ownedPlans().slice(0, 20).map(({ id, token }) => ({ path: `/plans/${id}/push`, token })));

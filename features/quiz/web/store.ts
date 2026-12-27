@@ -9,6 +9,8 @@ export interface Draft {
   source?: string;
   /** Câu hỏi do AI soạn, nhắc người tạo coi lại. */
   ai?: boolean;
+  /** Mở ra là lật từng thẻ dù câu nào cũng đã xong (đố trend). */
+  walk?: boolean;
   /** Có giá trị khi đang sửa một quiz đã tạo. */
   editing?: { id: string; token: string };
 }

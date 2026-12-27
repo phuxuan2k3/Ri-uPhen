@@ -136,3 +136,17 @@ describe("Hỏi Lén", () => {
     expect((await call("GET", `/ask/boxes/${box.id}`)).status).toBe(404);
   });
 });
+
+it("người hỏi thấy tin khi được trả lời, máy khác thì không", async () => {
+  const box = await create();
+  await send(box.id, NA);
+  const answers = async (who: string) => (await call("POST", "/ask/answers", { boxes: [box.id] }, who)).body.items;
+  expect(await answers(NA)).toEqual([]);
+  const id = (await view(box.id, box.token)).waiting[0]!.id;
+  await call("PUT", `/ask/questions/${id}/answer`, { answer: "Có nha" }, box.token);
+  expect(await answers(NA)).toMatchObject([{ box: box.id, name: "Bơ", answer: "Có nha" }]);
+  expect(await answers(TI)).toEqual([]);
+  const sub = (who: string) => call("POST", `/ask/boxes/${box.id}/push/sender`, { endpoint: "https://fcm.googleapis.com/fcm/send/x" }, who);
+  expect((await sub(NA)).body).toEqual({ ok: true });
+  expect((await sub(TI)).body).toEqual({ ok: false });
+});

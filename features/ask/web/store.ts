@@ -23,4 +23,7 @@ export function senderKey(): string {
   }
   return key;
 }
+/** Các link mình đã hỏi, để biết hỏi tin và đăng ký báo ở đâu. */
+export const askedBoxes = () => load<string[]>("ask:asked", []);
+export const rememberAsked = (id: string) => save("ask:asked", [id, ...askedBoxes().filter((x) => x !== id)].slice(0, 10));
 export const keyFor = (id: string) => (ownedBox()?.id === id ? ownedBox()!.token : senderKey());

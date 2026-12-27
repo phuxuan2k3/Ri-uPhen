@@ -30,13 +30,14 @@ export function Editor() {
   const alive = useRef(true);
   const locked = useRef(false); // chặn chạm đúp
   const quick = useRef(false); // câu có sẵn, chưa sửa gì: chọn đáp án xong tự nhảy câu
-  const screens = useScreens<number>(() => (draft ? firstUnfinished(draft.questions) : -1), () => { clearTimeout(timer.current); locked.current = false; setError(""); });
+  const screens = useScreens<number>(() => (draft ? (draft.walk ? 0 : firstUnfinished(draft.questions)) : -1), () => { clearTimeout(timer.current); locked.current = false; setError(""); });
   const step = screens.screen < (draft?.questions.length ?? 0) ? screens.screen : -1; // -1 là danh sách
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [removed, setRemoved] = useState<{ question: DraftQuestion; at: number } | null>(null);
 
   useEffect(() => { if (draft) saveDraft(draft); }, [draft]);
+  useEffect(() => { if (draft?.walk) setDraft({ ...draft, walk: undefined }); }, []); // chỉ tính cho lần mở đầu
   useEffect(() => { quick.current = step >= 0 && !isBlank(draft!.questions[step]!); }, [step]);
   useEffect(() => {
     alive.current = true;

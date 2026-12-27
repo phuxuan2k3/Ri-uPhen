@@ -1,11 +1,12 @@
 import type { WebFeature } from "../../../core/web/feature.ts";
 import { addPushTargets } from "../../../core/web/push.ts";
 import { insight } from "../insight.ts";
+import { answers } from "./answers.ts";
 import { Box } from "./Box.tsx";
 import { countNews, useInbox, watchInbox } from "./inbox.ts";
-import { Notices } from "./Notices.tsx";
+import { useNotices } from "./Notices.tsx";
 import { Start } from "./Start.tsx";
-import { ownedBox } from "./store.ts";
+import { askedBoxes, ownedBox, senderKey } from "./store.ts";
 
 const Icon = () => (
   <svg viewBox="0 0 48 48" aria-hidden className="size-full" fill="none" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
@@ -24,11 +25,13 @@ export const ask: WebFeature = {
     ["/ask", () => <Start />],
     ["/ask/:id", ({ id }) => <Box key={id} id={id!} />],
   ],
-  useBadge: () => countNews(useInbox()),
-  Notices,
+  useBadge: () => countNews(useInbox()) + answers.useNews(),
+  useNotices,
   footer: "Câu hỏi tự xóa sau 14 ngày.",
   start() {
     addPushTargets(() => (ownedBox() ? [{ path: `/ask/boxes/${ownedBox()!.id}/push`, token: ownedBox()!.token }] : []));
+    addPushTargets(() => askedBoxes().map((id) => ({ path: `/ask/boxes/${id}/push/sender`, token: senderKey() })));
     watchInbox();
+    answers.watch();
   },
 };

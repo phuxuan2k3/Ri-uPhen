@@ -1,7 +1,7 @@
 import { Hono, type Context } from "hono";
 import { body, DAY, randomId, sha256, type App } from "../../../core/api.ts";
 import { isPushEndpoint, sendPush } from "../../../core/push.ts";
-import { LIMITS, mediaType, parseAnswer, parseName, parseQuestion, type AskInbox, type BoxView, type MediaKind, type Question } from "../shared.ts";
+import { LIMITS, mediaType, parseAnswer, parseName, parseQuestion, type AnswerNews, type AskInbox, type BoxView, type MediaKind, type Question } from "../shared.ts";
 
 export interface BoxRow { id: string; owner_hash: string; owner_name: string }
 interface QuestionRow { id: string; box_id: string; sender_hash: string; text: string; media: MediaKind; answer: string | null; answered_at: number | null; created_at: number; reports: number }
@@ -34,6 +34,12 @@ async function notifyOwner(env: Env, box: string, origin: string): Promise<void>
   const { results } = await env.DB.prepare("SELECT endpoint FROM ask_push_subs WHERE box_id = ?").bind(box).all<{ endpoint: string }>();
   for (const endpoint of await sendPush(env, results.map((r) => r.endpoint), box, origin))
     await env.DB.prepare("DELETE FROM ask_push_subs WHERE endpoint = ?").bind(endpoint).run();
+}
+
+async function notifySender(env: Env, box: string, sender: string, origin: string): Promise<void> {
+  const { results } = await env.DB.prepare("SELECT endpoint FROM ask_sender_push WHERE box_id = ? AND sender_hash = ?").bind(box, sender).all<{ endpoint: string }>();
+  for (const endpoint of await sendPush(env, results.map((r) => r.endpoint), box, origin))
+    await env.DB.prepare("DELETE FROM ask_sender_push WHERE endpoint = ?").bind(endpoint).run();
 }
 
 export const routes = new Hono<App>();
@@ -133,6 +139,7 @@ routes.put("/ask/questions/:id/answer", async (c) => {
   const parsed = parseAnswer((await body(c)).answer);
   if ("problem" in parsed) return c.json(parsed.problem, 400);
   await c.env.DB.prepare("UPDATE ask_questions SET answer = ?, answered_at = COALESCE(answered_at, ?) WHERE id = ?").bind(parsed.text, Date.now(), q.id).run();
+  if (q.answer === null) c.executionCtx.waitUntil(notifySender(c.env, q.box_id, q.sender_hash, new URL(c.req.url).origin)); // sửa câu trả lời thì không báo lại
   return c.json({ ok: true });
 });
 
@@ -191,6 +198,33 @@ routes.post("/ask/inbox", async (c) => {
     now: Date.now(),
   };
   return c.json(inbox);
+});
+
+/** Người hỏi bật báo khi có trả lời. Chỉ nhận của máy đã hỏi ở link này. */
+routes.post("/ask/boxes/:id/push/sender", async (c) => {
+  const box = c.req.param("id");
+  const { endpoint } = await body(c);
+  if (!KEY.test(keyOf(c))) return c.json(NO_BOX, 404);
+  if (!isPushEndpoint(endpoint)) return c.json({ message: "Trình duyệt này chưa nhận được thông báo" }, 400);
+  const sender = await senderHash(keyOf(c), box);
+  const saved = await c.env.DB.prepare(
+    `INSERT OR IGNORE INTO ask_sender_push (box_id, sender_hash, endpoint) SELECT ?1, ?2, ?3
+     WHERE EXISTS (SELECT 1 FROM ask_questions WHERE box_id = ?1 AND sender_hash = ?2) AND (SELECT COUNT(*) FROM ask_sender_push WHERE box_id = ?1 AND sender_hash = ?2) < 3`,
+  ).bind(box, sender, endpoint).run();
+  return c.json({ ok: !!saved.meta.changes }, 201);
+});
+
+/** Câu trả lời cho những gì máy này đã hỏi. */
+routes.post("/ask/answers", async (c) => {
+  const { boxes } = await body(c);
+  const ids = KEY.test(keyOf(c)) && Array.isArray(boxes) ? boxes.slice(0, 10).map(String) : [];
+  const mine = JSON.stringify(await Promise.all(ids.map(async (id) => ({ id, sender: await senderHash(keyOf(c), id) }))));
+  const { results } = await c.env.DB.prepare(
+    `SELECT q.box_id AS box, b.owner_name AS name, q.answer, q.answered_at AS at FROM json_each(?1) j
+     JOIN ask_questions q ON q.box_id = j.value ->> 'id' AND q.sender_hash = j.value ->> 'sender' AND q.answer IS NOT NULL
+     JOIN ask_boxes b ON b.id = q.box_id ORDER BY q.answered_at DESC LIMIT 20`,
+  ).bind(mine).all<AnswerNews>();
+  return c.json({ items: results, now: Date.now() });
 });
 
 routes.delete("/ask/boxes/:id", async (c) => {
