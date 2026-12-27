@@ -10,6 +10,7 @@ import { enablePush, pushState } from "../../../core/web/push.ts";
 import { copyText, shareNative } from "../../../core/web/share.ts";
 import { load, save } from "../../../core/web/storage.ts";
 import { useViewHeight } from "../../../core/web/viewport.ts";
+import { markRead } from "./unread.ts";
 import { track } from "../../../core/web/track.ts";
 import { LIMITS, messageProblem, nameOf, PUBLIC_ROOM, REACTIONS, tidy, typingLine, type Message } from "../shared.ts";
 import { Connection } from "./connection.ts";
@@ -66,6 +67,7 @@ export function Room({ id }: { id: string }) {
     if (stuck.current) { if (!touching.current) toEnd(); seenId.current = lastId; } else setUnseen(lines.filter((l) => l.m.id > seenId.current).length);
   }, [lines, s.outbox.length]);
   const ready = !s.stop && !!s.room;
+  useEffect(() => { if (lastId) markRead(id, lastId); }, [id, lastId]); // đang mở phòng là coi như đã xem
   useEffect(() => { // bàn phím mở hay cảm xúc làm tin cao thêm thì vẫn ở cuối
     if (!list.current || !inner.current) return;
     const watch = new ResizeObserver(() => { if (stuck.current && !touching.current) toEnd(); });
@@ -80,6 +82,15 @@ export function Room({ id }: { id: string }) {
     visitRoom(id);
     if (pushState() === "on") enablePush().catch(() => { /* vẫn còn cái chuông trong app */ });
   }, [id, ready]);
+
+  // Gõ "@" thì gợi ý những người vừa nói trong phòng
+  const tag = /(?:^|\s)@([^@]{0,30})$/.exec(text);
+  const who = tag ? [...new Map(s.messages.map((m) => [m.who.id, m.who])).values()].reverse()
+    .filter((w) => w.id !== s.me?.id && !blocked.includes(w.id) && nameOf(w).toLocaleLowerCase("vi").startsWith(tag[1]!.toLocaleLowerCase("vi"))).slice(0, 4) : [];
+  function mention(name: string) {
+    setText(`${text.slice(0, text.length - tag![1]!.length)}${name} `.slice(0, LIMITS.text));
+    form.current?.querySelector("input")?.focus();
+  }
 
   const typing = typingLine(s.typing.filter((t) => t.who.id !== s.me?.id && !blocked.includes(t.who.id)).map((t) => nameOf(t.who)));
 
@@ -219,7 +230,7 @@ export function Room({ id }: { id: string }) {
             ))}
           </div>
         </div>
-        {unseen > 0 && <button className="pop btn-main absolute bottom-2 left-1/2 min-h-11 -translate-x-1/2 shadow-md" onClick={() => { setUnseen(0); toEnd(); }}>{unseen} tin mới</button>}
+        {unseen > 0 && <button className="pop btn-main absolute bottom-2 left-1/2 min-h-11 -translate-x-1/2 shadow-md" onClick={() => { setUnseen(0); toEnd(); }}>{unseen > 99 ? "99+" : unseen} tin mới</button>}
       </div>
 
       <p role="status" className={`h-6 truncate px-1 text-sm ${problem ? "text-red" : "text-soft"}`}>{problem || s.note || typing}</p>
@@ -234,6 +245,14 @@ export function Room({ id }: { id: string }) {
         track("chat-nhan");
         setText("");
       }}>
+        {who.length > 0 && (
+          <div role="group" aria-label="Nhắc ai" className="mb-2 flex flex-wrap gap-2">
+            {who.map((w) => (
+              <button key={w.id} type="button" data-track="chat-nhac" className="press min-h-11 max-w-full truncate rounded-full bg-tint px-4 font-semibold text-ink"
+                onMouseDown={(e) => e.preventDefault()} onClick={() => mention(nameOf(w))}>@{nameOf(w)}</button>
+            ))}
+          </div>
+        )}
         <CommentBar label="Tin nhắn" placeholder="Nhắn gì đi..." maxLength={LIMITS.text} value={text} onChange={(next) => { setText(next); setProblem(""); if (next.trim()) link.typing(); }}>
           {/* Giữ con trỏ ở ô nhập để bàn phím không cụp xuống sau mỗi tin */}
           <button data-track="chat-gui" className="press min-h-12 shrink-0 px-5 font-semibold text-ink disabled:opacity-40" onMouseDown={(e) => e.preventDefault()} disabled={!text.trim()}>Gửi</button>

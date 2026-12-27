@@ -4,6 +4,7 @@ import { personOf } from "../../../core/people.ts";
 import { sendPush } from "../../../core/push.ts";
 import { chatProblem, CLOSE, LIMITS, mentioned, messageProblem, PUBLIC_ROOM, REACTIONS, nameOf, tidy, type FromServer, type Message, type Who } from "../shared.ts";
 import { NAME_MAX } from "../../../core/text.ts";
+import { BOT_EVERY, BOT_PAUSE, BOT_PER_DAY, botReply, BOTS, isBot } from "./bots.ts";
 import { Counter, network, nextWake, pickColor, pickTag, RATES, REPORTS_TO_HIDE, STRIKES_TO_LOCK, vnDay } from "./rules.ts";
 import { fold, hasBlocked, readWords, type BlockedWord } from "./words.ts";
 
@@ -28,8 +29,8 @@ interface Seat {
 }
 interface Row { id: number; cid: string; by: string; name: string; tag: number; color: number; text: string; ip: string; reacts: string }
 interface Stored extends Omit<Row, "reacts"> { reacts: Record<string, number>; reports: number }
-interface Config { at: number; open: boolean; words: BlockedWord[] }
-interface Meta { id: string; name: string; owner: string; salt: string; locked: string; last: string; origin: string }
+interface Config { at: number; open: boolean; bots: boolean; words: BlockedWord[] }
+interface Meta { id: string; name: string; owner: string; salt: string; locked: string; last: string; origin: string; botDay: string; botCount: string }
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
@@ -82,7 +83,7 @@ export class ChatRoom implements DurableObject {
   }
   private get isPublic() { return this.meta.id === PUBLIC_ROOM; }
 
-  /** Chỉ Worker gọi được: POST là lập phòng riêng, còn lại là một người kết nối vào. */
+  /** Chỉ Worker gọi được: POST là lập phòng riêng, PATCH là đếm tin chưa xem, còn lại là một người kết nối vào. */
   async fetch(request: Request): Promise<Response> {
     if (request.method === "POST") {
       const { id, name, owner } = await request.json<{ id: string; name: string; owner: string }>();
@@ -90,6 +91,12 @@ export class ChatRoom implements DurableObject {
       this.set("id", id); this.set("name", name); this.set("owner", owner);
       await this.touch();
       return new Response(null, { status: 201 });
+    }
+    if (request.method === "PATCH") {
+      const { key, since, blocked } = await request.json<{ key: string; since: number; blocked: unknown[] }>();
+      if (!this.meta.id) return Response.json({ count: 0 });
+      const mine = await memberId(this.meta.id, key), from = Math.max(since, Date.now() - DAY);
+      return Response.json({ count: this.messages.filter((m) => m.id > from && m.by !== mine && !isBot(m.by) && !blocked.includes(m.by)).length });
     }
     if (request.method === "PUT") { // đăng ký nhận báo khi được nhắc tên
       const { key, endpoint, origin } = await request.json<{ key: string; endpoint: string; origin: string }>();
@@ -258,6 +265,7 @@ export class ChatRoom implements DurableObject {
       if (this.rows<{ n: number }>("SELECT COUNT(*) AS n FROM members WHERE spoke = 1")[0]!.n === 3) this.count("rooms3", now);
     }
     this.measure(now);
+    if (this.isPublic) this.ctx.waitUntil(this.botSpeak(BOT_PAUSE, text));
     if (text.includes("@")) {
       const called = mentioned(text, this.rows<Who>("SELECT id, name, tag FROM members WHERE kicked = 0")).filter((x) => x !== who.id).slice(0, MENTIONS);
       if (called.length) this.ctx.waitUntil(this.call(called, m).catch((err) => console.error("chat: không báo được", err)));
@@ -276,6 +284,31 @@ export class ChatRoom implements DurableObject {
     this.sql.exec(`UPDATE push SET pushed = ? WHERE member IN (${marks}) AND pushed <= ?`, m.id, ...called, m.id - PUSH_EVERY);
     for (const endpoint of await sendPush(this.env, subs.map((s) => s.endpoint), room, this.meta.origin!))
       this.sql.exec("DELETE FROM push WHERE endpoint = ?", endpoint);
+  }
+
+  // --- Bot của phòng chung ---
+
+  private botBusy = false;
+  /** Một bot nói một câu, nếu bot im đủ lâu. heard là tin người thật vừa gửi, gọi tên bot nào thì bot đó đáp. */
+  private async botSpeak(pause: number, heard = "") {
+    const config = await this.settings();
+    const now = Date.now(), last = this.messages.findLast((m) => isBot(m.by));
+    if (!this.isPublic || !config?.bots || !config.open || !this.env.AI || this.botBusy || (last && now - last.id < pause)) return;
+    const day = vnDay(now).label, used = this.meta.botDay === day ? Number(this.meta.botCount) : 0;
+    if (used >= BOT_PER_DAY) return;
+    const called = BOTS.find((b) => heard.toLocaleLowerCase("vi").includes(`@${b.call}`));
+    const bot = called ?? BOTS.find((b) => b.id !== last?.by)!; // hai con thay phiên nhau
+    this.botBusy = true;
+    try {
+      this.set("botDay", day); this.set("botCount", String(used + 1));
+      const text = await botReply(this.env.AI, bot, this.messages.slice(-8).map((m) => ({ name: m.name, text: m.text })));
+      if (!text || hasBlocked(text, config.words)) return;
+      const id = Math.max(Date.now(), (this.messages.at(-1)?.id ?? 0) + 1);
+      const m: Stored = { id, cid: randomId(12), by: bot.id, name: bot.name, tag: 0, color: bot.color, text, ip: "bot", reacts: {}, reports: 0 };
+      this.sql.exec("INSERT INTO messages (id, cid, by, name, tag, color, text, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", id, m.cid, m.by, m.name, m.tag, m.color, text, m.ip);
+      this.messages.push(m);
+      this.tell({ t: "msg", m: this.view(m, "") });
+    } finally { this.botBusy = false; }
   }
 
   private counted = { at: 0, messages: 0 };
@@ -371,13 +404,14 @@ export class ChatRoom implements DurableObject {
     return (this.loading ??= this.loadSettings().catch((err) => { console.error("chat: không đọc được cấu hình", err); return this.config; }).finally(() => { this.loading = null; }));
   }
   private async loadSettings(): Promise<Config> {
-    const [config, words, removed] = await this.env.DB.batch<{ value: string }>([
+    const [config, words, removed, bots] = await this.env.DB.batch<{ value: string }>([
       this.env.DB.prepare("SELECT value FROM chat_config WHERE key = 'public_room'"),
       this.env.DB.prepare("SELECT word AS value FROM chat_words"),
       this.env.DB.prepare("SELECT id AS value FROM chat_reports WHERE room = ? AND removed = 1").bind(this.meta.id ?? ""),
+      this.env.DB.prepare("SELECT value FROM chat_config WHERE key = 'bots'"),
     ]);
     const open = config!.results[0]?.value !== "off";
-    this.config = { at: Date.now(), open, words: readWords(words!.results.map((r) => r.value)) };
+    this.config = { at: Date.now(), open, bots: bots?.results[0]?.value !== "off", words: readWords(words!.results.map((r) => r.value)) };
     const ids = new Set(removed!.results.map((r) => r.value));
     this.hide(this.messages.filter((m) => ids.has(this.reportId(m))), Date.now());
     if (this.isPublic && !open) for (const { ws } of this.seats()) this.drop(ws, CLOSE.off);
@@ -412,6 +446,7 @@ export class ChatRoom implements DurableObject {
     const now = Date.now();
     this.closeQuiet(now);
     if (this.seats().length) await this.settings(true);
+    if (this.isPublic && this.people().size) await this.botSpeak(BOT_EVERY - 5000); // có người trong phòng thì bot mới tám
     this.remove(this.messages.filter((m) => m.id <= now - DAY));
     this.sql.exec("DELETE FROM reports WHERE at <= ?", now - DAY);
     this.sql.exec("DELETE FROM strikes WHERE at < ?", vnDay(now).start); // chỉ đếm trong ngày

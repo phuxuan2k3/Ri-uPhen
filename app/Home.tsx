@@ -103,7 +103,7 @@ export function Home() {
 }
 
 function SmallApp({ app, onOpen }: { app: WebFeature; onOpen: () => void }) {
-  const news = (app.useBadge ?? useNoBadge)();
+  const news = (app.useBadge ?? useNoBadge)() + (app.useCount ?? useNoBadge)();
   return (
     <button data-track="mo-app" className="press flex flex-col items-center" onClick={onOpen}>
       <span className="relative w-full max-w-17">

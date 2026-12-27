@@ -58,6 +58,20 @@ routes.post("/chat/rooms/:id/push", async (c) => {
   return res.ok ? c.json({ ok: true }, 201) : c.json({ message: "Phòng này không còn nữa" }, 404);
 });
 
+/** Số tin người khác gửi mà máy này chưa xem, cộng các phòng đã ghé. */
+routes.post("/chat/unread", async (c) => {
+  const key = c.req.header("x-owner-token") ?? "";
+  const { rooms } = await body(c);
+  const asked = DEVICE_KEY.test(key) && Array.isArray(rooms) ? (rooms.slice(0, 5) as { id?: unknown; since?: unknown; blocked?: unknown }[]) : [];
+  const counts = await Promise.all(asked.map(async (room) => {
+    const id = String(room?.id);
+    if (id !== PUBLIC_ROOM && !(await findRoom(c.env.DB, id))) return 0;
+    const res = await roomStub(c.env, id).fetch("https://room/", { method: "PATCH", body: JSON.stringify({ key, since: Number(room.since) || 0, blocked: Array.isArray(room.blocked) ? room.blocked.slice(0, 100) : [] }) });
+    return res.ok ? (await res.json<{ count: number }>()).count : 0;
+  }));
+  return c.json({ count: counts.reduce((sum, n) => sum + n, 0) });
+});
+
 /** Ai nhắc tên máy này ở các phòng đã ghé. */
 routes.post("/chat/inbox", async (c) => {
   const key = c.req.header("x-owner-token") ?? "";

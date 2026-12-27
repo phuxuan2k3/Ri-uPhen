@@ -25,6 +25,8 @@ export interface WebFeature {
   routes: [string, (params: Record<string, string>) => ReactNode][];
   /** Số tin mới hiện trên icon. */
   useBadge?: () => number;
+  /** Số tin chưa xem chỉ hiện trên icon app, không làm chuông kêu. */
+  useCount?: () => number;
   /** Hook lấy tin của app cho trang Thông báo. Gọi là tính đã xem. */
   useNotices?: () => { items: Notice[]; error: string };
   /** Một câu ở chân trang khi đang trong app, ví dụ bao lâu thì xóa dữ liệu. */
