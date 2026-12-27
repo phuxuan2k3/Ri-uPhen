@@ -27,6 +27,9 @@ export const REACTIONS = [
 ] as const;
 
 export interface Who {
+  /** Hồ sơ dùng chung và phiên bản ảnh, để hiện ảnh và xin nhắn riêng. */
+  person?: string;
+  avatar?: number;
   /** Mã trong phòng này, không suy ngược ra máy hay địa chỉ mạng. */
   id: string;
   name: string;
@@ -64,7 +67,7 @@ export type FromServer =
   | { t: "locked"; on: boolean };
 
 export type FromClient =
-  | { t: "hello"; key: string; name: string; token?: string }
+  | { t: "hello"; key: string; name: string; token?: string; me?: string }
   | { t: "say"; cid: string; text: string }
   | { t: "typing" }
   | { t: "react"; id: number; r: number }

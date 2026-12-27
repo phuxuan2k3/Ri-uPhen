@@ -69,6 +69,8 @@ export interface QuizInput {
 }
 
 export interface PublicQuiz {
+  /** Hồ sơ của người tạo, để hiện ảnh và nhắn riêng. */
+  owner?: { id: string; avatar: number };
   id: string;
   name: string;
   kind: Kind;
@@ -89,8 +91,8 @@ export interface ManagedQuiz extends QuizInput {
   id: string;
   views: number;
   createdAt: number;
-  attempts: { name: string; score: number; createdAt: number }[];
-  comments: { id: number; name: string; question: number; text: string; reply: string | null }[];
+  attempts: { name: string; score: number; createdAt: number; person?: string | null; avatar?: number | null }[];
+  comments: { id: number; name: string; question: number; text: string; reply: string | null; person?: string | null; avatar?: number | null }[];
   /** Giờ máy chủ lúc trả về, dùng để đánh dấu đã xem tới đâu. */
   now: number;
 }

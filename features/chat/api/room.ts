@@ -1,5 +1,6 @@
 import { DAY, randomId, sha256 } from "../../../core/api.ts";
 import { recordMetric } from "../../../core/metrics.ts";
+import { personOf } from "../../../core/people.ts";
 import { sendPush } from "../../../core/push.ts";
 import { chatProblem, CLOSE, LIMITS, mentioned, messageProblem, PUBLIC_ROOM, REACTIONS, nameOf, tidy, type FromServer, type Message, type Who } from "../shared.ts";
 import { NAME_MAX } from "../../../core/text.ts";
@@ -38,6 +39,7 @@ CREATE INDEX IF NOT EXISTS members_fold ON members (fold);
 CREATE TABLE IF NOT EXISTS reports (message INTEGER NOT NULL, by TEXT NOT NULL, ip TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (message, by)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS strikes (message INTEGER PRIMARY KEY, ip TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS locks (ip TEXT PRIMARY KEY, until INTEGER NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS faces (member TEXT PRIMARY KEY, person TEXT NOT NULL, avatar INTEGER NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS push (member TEXT NOT NULL, endpoint TEXT NOT NULL, pushed INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (member, endpoint)) WITHOUT ROWID;`;
 
 /**
@@ -49,6 +51,8 @@ export class ChatRoom implements DurableObject {
   private readonly meta: Partial<Meta> = {};
   /** Các tin đang giữ, cũ đứng trước. */
   private messages: Stored[] = [];
+  /** Ảnh của từng người trong phòng. */
+  private readonly faces = new Map<string, { person: string; avatar: number }>();
   private readonly said = new Counter();
   private readonly acted = new Counter();
   private readonly frames = new WeakMap<WebSocket, Counter>();
@@ -64,6 +68,7 @@ export class ChatRoom implements DurableObject {
     if (!this.meta.salt) this.set("salt", randomId(24));
     const reports = new Map(this.rows<{ message: number; n: number }>("SELECT message, COUNT(*) AS n FROM reports GROUP BY message").map((r) => [r.message, r.n]));
     this.messages = this.rows<Row>("SELECT * FROM messages ORDER BY id").map((m) => ({ ...m, reacts: JSON.parse(m.reacts) as Record<string, number>, reports: reports.get(m.id) ?? 0 }));
+    for (const { member, ...face } of this.rows<{ member: string; person: string; avatar: number }>("SELECT * FROM faces")) this.faces.set(member, face);
     for (const m of this.messages) { this.said.add(m.by, m.id); this.said.add(m.ip, m.id); } // ngủ dậy vẫn nhớ ai vừa nhắn
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong")); // trả lời mà không đánh thức phòng
   }
@@ -164,6 +169,10 @@ export class ChatRoom implements DurableObject {
     const name = tidy(data.name);
     if (chatProblem(name, "Biệt danh", NAME_MAX) || !fold(name) || (config && hasBlocked(name, config.words))) return this.drop(ws, CLOSE.name);
 
+    // Không đọc được hồ sơ thì vẫn vào phòng, chỉ là không có ảnh
+    const profile = data.me ? await personOf(this.env.DB, data.me).catch(() => null) : null;
+    if (seat.who || ws.readyState !== WebSocket.READY_STATE_OPEN) return;
+
     // Từ đây tới hết không có await, nên hai người vào cùng lúc không giành nhau chỗ hay đuôi số
     const now = Date.now();
     const known = this.rows<Who & { seen: number; kicked: number }>("SELECT * FROM members WHERE id = ?", id)[0];
@@ -181,6 +190,12 @@ export class ChatRoom implements DurableObject {
     else {
       const twins = this.rows<Who>("SELECT tag, color FROM members WHERE fold = ? AND id <> ?", fold(name), id);
       who = { id, name, tag: pickTag(twins.map((m) => m.tag)), color: pickColor(twins.map((m) => m.color)) };
+    }
+    if (profile) {
+      const face = { person: profile.id, avatar: profile.avatar };
+      this.faces.set(id, face);
+      this.sql.exec("INSERT OR REPLACE INTO faces (member, person, avatar) VALUES (?, ?, ?)", id, face.person, face.avatar);
+      who = { ...who, ...face };
     }
     if (known?.name !== name || now - known.seen > DAY / 24) {
       this.sql.exec("INSERT INTO members (id, name, fold, tag, color, seen) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET name = excluded.name, fold = excluded.fold, tag = excluded.tag, color = excluded.color, seen = excluded.seen", id, name, fold(name), who.tag, who.color, now);
@@ -413,6 +428,7 @@ export class ChatRoom implements DurableObject {
       return;
     }
     this.sql.exec("DELETE FROM push WHERE member NOT IN (SELECT id FROM members)");
+    this.sql.exec("DELETE FROM faces WHERE member NOT IN (SELECT id FROM members) AND member NOT IN (SELECT by FROM messages)");
     const { oldest } = this.rows<{ oldest: number | null }>(`SELECT MIN(at) AS oldest FROM (
       SELECT MIN(id) AS at FROM messages UNION ALL SELECT MIN(at) FROM reports UNION ALL SELECT MIN(at) FROM strikes
       UNION ALL SELECT MIN(until) - ${DAY} FROM locks UNION ALL SELECT MIN(seen) + ${DAY} FROM members)`)[0]!;
@@ -459,6 +475,6 @@ export class ChatRoom implements DurableObject {
   private view(m: Stored, viewer: string): Message {
     const reacts = REACTIONS.map(() => 0);
     for (const r of Object.values(m.reacts)) reacts[r]!++;
-    return { id: m.id, cid: m.cid, who: { id: m.by, name: m.name, tag: m.tag, color: m.color }, text: m.text, reacts, mine: m.reacts[viewer] ?? -1 };
+    return { id: m.id, cid: m.cid, who: { id: m.by, name: m.name, tag: m.tag, color: m.color, ...this.faces.get(m.by) }, text: m.text, reacts, mine: m.reacts[viewer] ?? -1 };
   }
 }

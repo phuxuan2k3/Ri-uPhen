@@ -1,5 +1,6 @@
 import { Hono, type Context } from "hono";
 import { body, DAY, randomId, sha256, type App } from "../../../core/api.ts";
+import { personOf } from "../../../core/people.ts";
 import { isPushEndpoint, sendPush } from "../../../core/push.ts";
 import { LIMITS, mediaType, parseAnswer, parseName, parseQuestion, type AnswerNews, type AskInbox, type BoxView, type MediaKind, type Question } from "../shared.ts";
 
@@ -50,8 +51,9 @@ routes.post("/ask/boxes", async (c) => {
   if ("problem" in named) return c.json(named.problem, 400);
   const id = randomId(8), token = randomId(32), now = Date.now();
   const source = typeof input.source === "string" && /^[a-z0-9]{8}$/.test(input.source) ? input.source : null;
-  await c.env.DB.prepare("INSERT INTO ask_boxes (id, owner_hash, owner_name, source_id, created_at, active_at) VALUES (?1, ?2, ?3, ?4, ?5, ?5)")
-    .bind(id, await sha256(token), named.name, source, now).run();
+  const person = await personOf(c.env.DB, input.me);
+  await c.env.DB.prepare("INSERT INTO ask_boxes (id, owner_hash, owner_name, source_id, created_at, active_at, owner_person) VALUES (?1, ?2, ?3, ?4, ?5, ?5, ?6)")
+    .bind(id, await sha256(token), named.name, source, now, person?.id ?? null).run();
   return c.json({ id, token }, 201);
 });
 
@@ -66,7 +68,9 @@ routes.get("/ask/boxes/:id", async (c) => {
       ? c.env.DB.prepare(`SELECT ${COLUMNS} FROM ask_questions q WHERE q.box_id = ? AND q.answer IS NULL ORDER BY q.created_at DESC LIMIT ${LIMITS.pending}`).bind(box.id)
       : c.env.DB.prepare(`SELECT ${COLUMNS} FROM ask_questions q WHERE q.box_id = ? AND q.sender_hash = ? AND q.answer IS NULL ORDER BY q.created_at DESC LIMIT ${LIMITS.perSender}`).bind(box.id, mine),
   ]);
+  const host = await c.env.DB.prepare("SELECT p.id, p.avatar_rev AS avatar FROM ask_boxes b JOIN core_people p ON p.id = b.owner_person WHERE b.id = ?").bind(box.id).first<{ id: string; avatar: number }>();
   const view: BoxView = {
+    ...(host && { host }),
     id: box.id, name: box.owner_name, owner, now: Date.now(),
     answered: answered!.results.filter((q) => owner || q.reports < LIMITS.reports).map((q) => show(q, owner)),
     waiting: waiting!.results.map((q) => show(q, owner)),

@@ -1,0 +1,17 @@
+import { cleanText, textProblem, type Problem } from "../../core/text.ts";
+
+export const LIMITS = { text: 500, keepDays: 7, perDay: 200, requests: 20, profileDays: 90 } as const;
+
+export interface Other { id: string; name: string; avatar: number }
+export interface Line { id: number; mine: boolean; text: string; at: number }
+/** none: chưa ai xin. waiting: mình xin, đang đợi. asked: họ xin mình. open: nhắn được. */
+export type LinkState = "none" | "waiting" | "asked" | "open";
+export interface Talk { them: Other; blocked: boolean; state: LinkState; messages: Line[] }
+export interface ThreadRow extends Other { state: LinkState; text: string | null; mine: boolean; at: number }
+export interface DmNews { from: string; name: string; kind: "message" | "request" | "accepted"; text: string; at: number }
+
+export function parseMessage(value: unknown): { text: string } | { problem: Problem } {
+  const text = cleanText(typeof value === "string" ? value.replace(/\p{Cs}/gu, "") : "");
+  const message = textProblem(text, "Tin nhắn", LIMITS.text);
+  return message ? { problem: { message } } : { text };
+}

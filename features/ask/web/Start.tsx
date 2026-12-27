@@ -1,3 +1,4 @@
+import { ensureMe, meKey } from "../../../core/web/me.ts";
 import { useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { cleanText, NAME_MAX, parseName } from "../../../core/text.ts";
@@ -22,7 +23,8 @@ export function Start() {
     setBusy(true);
     setError("");
     try {
-      const box = await request<{ id: string; token: string }>("POST", "/ask/boxes", { data: { name: parsed.name, source } });
+      const me = await ensureMe(parsed.name).then(meKey, () => undefined);
+      const box = await request<{ id: string; token: string }>("POST", "/ask/boxes", { data: { name: parsed.name, source, me } });
       if (!loadName()) saveName(parsed.name);
       rememberBox({ ...box, name: parsed.name, createdAt: Date.now() });
       track("ask-co-link");

@@ -19,7 +19,7 @@ export const LIMITS = {
 export const ANSWERS = ["go", "maybe", "no"] as const;
 export type Answer = (typeof ANSWERS)[number];
 export const ANSWER_LABEL: Record<Answer, string> = { go: "Đi", maybe: "Để coi", no: "Xù" };
-export const REASONS = ["Mẹ không cho", "Hết tiền", "Mới gội đầu", "Quên"];
+export const REASONS = ["Mẹ không cho", "Hết tiền", "Mới gội đầu", "Quên lý do rồi"];
 
 export interface PlanInput {
   name: string;
@@ -34,6 +34,8 @@ export interface Ballot { answer: Answer; times: number[]; places: number[]; rea
 export interface Vote extends Ballot {
   id: number;
   name: string;
+  person?: string;
+  avatar?: number;
   /** Kết quả điểm danh, null là chưa điểm danh. */
   present: boolean | null;
 }
@@ -43,6 +45,7 @@ export interface Decision { time: number; place: number | null }
 export interface PlanView extends Omit<PlanInput, "name"> {
   id: string;
   host: string;
+  hostPerson?: { id: string; avatar: number };
   votes: Vote[];
   /** Phiếu của máy đang xem. */
   me: number | null;

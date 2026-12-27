@@ -3,6 +3,7 @@ import { Link, useLocation } from "wouter";
 import { cleanText, type Problem } from "../../../core/text.ts";
 import { PhotoButton } from "../../../core/web/PhotoButton.tsx";
 import { haptic } from "../../../core/web/feel.ts";
+import { ensureMe, meKey } from "../../../core/web/me.ts";
 import { Camera } from "../../../core/web/icons.tsx";
 import { ApiError, messageOf, request } from "../../../core/web/request.ts";
 import { historyExtra, historyIndex, useScreens } from "../../../core/web/screens.ts";
@@ -142,7 +143,8 @@ export function Editor() {
       let quiz = editing;
       if (quiz) await request("PUT", `/quizzes/${quiz.id}`, { data: parsed.quiz, token: quiz.token });
       else {
-        quiz = await request<{ id: string; token: string }>("POST", "/quizzes", { data: { ...parsed.quiz, source } });
+        const me = await ensureMe().then(meKey, () => undefined);
+        quiz = await request<{ id: string; token: string }>("POST", "/quizzes", { data: { ...parsed.quiz, source, me } });
         track("quiz-co-link");
         if (source) track("quiz-lan");
         rememberQuiz({ ...quiz, name: parsed.quiz.name, kind: parsed.quiz.kind, createdAt: Date.now() });

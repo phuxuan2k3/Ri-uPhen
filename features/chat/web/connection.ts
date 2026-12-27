@@ -1,3 +1,4 @@
+import { cachedMe, ensureMe, meKey } from "../../../core/web/me.ts";
 import { CLOSE, LIMITS, type FromClient, type FromServer } from "../shared.ts";
 import { load, save } from "../../../core/web/storage.ts";
 import { apply, EMPTY, stopFor, type Pending, type RoomState } from "./state.ts";
@@ -81,7 +82,9 @@ export class Connection {
     if (this.closed || this.ws) return;
     const ws = (this.ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/api/chat/ws/${this.room}`));
     this.expect();
-    ws.onopen = () => this.send({ t: "hello", key: deviceKey(), name: this.name, token: ownerToken(this.room) });
+    const hello = () => this.ws === ws && this.send({ t: "hello", key: deviceKey(), name: this.name, token: ownerToken(this.room), me: meKey() });
+    // Máy chưa có hồ sơ thì tạo trước, để người khác thấy ảnh và xin nhắn riêng được
+    ws.onopen = () => (cachedMe() ? hello() : void ensureMe().then(hello, hello));
     ws.onmessage = (e) => {
       clearTimeout(this.overdue);
       this.overdue = 0;

@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { cleanText, NAME_MAX, parseName, pickLine } from "../../../core/text.ts";
 import { PhotoButton } from "../../../core/web/PhotoButton.tsx";
+import { PersonAvatar } from "../../../core/web/Avatar.tsx";
 import { haptic } from "../../../core/web/feel.ts";
+import { cachedMe, ensureMe, meKey } from "../../../core/web/me.ts";
 import { Shuffle } from "../../../core/web/icons.tsx";
 import { loadName, nextName, saveName } from "../../../core/web/name.ts";
 import { openPhoto, type Picture } from "../../../core/web/photo.ts";
@@ -90,7 +92,9 @@ function Questions({ quiz, onDone }: { quiz: PublicQuiz; onDone: (played: Played
     const written = Object.fromEntries(Object.entries(comments).filter(([, text]) => cleanText(text)));
     setError("");
     try {
-      const result = await request<AttemptResult>("POST", `/quizzes/${quiz.id}/attempts`, { data: { name, version: quiz.version, answers: all, comments: written } });
+      // Có hồ sơ thì người tạo thấy ảnh và nhắn riêng được. Tạo không được cũng vẫn nộp bài
+      const me = await ensureMe(loadName() || name.trim()).then(meKey, () => undefined);
+      const result = await request<AttemptResult>("POST", `/quizzes/${quiz.id}/attempts`, { data: { name, version: quiz.version, answers: all, comments: written, me } });
       if (alive.current) await screens.collapse(); // vuốt về từ phiếu không phải đi ngược từng câu
       onDone({ name: name.trim(), answers: all, result, version: quiz.version, comments: written });
     } catch (err) {
@@ -139,6 +143,7 @@ function Questions({ quiz, onDone }: { quiz: PublicQuiz; onDone: (played: Played
   if (step < 0) {
     return (
       <>
+        {quiz.owner && <p className="mb-2"><PersonAvatar person={quiz.owner.id} name={quiz.name} rev={quiz.owner.avatar} className="size-16 text-2xl" /></p>}
         <h1>{quizTitle(quiz.kind, quiz.name)}</h1>
         <p className="mt-3 text-lg">{total} câu, làm xong được phát phiếu.</p>
         <form className="sheet mt-6" onSubmit={(e) => {
@@ -246,6 +251,12 @@ function Result({ quiz, played }: { quiz: PublicQuiz; played: Played }) {
       <p className="mt-1 text-center text-sm text-soft">Ảnh ghép ngay trên máy bạn, không gửi đi đâu.</p>
       <div className="mt-3 grid gap-3">
         <Link href={`/rieuphen?from=${quiz.id}`} data-track="quiz-tao-tu-phieu" className="btn-main">Tạo quiz của bạn</Link>
+        {quiz.owner && quiz.owner.id !== cachedMe()?.id && (
+          <p className="flex items-center justify-center gap-3">
+            <PersonAvatar person={quiz.owner.id} name={quiz.name} rev={quiz.owner.avatar} className="size-12" />
+            <span className="min-w-0 break-words">Bấm ảnh để nhắn riêng {quiz.name}</span>
+          </p>
+        )}
         <button data-track="quiz-chia-phieu" className="btn-line" disabled={!image} onClick={share}>Chia sẻ phiếu</button>
       </div>
       <p role="status" className="mt-2 text-center break-words">{note}</p>
