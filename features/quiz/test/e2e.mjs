@@ -191,6 +191,7 @@ try {
   await slide("pointerdown", 1); // chạm nhanh mới chọn
   await slide("pointerup", 1);
   await owner.getByText("Câu 1/6").waitFor();
+  await owner.getByLabel("Tên bộ đố").waitFor(); // đặt tên ngay lúc bắt đầu
   await owner.getByText("bao giờ cưới").waitFor();
   await owner.getByRole("link", { name: "Rieuphen" }).click();
   await button(owner, /Ngày Tết/i).click();
