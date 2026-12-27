@@ -118,8 +118,8 @@ it("kiểm tra kèo", () => {
 it("kiểm tra phiếu", () => {
   const plan = { times: [1, 2], places: ["A"] };
   const parse = (input: object) => parseBallot({ name: "Na", ...input }, plan);
-  expect(parse({ answer: "go", times: [1, 0, 1], places: [0], reason: "Quên" })).toEqual({ name: "Na", ballot: { answer: "go", times: [0, 1], places: [0], reason: null } });
-  expect(parse({ answer: "no", times: [1], reason: "Quên" })).toEqual({ name: "Na", ballot: { answer: "no", times: [], places: [], reason: "Quên" } });
+  expect(parse({ answer: "go", times: [1, 0, 1], places: [0], reason: "Quên lý do rồi" })).toEqual({ name: "Na", ballot: { answer: "go", times: [0, 1], places: [0], reason: null } });
+  expect(parse({ answer: "no", times: [1], reason: "Quên lý do rồi" })).toEqual({ name: "Na", ballot: { answer: "no", times: [], places: [], reason: "Quên lý do rồi" } });
   expect(parse({ answer: "no", reason: "  mèo đẻ " })).toMatchObject({ ballot: { reason: "mèo đẻ" } });
   expect(parse({ answer: "no" })).toMatchObject({ ballot: { reason: null } });
   for (const reason of ["gọi 0901234567", "x".repeat(61)]) expect(parse({ answer: "no", reason }), reason).toHaveProperty("problem");

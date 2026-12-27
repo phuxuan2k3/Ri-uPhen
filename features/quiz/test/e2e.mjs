@@ -474,7 +474,7 @@ try {
   await guest.goto(trendLink);
   await guest.getByLabel("Biệt danh của bạn").fill("Tí");
   await button(guest, "Bắt đầu").click();
-  for (const [i, answer] of [1, 2, 0, 3, 1, 2].entries()) {
+  for (const [i, answer] of [2, 0, 3, 1, 2, 0].entries()) {
     await guest.getByText(`Câu ${i + 1}/6`).waitFor();
     if (i === 2) { await swipe(guest, -200); continue; } // bỏ qua câu 3
     await guest.waitForTimeout(400);
@@ -492,7 +492,7 @@ try {
   await guest.reload(); // tải lại vẫn nhớ câu nào còn thiếu
   await guest.getByText("Câu 3/6").waitFor();
   await guest.waitForTimeout(400);
-  await guest.locator("main button[aria-pressed]").nth(0).tap(); // lấp xong câu thiếu là nộp luôn
+  await guest.locator("main button[aria-pressed]").nth(3).tap(); // lấp xong câu thiếu là nộp luôn
   await guest.getByRole("img", { name: /6\/6/ }).waitFor();
   await guest.waitForTimeout(600);
   await shot(guest, "9-trend");

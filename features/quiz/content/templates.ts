@@ -6,58 +6,296 @@ export const TEMPLATES: Record<Kind, TemplateQuestion[]> = {
   // Câu đố trend, có sẵn đáp án (correct tính từ 0). Cập nhật 27/12/2026 theo bài tổng kết của
   // Tiền Phong, Hoa Học Trò, FPT. Trend nhanh cũ, nên thay định kỳ.
   trend: [
-    { text: "Khen gu nhạc \"khá niche\" thường là đang nói về nhạc gì?", options: ["Nhạc rất ít người nghe", "Nhạc ai cũng nghe, nói mỉa cho vui", "Nhạc không lời", "Nhạc thiếu nhi"], correct: 1 },
-    { text: "\"Dự án ma\" là gì?", options: ["Phim kinh dị sắp chiếu", "Việc phải làm ban đêm", "Kế hoạch nói hoài mà không làm", "Dự án bí mật"], correct: 2 },
-    { text: "\"Farm aura\" là đang làm gì?", options: ["Cố tạo khoảnh khắc trông thật ngầu", "Trồng rau sạch", "Cày game lên cấp", "Đi xem bói"], correct: 0 },
-    { text: "Câu \"Em block luôn, vô duyên!\" đến từ phim nào?", options: ["Mai", "Bố già", "Nhà bà Nữ", "Thỏ ơi!!"], correct: 3 },
-    { text: "\"Ăm chã húi, bà chã hơm\" nghĩa là gì?", options: ["Ăn chả muối, bà chả ham", "Ông xã thúi, bà xã thơm", "Ông chủ vui, bà chủ hiền", "Anh chả hối, bà chả hờn"], correct: 1 },
-    { text: "\"Học đến khi đá tan\" là học tới lúc nào?", options: ["Tới giờ tan học", "Tới khi quán trà đá đóng cửa", "Tới khi ly đá trên bàn tan hết", "Tới khi hết buồn ngủ"], correct: 2 },
-    { text: "Quần \"hút chân không\" là quần kiểu gì?", options: ["Ôm sát người", "Ống rộng chạm đất", "Nhiều túi hộp", "Rách gối"], correct: 0 },
-    { text: "Trong chuyện tình cảm, bật \"lò vi sóng\" là làm gì?", options: ["Yêu xa", "Mới quen đã cưới", "Giận dỗi vô cớ", "Quay lại với người yêu cũ"], correct: 3 },
-    { text: "Được khen \"mai đá chính nhé em\" là vì sao?", options: ["Đá bóng giỏi", "Vừa có câu trả lời quá hay", "Đi làm đúng giờ", "Mặc áo đấu đẹp"], correct: 1 },
-    { text: "Trong bình luận, \"phản lưới nhà\" là gì?", options: ["Tự cãi ngược lại ý mình", "Chặn người khác", "Mất mạng giữa chừng", "Đăng nhầm nhóm"], correct: 0 },
-    { text: "Bị gọi là \"lốp\" nghĩa là gì?", options: ["Hay đi trễ", "Thích xe cộ", "Người dự bị trong tình cảm", "Nói nhiều"], correct: 2 },
-    { text: "\"Suộc\" là từ nào đọc trại đi?", options: ["Shock", "Suit", "Sushi", "Source"], correct: 3 },
+    {
+      text: "Ác mà còn khoe nữa! Mình về là nó mừng đầu tiên đó!",
+      options: ["Là sao không hiểu", "Không phải đâu hiểu lầm", "Dạ gỗ xà cừ ạ", "Không biết"],
+      correct: 2
+    },
+    {
+      text: "Flex nhẹ cái túi mù vừa khui được secret mà cả đám bạn trầm trồ:",
+      options: ["Tôi tưởng ai cũng có chứ ta", "Có gì đâu mà căng", "Hàng hiếm khó tìm lắm", "Mua đại cho vui thôi"],
+      correct: 0
+    },
+    {
+      text: "Chị Bờ Vai: 'Chị nói em à?' — Vế sau làm nên thương hiệu:",
+      options: ["Chị nói ai kệ chị", "Ủa ai mượn nói?", "Em xin lỗi chị nha", "Em block luôn, vô duyên!"],
+      correct: 3
+    },
+    {
+      text: "2h sáng bị thằng bạn rủ đi phượt hoặc chốt kèo bất ổn:",
+      options: ["Thôi mệt lắm không đi đâu", "Ai sợ thì đi về", "Để mai tính tiếp nha", "Chơi tới bến luôn bạn ơi"],
+      correct: 1
+    },
+    {
+      text: "Lướt Threads thấy bài viết ghi 'gu nhạc này khá niche', tức là sao?",
+      options: ["Nhạc buồn suy sụp", "Đại trà, đi đâu cũng nghe", "Kén người nghe, gu riêng ít đụng hàng", "Nhạc cũ rích lỗi thời"],
+      correct: 2
+    },
+    {
+      text: "Xem xong một tập phim hoặc nghe beat nhạc cuốn tới mức nổi da gà thì khen:",
+      options: ["Siêu peak", "Hơi sượng", "Khá flop", "Quá suy"],
+      correct: 0
+    },
+    {
+      text: "Vừa vấp té trước mặt crush, quê xịt keo nhưng vẫn phải giữ thần thái:",
+      options: ["Cứu tui trời ơi", "Ngại quá đi mất", "Thôi xong phim rồi", "Chan đê!"],
+      correct: 3
+    },
+    {
+      text: "Trên Threads, cụm từ 'dự án ma' dùng để khịa mấy đứa hay:",
+      options: ["Thức khuya cày phim kinh dị", "Lên kế hoạch cho cố rồi để đó không làm", "Đi phỏng vấn bị công ty bùng kèo", "Đăng bài không ai thèm thả tim"],
+      correct: 1
+    },
+    {
+      text: "Tới hạn deadline nhưng lười, dân TikTok hay bật cam quay trend 'học đến khi...' cái gì?",
+      options: ["Hết pin điện thoại", "Cây nến cháy hết", "Đá tan", "Que kem chảy nước"],
+      correct: 2
+    },
+    {
+      text: "Crush nhắn tin 'Ôi tiêu rồi', tưởng nó gặp chuyện nhưng thật ra ý là:",
+      options: ["Tôi yêu rồi", "Rớt môn chắc rồi", "Tôi mệt mỏi rồi", "Hết tiền trả nợ rồi"],
+      correct: 0
+    },
+    {
+      text: "Đang nói chuyện bình thường tự nhiên nó bảo 'Yếu tiếng Trung', tức là nó đang:",
+      options: ["Chê mình phát âm dở", "Rủ đi học HSK chung", "Khen mình nói tiếng Hoa giỏi", "Thả thính 'trúng tiếng yêu'"],
+      correct: 3
+    },
+    {
+      text: "Đăng ảnh hồi xưa phèn chúa xong giật cái cap biến hình cực cháy:",
+      options: ["Quá khứ chỉ là dĩ vãng", "Đừng bao giờ khinh thường một bông hoa chưa nở", "Thời tới cản không kịp", "Vịt hóa thiên nga là có thật"],
+      correct: 1
+    },
+    {
+      text: "Nhạc Tết đi đâu cũng nghe giai điệu 'Tằng tằng tắng tăng' là bài nào?",
+      options: ["Chuyện Cũ Bỏ Qua", "Đi Để Trở Về", "Vạn Sự Như Ý", "Tết Đong Đầy"],
+      correct: 2
+    },
+    {
+      text: "Cuối năm trên Threads ai cũng khoe ảnh nhờ Meta AI tổng kết bằng cú pháp:",
+      options: ["Threads Wrapped 2026", "Threads Replay 2026", "Threads Memories 2026", "Threads Recap 2026"],
+      correct: 0
+    },
+    {
+      text: "Triết lý bất hủ trên TikTok mỗi khi báo nhà: 'Ba mẹ không đầu tư để...'",
+      options: ["Con đi du học", "Con lấy chồng sớm", "Con đi báo đời", "Lấy lại tiền"],
+      correct: 3
+    },
   ],
   friends: [
-    { text: "Hẹn 7 giờ thì mấy giờ mình có mặt?", options: ["6 giờ 50, chờ sẵn", "Đúng 7 giờ", "7 giờ 30, kèm lý do", "7 giờ mới đi tắm"] },
-    { text: "Mình hay gọi món nào nhất ở quán nước?", options: ["Trà sữa full topping", "Cà phê sữa đá", "Trà đào cam sả", "Nước lọc, đang tiết kiệm"] },
-    { text: "Buồn thì mình làm gì?", options: ["Ngủ một giấc", "Đi ăn cho đã", "Nhắn cả nhóm than thở", "Im lặng, tự khỏi"] },
-    { text: "Đi hát karaoke, mình là ai?", options: ["Người giữ mic cả buổi", "Người chỉ ngồi ăn trái cây", "Người bè cho mọi bài", "Người trốn từ đầu"] },
-    { text: "Nhận lương xong, việc đầu tiên mình làm là gì?", options: ["Trả nợ", "Mua đồ đã để sẵn trong giỏ", "Rủ cả nhóm đi ăn", "Chuyển vào tiết kiệm"] },
-    { text: "Điều gì làm mình cáu nhanh nhất?", options: ["Đói bụng", "Bị cho leo cây", "Seen mà không rep", "Bị gọi dậy sớm"] },
-    { text: "Cuối tuần lý tưởng của mình là gì?", options: ["Nằm nhà cả ngày", "Đi phượt", "Cà phê với bạn bè", "Dọn nhà, nấu ăn"] },
-    { text: "Trong nhóm bạn, mình giữ vai gì?", options: ["Người lên kế hoạch", "Người pha trò", "Người nghe tâm sự", "Người hủy kèo phút chót"] },
-    { text: "Mình sợ con gì nhất?", options: ["Gián bay", "Rắn", "Chuột", "Không sợ con nào"] },
-    { text: "Trúng 100 triệu, mình sẽ làm gì?", options: ["Đi du lịch ngay", "Gửi ngân hàng", "Đưa bố mẹ", "Đổi điện thoại, đổi xe"] },
-    { text: "\"Dự án ma\" lớn nhất của mình là gì?", options: ["Giảm cân, đi tập", "Học ngoại ngữ", "Tiết kiệm tiền", "Chuyến đi cùng cả nhóm"] },
-    { text: "Mình giống con thú nào nhất?", options: ["Mèo", "Cún", "Thỏ", "Cáo"] },
-    { text: "Trong group chat, mình đá vị trí nào?", options: ["Đá chính, rep liên tục", "Kiến tạo cho người khác tấu hài", "Dự bị, chỉ thả tim", "Chuyên phản lưới nhà"] },
-    { text: "Mình theo phe quần nào?", options: ["Quét đất, càng rộng càng thích", "Hút chân không, ôm sát", "Tùy hôm", "Quần đùi quanh năm"] },
+    {
+      text: "Kèo 7h tối chốt đơn, thực tế lúc 7h đang làm gì?",
+      options: [
+        "Ngồi ở quán bấm điện thoại từ 6h45",
+        "Vừa bước chân ra khỏi cửa, bảo 'đang tới'",
+        "Đang gội đầu, chuẩn bị sấy tóc",
+        "Chờ đứa khác nhắn 'tới chưa' mới bắt đầu thay đồ"
+      ]
+    },
+    {
+      text: "Tình trạng pin điện thoại thường trực trước khi ra đường?",
+      options: [
+        "Luôn 100%, thiếu 1% cũng thấy bất an",
+        "Tầm 40-50%, sống biết đủ là được",
+        "Dưới 15% nhưng nhất quyết không mang sạc dự phòng",
+        "3% đỏ chót, sống hệ tâm linh tới đâu hay tới đó"
+      ]
+    },
+    {
+      text: "Lúc 'sập nguồn' (hết pin xã hội) giữa cuộc vui, dấu hiệu nhận biết là gì?",
+      options: [
+        "Mặt đơ ra nhìn vô định, ai hỏi gì cười trừ",
+        "Cắm mặt lướt TikTok/Threads không nói câu nào",
+        "Đứng dậy đi về ngang không báo trước",
+        "Không bao giờ sập, càng khuya càng sung"
+      ]
+    },
+    {
+      text: "2 giờ sáng chưa ngủ, não thường chạy chương trình gì?",
+      options: [
+        "Overthinking chuyện từ 5 năm trước",
+        "Lướt giỏ hàng chốt đơn trong vô thức",
+        "Lên kế hoạch 'ngày mai sẽ làm lại cuộc đời'",
+        "Ngủ khò từ 11h rồi, ai thức nổi giờ đó"
+      ]
+    },
+    {
+      text: "Vào quán nước nhìn menu 15 phút, cuối cùng gọi gì?",
+      options: [
+        "Món quen thuộc 10 lần như 1, không bao giờ đổi",
+        "Món nào nghe tên lạ nhất hoặc 'Best Seller'",
+        "Gọi y chang người ngồi kế bên cho đỡ nhức đầu",
+        "Nước lọc hoặc món rẻ nhất quán vì đang cuối tháng"
+      ]
+    },
+    {
+      text: "Ting ting lương về tài khoản, hành động đầu tiên trong 5 phút đầu?",
+      options: [
+        "Trả nợ tín dụng / chuyển khoản cho chủ nợ",
+        "Thanh toán sạch giỏ hàng đã ủ mưu cả tháng",
+        "Tự thưởng một bữa ăn ra trò cho bõ công đi làm",
+        "Cất ngay vào quỹ tiết kiệm không cho bản thân tiêu"
+      ]
+    },
+    {
+      text: "Trong group chat cả đám, đá ở vị trí nào?",
+      options: [
+        "Tiền đạo cắm: Gửi meme, thả miếng 24/7",
+        "Kiến tạo: Chuyên tag tên, khơi mào drama",
+        "Thủ môn: Seen hết nhưng chỉ thả haha chứ không rep",
+        "Khán giả: 3 ngày mới ngoi lên hỏi 'vụ gì vậy trời?'"
+      ]
+    },
+    {
+      text: "'Dự án ma' trường tồn từ năm này qua năm khác là gì?",
+      options: [
+        "Giảm cân, độ body để mặc đồ cho cháy",
+        "Học ngoại ngữ / đọc hết đống sách đã mua",
+        "Ngủ sớm trước 11h đêm để dưỡng nhan",
+        "Kèo đi du lịch cùng cả đám hứa từ thời sinh viên"
+      ]
+    },
+    {
+      text: "Cái nết xem TikTok / Reels thuộc hệ nào?",
+      options: [
+        "Lướt không trượt phát nào, trend gì cũng biết",
+        "Chỉ thả tim và lưu lại chứ không bao giờ xem lại",
+        "Chuyên gửi video cho bạn bè kèm câu 'giống m nè'",
+        "Tối cổ, cả tuần mới mở app một lần"
+      ]
+    },
+    {
+      text: "Điều gì làm tụt mood nhanh nhất trong 1 nốt nhạc?",
+      options: [
+        "Đang đói bụng mà phải chờ đồ ăn lâu",
+        "Lên đồ lồng lộn xong sát giờ kèo bị hủy",
+        "Đang kể chuyện hào hứng thì bị ngắt lời",
+        "Bị gọi dậy sớm khi đang ngủ ngon"
+      ]
+    },
+    {
+      text: "Nếu được chọn một siêu năng lực vô tri, sẽ chọn cái nào?",
+      options: [
+        "Ăn cả thế giới không bao giờ mập",
+        "Dịch chuyển tức thời để khỏi phải đi làm sớm",
+        "Đọc được suy nghĩ của người khác lúc họ đang nói dối",
+        "Ngủ 1 tiếng bằng người ta ngủ 8 tiếng"
+      ]
+    },
+    {
+      text: "Gu thời trang đi chơi đang nghiêng về phe nào?",
+      options: [
+        "Quần ống rộng quét đất, càng thùng thình càng thoải mái",
+        "Ôm sát tôn dáng, slaying mọi góc chụp",
+        "Basic tối giản: Áo thun quần jeans muôn năm",
+        "Lên đồ theo tâm trạng, hôm lồng lộn hôm như đi đổ rác"
+      ]
+    },
+    {
+      text: "Khi bị khen một cách bất ngờ, phản ứng thật là gì?",
+      options: [
+        "Ngại xịt keo, cười trừ rồi đánh trống lảng",
+        "Tự tin nhận luôn: 'Chuyện, có gì đâu!'",
+        "Nghi ngờ nhân sinh: 'Khen thật hay đang khịa đây?'",
+        "Khen ngược lại đối phương tới tấp cho huề"
+      ]
+    },
+    {
+      text: "Mức độ 'hướng nội / hướng ngoại' thực tế?",
+      options: [
+        "Hướng nội 100%, ở nhà cả tuần không thấy chán",
+        "Hướng ngoại toàn phần, ở nhà một mình là héo",
+        "Hướng nội với người lạ, hướng ngoại với người quen",
+        "Hướng lung tung, tùy thuộc vào số dư tài khoản"
+      ]
+    }
+  
   ],
   couple: [
-    { text: "Giận nhau thì mình thường làm gì?", options: ["Im lặng chờ dỗ", "Nói thẳng luôn", "Làm lành trước", "Đi ngủ, mai tính"] },
-    { text: "Kiểu hẹn hò mình thích nhất?", options: ["Ăn vỉa hè, dạo phố", "Xem phim", "Nấu ăn ở nhà", "Đi chơi xa"] },
-    { text: "Mình rung động vì điều gì trước tiên?", options: ["Nụ cười", "Giọng nói", "Cách quan tâm", "Khiếu hài hước"] },
-    { text: "Món quà làm mình vui nhất?", options: ["Đồ tự tay làm", "Món mình lỡ nhắc một lần", "Một chuyến đi", "Chuyển khoản, khỏi nghĩ"] },
-    { text: "Hỏi \"ăn gì\", mình hay trả lời sao?", options: ["\"Gì cũng được\"", "Nói đúng một món", "Đưa ba lựa chọn", "\"Tùy em/anh\""] },
-    { text: "Mình muốn được nhắn tin kiểu nào?", options: ["Cả ngày, chuyện gì cũng kể", "Sáng và tối là đủ", "Gọi điện cho nhanh", "Gửi meme là hiểu"] },
-    { text: "Tật xấu mình tự nhận là gì?", options: ["Hay ghen", "Hay quên", "Hay dỗi", "Hay trễ giờ"] },
-    { text: "Ngày kỷ niệm với mình là gì?", options: ["Phải nhớ, phải có quà", "Ăn một bữa ngon là được", "Nhớ thì vui, quên cũng thôi", "Mình là người hay quên"] },
-    { text: "Đi du lịch chung, mình lo phần nào?", options: ["Lên lịch trình", "Chụp ảnh", "Giữ tiền", "Có mặt là quý rồi"] },
-    { text: "Câu nào làm mình mềm lòng ngay?", options: ["\"Ăn gì chưa?\"", "\"Anh/em xin lỗi\"", "\"Đang ở dưới nhà nè\"", "\"Để anh/em lo\""] },
+    {
+      text: "Mỗi lần chiến tranh lạnh, diễn biến thực tế là?",
+      options: ["Ngoài mặt 'ổn', trong lòng chờ dỗ", "Nói thẳng 1 lần cho xong", "Gửi clip TikTok làm hòa", "Ngủ một giấc mai quên sạch"]
+    },
+    {
+      text: "Kèo date lý tưởng nhất cuối tuần?",
+      options: ["Lượn phố ăn vỉa hè", "Nằm nhà cày Netflix, order đồ ăn", "Lên đồ đi ăn tối, chụp 1001 tấm ảnh", "Đi trốn xa thành phố"]
+    },
+    {
+      text: "Hồi mới tìm hiểu, dính 'cú chí mạng' nào đầu tiên?",
+      options: ["Giao diện cuốn, cười cái đổ luôn", "Nói chuyện mặn, quăng miếng nào dính miếng đó", "Tinh tế, nhớ từng chi tiết nhỏ", "Giọng nói ấm, nghe là thấy an toàn"]
+    },
+    {
+      text: "Tặng quà gì là trúng tim đen 100%?",
+      options: ["Món từng lỡ miệng khen 1 lần", "Ting ting chuyển khoản cho lẹ", "Đồ tự làm / viết thư tay", "Một chuyến đi chơi 2 đứa"]
+    },
+    {
+      text: "Tới bữa hỏi 'Ăn gì?', câu trả lời cửa miệng?",
+      options: ["'Gì cũng được' (nhưng gợi ý thì chê)", "Chốt đơn trong 3 giây", "Gửi nguyên list quán lưu trên TikTok", "'Ăn gì cũng được, miễn là ăn chung'"]
+    },
+    {
+      text: "Tần suất nhắn tin chuẩn gu mỗi ngày?",
+      options: ["Update 24/7, thấy con mèo cũng chụp gửi", "Sáng chúc ngày mới, tối call tổng kết", "Bắn meme qua lại thay lời muốn nói", "Gặp mới nói nhiều, nhắn tin lười rep"]
+    },
+    {
+      text: "Red flag 'nhẹ đô' nhưng hay lặp lại nhất?",
+      options: ["Chúa overthinking, hay suy diễn", "Trùm cao su, hẹn giờ này mới gội đầu", "Dỗi ngang không cần lý do", "Não cá vàng, hay quên ngày kỷ niệm"]
+    },
+    {
+      text: "Quan điểm về mấy ngày kỷ niệm (100 ngày, Valentine...)?",
+      options: ["Phải có hoa, có quà, up story khoe", "Đi ăn bữa ngon là đủ", "Ngày nào vui là kỷ niệm, không câu nệ", "Phải nhắc khéo mới nhớ"]
+    },
+    {
+      text: "Đi du lịch chung 2 đứa, giữ vai nào?",
+      options: ["Tổng thầu: Lo từ vé tới lịch trình", "Nhiếp ảnh gia chụp tới khi ưng", "Giữ quỹ chung và thanh toán", "Khách VIP: Chỉ việc lên đồ xinh đi theo"]
+    },
+    {
+      text: "'Bùa giải' làm mềm lòng ngay dù đang cọc?",
+      options: ["'Đang đứng dưới nhà rồi nè'", "'Order đồ ăn ngon tới rồi đây'", "Ôm cái là hết giận", "'Thôi lỗi tại anh/em hết'"]
+    }
+  
   ],
   tet: [
-    { text: "Bị hỏi \"bao giờ cưới\", mình trả lời sao?", options: ["\"Dạ sang năm\" (năm nào cũng vậy)", "Cười trừ, gắp thức ăn", "Hỏi ngược lại chuyện khác", "Trốn xuống bếp từ trước"] },
-    { text: "Món Tết mình mong nhất?", options: ["Bánh chưng, bánh tét", "Thịt kho trứng", "Giò chả, dưa món", "Mì gói sau ba ngày ngán"] },
-    { text: "Việc nhà ngày Tết mình hay nhận?", options: ["Lau dọn nhà cửa", "Rửa chén", "Đi chợ hoa", "Trông mấy đứa nhỏ"] },
-    { text: "Đêm giao thừa mình thường ở đâu?", options: ["Ở nhà với gia đình", "Đi xem pháo hoa", "Đi chùa hái lộc", "Ngủ mất tiêu"] },
-    { text: "Tiền lì xì hồi nhỏ của mình đi đâu?", options: ["Mẹ giữ giùm, giữ luôn", "Mua đồ chơi, truyện", "Bỏ ống heo", "Ăn quà vặt hết"] },
-    { text: "Mùng Một mình dậy lúc mấy giờ?", options: ["Trước 7 giờ", "Khoảng 8-9 giờ", "Gần trưa", "Khi có khách tới"] },
-    { text: "Trong khay mứt, mình bốc gì trước?", options: ["Hạt dưa, hạt hướng dương", "Mứt dừa", "Kẹo, sô-cô-la", "Khô bò, khô gà"] },
-    { text: "Hết Tết, mình tiếc điều gì nhất?", options: ["Hết được ngủ nướng", "Phải xa nhà", "Hết đồ ăn ngon", "Hết tiền"] },
-    { text: "Đi chúc Tết họ hàng, mình là kiểu nào?", options: ["Nói chuyện với mọi người", "Ngồi một góc bấm điện thoại", "Chơi với mấy đứa nhỏ", "Phụ việc trong bếp"] },
-    { text: "Điều mình mong nhất trong năm mới?", options: ["Cả nhà khỏe mạnh", "Công việc, học hành thuận lợi", "Có người yêu, chuyện tình êm", "Nhiều tiền hơn"] },
+      {
+        text: "Gặp câu hỏi chí mạng 'Bao giờ cưới?', phản xạ tự nhiên là?",
+        options: ["'Dạ sang năm' (năm nào cũng nói y chang)", "Cười trừ rồi cắm cúi gắp thức ăn", "Đánh trống lảng sang chuyện lương thưởng", "Chủ động xuống bếp dọn dẹp né từ đầu"]
+      },
+      {
+        text: "Món ăn chân ái cứu rỗi tâm hồn ngày Tết?",
+        options: ["Bánh chưng / bánh tét chiên giòn", "Thịt kho tàu trứng vịt", "Dưa hành, củ kiệu giải ngán", "Mì gói hoặc bún bò sau 3 ngày ngán thịt"]
+      },
+      {
+        text: "Lúc cả nhà tổng vệ sinh đón Tết, nhận KPI nào?",
+        options: ["Lau dọn bàn ghế, quét mạng nhện", "Rửa bát xuyên mùa Tết", "Chân sai vặt đi chợ hoa, mua đồ lặt vặt", "Trông mấy đứa cháu để người lớn làm việc"]
+      },
+      {
+        text: "Thời khắc giao thừa, tọa độ thường trực ở đâu?",
+        options: ["Quây quần ở nhà xem Táo Quân / đón giao thừa", "Chen chúc ngoài phố xem pháo hoa", "Đi chùa hái lộc đầu năm", "Đắp chăn ngủ thẳng cẳng từ 10h tối"]
+      },
+      {
+        text: "Số phận tiền lì xì hồi nhỏ đi về đâu?",
+        options: ["Mẹ giữ hộ rồi biến mất vào hư vô", "Đập vào đồ chơi, truyện tranh, quà vặt", "Bỏ ống heo tiết kiệm tới cuối năm", "Bị anh/chị trong nhà 'trấn lột' mất một nửa"]
+      },
+      {
+        text: "Sáng Mùng 1 Tết, mở mắt dậy lúc mấy giờ?",
+        options: ["Trước 7h sáng, lên đồ chỉnh tề đón khách", "Tầm 8-9h, dậy ăn sáng rồi tính tiếp", "Gần trưa mới lọ mọ bước chân xuống giường", "Chỉ dậy khi nghe tiếng khách chúc Tết dưới nhà"]
+      },
+      {
+        text: "Nhìn khay mứt Tết, tay tự động bốc món nào trước?",
+        options: ["Hạt hướng dương, hạt dưa cắn cho vui miệng", "Khô gà, khô bò lá chanh", "Bánh kẹo, sô-cô-la ngoại nhập", "Mứt dừa, mứt gừng truyền thống"]
+      },
+      {
+        text: "Hết kỳ nghỉ Tết, điều gì làm tụt mood nhất?",
+        options: ["Tài khoản về mo sau chuỗi ngày lì xì", "Hết chuỗi ngày ngủ nướng không cần báo thức", "Phải xách vali quay lại guồng quay công việc", "Hết đồ ăn ngon mẹ nấu sẵn"]
+      },
+      {
+        text: "Đi chúc Tết họ hàng, nhập vai nhân vật nào?",
+        options: ["Hoạt náo viên, bắt chuyện với tất cả mọi người", "Hệ hướng nội: Ngồi một góc lướt TikTok", "Bảo mẫu bất đắc dĩ của tụi nhỏ", "Trốn trong bếp phụ dọn đồ ăn cho đỡ bị hỏi thăm"]
+      },
+      {
+        text: "Manifest điều gì mạnh nhất cho năm mới?",
+        options: ["Tài chính rủng rỉnh, tiền vào như nước", "Công việc / học tập hanh thông, không deadline dí", "Thoát ế thành công, có người yêu xịn", "Gia đình bình an, sức khỏe dồi dào"]
+      }
+    
   ],
   custom: [],
 };
