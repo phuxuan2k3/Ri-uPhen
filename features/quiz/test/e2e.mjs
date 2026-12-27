@@ -35,10 +35,10 @@ async function shot(page, name, fullPage = false) {
   if (shots) await page.screenshot({ path: `${shots}/${name}.png`, fullPage });
 }
 /** Vuốt ngang giữa màn hình: số dương là sang phải (về trước), số âm là kéo thẻ sang câu sau. */
-async function swipe(page, distance = 200, dy = 0) {
+async function swipe(page, distance = 200, dy = 0, from = 60) {
   await page.waitForTimeout(400);
-  await page.evaluate(async ({ distance, dy }) => {
-    const x0 = distance < 0 ? innerWidth - 40 : 60, y0 = innerHeight / 2, target = document.elementFromPoint(x0, y0);
+  await page.evaluate(async ({ distance, dy, from }) => {
+    const x0 = distance < 0 ? innerWidth - 40 : from, y0 = innerHeight / 2, target = document.elementFromPoint(x0, y0);
     const fire = (type, x, y) => {
       const touches = type === "touchend" ? [] : [{ clientX: x, clientY: y }];
       target.dispatchEvent(Object.defineProperty(new Event(type, { bubbles: true, cancelable: true }), "touches", { value: touches }));
@@ -46,7 +46,7 @@ async function swipe(page, distance = 200, dy = 0) {
     fire("touchstart", x0, y0);
     for (let i = 1; i <= 5; i++) { await new Promise((r) => setTimeout(r, 16)); fire("touchmove", x0 + (distance * i) / 5, y0 + (dy * i) / 5); }
     fire("touchend");
-  }, { distance, dy });
+  }, { distance, dy, from });
   await page.waitForTimeout(500);
   assert.equal(await page.locator("main").evaluate((el) => el.style.transform), "", "vuốt xong trang phải nằm đúng chỗ");
   assert.ok(await page.evaluate(() => !document.querySelector("[data-card]")?.style.transform), "vuốt xong thẻ phải nằm đúng chỗ");
@@ -211,6 +211,8 @@ try {
   await swipe(owner, 20);
   await swipe(owner, 60, 200);
   await at(1);
+  await swipe(owner); // thẻ đầu kéo phải thì ra danh sách câu, vuốt nữa mới ra màn chọn
+  await owner.getByRole("heading", { name: "Xem lại rồi gửi" }).waitFor();
   await swipe(owner);
   await owner.getByRole("heading", { name: "Đố gì đây?" }).waitFor();
   await owner.getByRole("link", { name: "Làm tiếp quiz đang dở" }).click();
@@ -273,7 +275,18 @@ try {
   await at(3, 5);
   await button(owner, "Trước", true).click();
   await at(2, 5);
-  await swipe(owner);
+  await swipe(owner); // kéo thẻ sang phải là về câu trước
+  await at(1, 5);
+  await swipe(owner, -200);
+  await swipe(owner, -200);
+  await at(3, 5);
+  await swipe(owner, 200, 0, 30); // vuốt từ mép trái thì về thẳng danh sách, không đi ngược từng câu
+  await owner.getByRole("heading", { name: "Xem lại rồi gửi" }).waitFor();
+  await cards.nth(3).getByRole("button").click();
+  await at(4, 5);
+  await button(owner, "Sau", true).click();
+  await at(5, 5);
+  await owner.evaluate(() => history.back()); // vuốt mép của iPhone, nút Back của Android
   await owner.getByRole("heading", { name: "Xem lại rồi gửi" }).waitFor();
   await button(owner, "Thêm câu").click();
   await owner.getByText("Hoặc lấy câu có sẵn").waitFor();
