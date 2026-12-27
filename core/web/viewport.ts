@@ -21,6 +21,7 @@ export function useViewHeight() {
       e.preventDefault();
     };
     document.addEventListener("touchmove", hold, { passive: false });
+    document.documentElement.dataset.locked = ""; // trang bị khóa thì app tự lo cả cử chỉ vuốt từ mép
     fit();
     view.addEventListener("resize", fit);
     view.addEventListener("scroll", fit);
@@ -28,6 +29,7 @@ export function useViewHeight() {
     document.addEventListener("focusout", fit);
     return () => {
       document.removeEventListener("touchmove", hold);
+      delete document.documentElement.dataset.locked;
       view.removeEventListener("resize", fit);
       view.removeEventListener("scroll", fit);
       document.removeEventListener("focusin", fit);

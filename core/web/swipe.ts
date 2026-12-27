@@ -33,7 +33,9 @@ export function enableSwipeBack() {
 
   addEventListener("touchstart", (e) => {
     const t = e.touches[0]!;
-    start = e.touches.length === 1 && t.clientX > EDGE && t.clientX < innerWidth - EDGE && (canGoBack() || card())
+    // Màn khóa trang (chat, DM) thì iPhone không tự vuốt về từ mép được, app nhận luôn
+    const left = "locked" in document.documentElement.dataset ? -1 : EDGE;
+    start = e.touches.length === 1 && t.clientX > left && t.clientX < innerWidth - EDGE && (canGoBack() || card())
       ? { x: t.clientX, y: t.clientY, at: e.timeStamp, on: e.target as Node } : null;
   }, { passive: true });
 
@@ -98,6 +100,7 @@ export function enableSwipeBack() {
       go();
     }, 130);
   };
+  addEventListener("popstate", () => { start = moving = null; }); // trình duyệt đã tự lùi thì thôi, khỏi lùi hai lần
   addEventListener("touchend", () => end(false));
   addEventListener("touchcancel", () => end(true));
 }

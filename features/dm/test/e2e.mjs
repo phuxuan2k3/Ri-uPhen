@@ -76,6 +76,18 @@ try {
 
   await owner.goto(`${base}/dm`);
   await owner.getByText("Bạn: thấy chưa").waitFor();
+  // Trong cuộc nhắn, vuốt từ sát mép trái cũng về danh sách
+  await owner.getByRole("link", { name: /Tí Chơi/ }).click();
+  await owner.getByLabel("Tin DM").waitFor();
+  await owner.waitForTimeout(500);
+  await owner.evaluate(async () => {
+    const target = document.elementFromPoint(5, innerHeight / 2);
+    const fire = (type, x) => target.dispatchEvent(Object.defineProperty(new Event(type, { bubbles: true, cancelable: true }), "touches", { value: type === "touchend" ? [] : [{ clientX: x, clientY: innerHeight / 2 }] }));
+    fire("touchstart", 5);
+    for (let x = 25; x <= 265; x += 40) { await new Promise((r) => setTimeout(r, 16)); fire("touchmove", x); }
+    fire("touchend", 265);
+  });
+  await owner.getByText("Bạn: thấy chưa").waitFor();
   await shot(owner, "3-threads");
 
   // Ảnh ở bảng điểm và trong Chợ Phèn
