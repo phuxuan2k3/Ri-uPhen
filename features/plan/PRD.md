@@ -36,3 +36,6 @@ Tỉ lệ kèo được chốt; số người trả lời mỗi kèo; kèo kéo 
 
 ## Đụng tới đồ chung
 Chuyển `features/quiz/api/push.ts` và hộp tin lên `core/`. Làm trước, một mình.
+
+## Đổi 27/12/2026 (chủ dự án yêu cầu)
+- Nhắc trước giờ hẹn chừng 3 tiếng (chuông trong app và báo về máy) cho người tạo và ai không xù.

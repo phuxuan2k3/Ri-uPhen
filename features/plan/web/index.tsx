@@ -5,7 +5,7 @@ import { Create } from "./Create.tsx";
 import { countNews, useInbox, watchInbox } from "./inbox.ts";
 import { useNotices } from "./Notices.tsx";
 import { Plan } from "./Plan.tsx";
-import { ownedPlans } from "./store.ts";
+import { joinedPlans, ownedPlans } from "./store.ts";
 
 const Icon = () => (
   <svg viewBox="0 0 48 48" aria-hidden className="size-full" fill="none" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
@@ -27,7 +27,7 @@ export const plan: WebFeature = {
   useNotices,
   footer: "Kèo tự xóa 3 ngày sau giờ hẹn.",
   start() {
-    addPushTargets(() => ownedPlans().slice(0, 20).map(({ id, token }) => ({ path: `/plans/${id}/push`, token })));
+    addPushTargets(() => [...ownedPlans().slice(0, 20), ...joinedPlans()].map(({ id, token }) => ({ path: `/plans/${id}/push`, token })));
     watchInbox();
   },
 };
