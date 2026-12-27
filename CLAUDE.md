@@ -25,7 +25,7 @@ migrations/          cơ sở dữ liệu, dùng chung cho mọi app
 ## Luật chung
 
 - App không import từ app khác. Hai app cùng cần thì chuyển lên `core/`.
-- Tìm trong `core/` trước khi viết hàm mới. Đã có: gọi API, lưu máy, chia sẻ, haptic, vuốt lùi, chuyển màn, nén ảnh, danh sách rê tay, con cua, vẽ phiếu (`core/web/ticket.ts`), thông báo đẩy (`core/push.ts` ở máy chủ, `addPushTargets` ở giao diện), ghi hành vi (`core/web/track.ts`), ghi số liệu vận hành (`core/metrics.ts`).
+- Tìm trong `core/` trước khi viết hàm mới. Đã có: gọi API, lưu máy, chia sẻ, haptic, vuốt lùi, chuyển màn, nén ảnh, con cua, vẽ phiếu (`core/web/ticket.ts`), thông báo đẩy (`core/push.ts` ở máy chủ, `addPushTargets` ở giao diện), ghi hành vi (`core/web/track.ts`), ghi số liệu vận hành (`core/metrics.ts`).
 - `app/`, `core/`, `worker/` ảnh hưởng mọi app: sửa ít, nói rõ trong báo cáo, và chạy bài thử của mọi app.
 - Migration: thêm file mới tên `<ngày giờ>_<app>_<việc>.sql`, ví dụ `202612281030_split_init.sql`. Không sửa file đã chạy.
 - Màu chỉ lấy từ token trong `app/styles.css`. Điện thoại trước, ít nút, chữ đời thường.

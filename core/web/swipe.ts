@@ -59,7 +59,6 @@ export function enableSwipeBack() {
       notch = 0;
       moving = found ?? document.querySelector("main");
       lastX = start.x; lastAt = start.at; speed = 0;
-      dispatchEvent(new Event("swipeback")); // báo danh sách rê tay bỏ mục đang phồng
     }
     if (e.cancelable) e.preventDefault();
     const past = Math.abs(dx) >= innerWidth * FAR;

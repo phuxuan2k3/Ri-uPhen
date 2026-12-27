@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { AiBox } from "./AiBox.tsx";
-import { SlideList } from "../../../core/web/SlideList.tsx";
 import { track } from "../../../core/web/track.ts";
 import { loadName, nextName, saveName } from "../../../core/web/name.ts";
 import { PRESELECTED, TEMPLATES } from "../content/templates.ts";
@@ -55,20 +54,18 @@ export function RieuPhen() {
         saveDraft({ name, kind: "custom", questions: questions.map(withKey), source, ai: true });
         go("/create");
       }} />
-      <div className="mt-4" data-track="quiz-bo">
-        <SlideList items={ORDER} onPick={start}>
-          {(k) => {
+      <div className="mt-4 space-y-3" data-track="quiz-bo">
+        {ORDER.map((k) => {
             const face = FACE[k] ?? PLAIN;
             return (
-              <span className={`slide-face flex w-full items-center rounded-xl px-4 ${face.box}`}>
-                <span className="slide-text flex-1">
+              <button key={k} type="button" className={`press flex w-full items-center rounded-xl px-4 text-left ${face.box}`} onClick={() => start(k)}>
+                <span className="flex-1">
                   <span className={`block font-bold leading-snug ${face.title}`}>{KIND_LABEL[k]}</span>
                   <span className={face.hint}>{HINT[k]}</span>
                 </span>
-              </span>
+              </button>
             );
-          }}
-        </SlideList>
+          })}
       </div>
 
       {draft && !draft.editing && <Link href="/create" data-track="quiz-lam-tiep" className="link mt-3">Làm tiếp quiz đang dở</Link>}

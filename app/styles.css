@@ -97,7 +97,6 @@
 .tree-slash { fill: none; stroke-dasharray: 1 2; stroke-dashoffset: 1.4; }
 .tree-off .tree-slash { stroke-dashoffset: 0; }
 
-/* Danh sách rê tay (SlideList) */
 /* Phần AI: viền hai màu, lúc đang soạn thì viền chạy vòng quanh */
 @property --ai-angle { syntax: "<angle>"; inherits: false; initial-value: 100deg; }
 .ai-fill { background: var(--color-ai-1) linear-gradient(100deg, var(--color-ai-1), var(--color-ai-2), var(--color-ai-3), var(--color-ai-1)); background-size: 300% 100%; color: var(--color-on-ai); }
@@ -111,10 +110,6 @@
 .ai-ring { padding: 2.5px; border-radius: 999px; background: conic-gradient(from var(--ai-angle), var(--color-ai-1), var(--color-ai-2), var(--color-ai-3), var(--color-ai-1)); box-shadow: 0 6px 22px color-mix(in srgb, var(--color-ai-2) 28%, transparent); transition: box-shadow 0.2s; }
 .ai-ring:focus-within, .ai-ring.busy { box-shadow: 0 8px 30px color-mix(in srgb, var(--color-ai-2) 55%, transparent); }
 .ai-ring > * { background: var(--color-surface); outline: none; }
-.slide-item[data-pos="active"] { position: relative; z-index: 1; }
-.slide-item[data-pos="active"] .slide-face { box-shadow: 0 10px 24px rgb(0 0 0 / 0.18); }
-.slide-item[data-pos="active"] .slide-face.bg-tint { background: var(--color-tint-strong); }
-.slide-item[data-pos="active"] .text-soft { color: var(--color-text); }
 
 /* Chỉ dùng transform và opacity để máy yếu vẫn mượt */
 @media (prefers-reduced-motion: no-preference) {
@@ -142,13 +137,6 @@
   .ai-star:nth-child(2) { animation-delay: 0.9s; }
   @keyframes ai-spin { to { --ai-angle: 460deg; } }
   @keyframes ai-twinkle { 50% { transform: scale(0.72) rotate(18deg); } }
-  .slide-item, .slide-text { transition: transform 0.22s cubic-bezier(0.2, 1.7, 0.4, 1); }
-  .slide-face { transition: box-shadow 0.2s, background-color 0.2s; }
-  .slide-item[data-pos="active"] { transform: scale(1.07, 1.24); }
-  /* Mặt nút giãn theo chiều dọc nhiều hơn, chữ bù lại để phóng to đều 1.22 lần */
-  .slide-item[data-pos="active"] .slide-text { transform: scale(1.14, 0.984); transform-origin: left center; }
-  .slide-item[data-pos="above"] { transform: translateY(-7px) scale(0.95); }
-  .slide-item[data-pos="below"] { transform: translateY(7px) scale(0.95); }
   .launch { animation: launch 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: 30% 35%; }
   @keyframes launch { from { transform: scale(0.45); opacity: 0; } }
   .chat-sheet { animation: sheet 0.26s cubic-bezier(0.2, 0.9, 0.2, 1) both; }

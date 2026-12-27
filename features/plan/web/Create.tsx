@@ -6,7 +6,6 @@ import { haptic } from "../../../core/web/feel.ts";
 import { loadName, nextName, saveName } from "../../../core/web/name.ts";
 import { messageOf, request } from "../../../core/web/request.ts";
 import { useScreens } from "../../../core/web/screens.ts";
-import { SlideList } from "../../../core/web/SlideList.tsx";
 import { track } from "../../../core/web/track.ts";
 import { KINDS, TEMPLATES, type Kind } from "../content/templates.ts";
 import { closeLeads, defaultLead, fromVnInput, HOUR, LIMITS, parsePlan, quickDays, span, toVnInput, vnLabel, vnMidnight } from "../shared.ts";
@@ -57,17 +56,15 @@ function Kinds({ name, source, onPick, onResume }: { name: string; source?: stri
     <>
       <h1>Rủ gì đây?</h1>
       <p className="mt-1">Bạn đang là <b className="font-semibold">{name}</b>. <Link data-track="plan-doi-ten" href={`/${source ? `?from=${source}` : ""}`} className="link">Đổi tên</Link></p>
-      <div className="mt-4">
-        <SlideList items={KINDS} onPick={onPick}>
-          {(kind) => (
-            <span className={`slide-face flex w-full items-center rounded-xl px-4 ${kind === "nhau" ? "bg-brand py-5 text-on-brand" : "bg-tint py-3"}`}>
-              <span className="slide-text flex-1">
+      <div className="mt-4 space-y-3">
+        {KINDS.map((kind) => (
+            <button key={kind} type="button" onClick={() => onPick(kind)} className={`press flex w-full items-center rounded-xl px-4 text-left ${kind === "nhau" ? "bg-brand py-5 text-on-brand" : "bg-tint py-3"}`}>
+              <span className="flex-1">
                 <span className={`block font-bold leading-snug ${kind === "nhau" ? "text-2xl" : "text-lg"}`}>{TEMPLATES[kind].label}</span>
                 <span className={kind === "nhau" ? "" : "text-sm text-soft"}>{TEMPLATES[kind].hint}</span>
               </span>
-            </span>
-          )}
-        </SlideList>
+            </button>
+        ))}
       </div>
       {onResume && <button data-track="plan-lam-tiep" className="link mt-3" onClick={onResume}>Làm tiếp kèo đang dở</button>}
       {mine.length > 0 && (
