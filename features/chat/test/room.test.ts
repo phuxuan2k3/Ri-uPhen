@@ -252,26 +252,38 @@ it("phòng chung vắng thì dọn sạch rồi ngủ hẳn, không tự xóa", 
   expect(["messages", "reports", "strikes", "locks", "members"].map((t) => db.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get()!.n)).toEqual([0, 0, 0, 0, 0]);
 });
 
-it("bot chỉ đáp ở phòng chung, tên ghi rõ là bot, hết giãn cách mới nói tiếp", async () => {
-  const asked: string[] = [];
-  (env as unknown as { AI: unknown }).AI = { run: async (_: string, input: { messages: { content: string }[] }) => (asked.push(input.messages[1]!.content), { response: '"Tí Cà Khịa (bot): seen là một dạng tự do đó"' }) };
-  let done: Promise<unknown>[] = [];
+it("bot chỉ nói khi được tag, hoặc khi người thật im 15 phút thì đấu nhau một hiệp", async () => {
+  let answer = "Tí Cà Khịa (bot): seen là một dạng tự do đó";
+  (env as unknown as { AI: unknown }).AI = { run: async () => ({ response: answer }) };
+  const done: Promise<unknown>[] = [];
   (ctx as unknown as { waitUntil: (p: Promise<unknown>) => void }).waitUntil = (p) => void done.push(p);
   try {
     const a = await join("a".repeat(20), "An");
     const say = async (text: string) => { later(5000); await act(a, { t: "say", cid: `cid${Date.now()}`, text }); await Promise.all(done.splice(0)); };
     const bots = () => a.box.flatMap((e) => (e.t === "msg" && e.m.who.id.startsWith("bot:") ? [e.m] : []));
+    const ring = async (ms: number) => { later(ms); await act(a, { t: "typing" }); await room.alarm(); };
     await say("alo có ai không");
+    await say("tính sao đây"); // không tag, "tính" không phải "Tí"
+    await say("@tính ơi");
+    expect(bots()).toHaveLength(0);
+    await say("@Tí đâu rồi");
     expect(bots().map((m) => [m.who.name, m.text])).toEqual([["Tí Cà Khịa (bot)", "seen là một dạng tự do đó"]]);
-    expect(asked[0]).toContain("alo có ai không");
-    await say("nói gì đi");
-    expect(bots()).toHaveLength(1); // chưa đủ giãn cách
-    later(30_000);
-    await say("@mận đâu rồi");
-    expect(bots().at(-1)!.who.name).toBe("Mận Triết Lý (bot)");
-    later(3 * 60_000);
-    await room.alarm();
-    expect(bots()).toHaveLength(3); // có người thì tự tám tiếp
+    answer = "";
+    await say("@Mận @Tí trả lời coi"); // AI hỏng vẫn phải rep
+    expect(bots().map((m) => m.who.name).slice(1).sort()).toEqual(["Mận Triết Lý (bot)", "Tí Cà Khịa (bot)"]);
+    answer = "cãi nè";
+    const before = bots().length;
+    await ring(5 * 60_000);
+    expect(bots()).toHaveLength(before); // người thật mới im 5 phút
+    await ring(11 * 60_000);
+    for (let i = 0; i < 10; i++) await ring(60_000);
+    const bout = bots().slice(before);
+    expect(bout.length).toBeLessThanOrEqual(6);
+    expect(bout.length).toBeGreaterThanOrEqual(3);
+    expect(bout.every((m, i) => !i || m.who.id !== bout[i - 1]!.who.id)).toBe(true);
+    const rested = bots().length;
+    await ring(15 * 60_000);
+    expect(bots().length).toBe(rested + 1); // nghỉ đủ thì mở hiệp mới
   } finally {
     delete (env as unknown as { AI?: unknown }).AI;
     (ctx as unknown as { waitUntil: () => void }).waitUntil = () => {};
