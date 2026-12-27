@@ -61,7 +61,7 @@ function begin() {
     id: Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join(""),
     start: now, last: now, sends: 0, load: 0, steps: [],
     os: /Android/i.test(ua) ? "android" : /iPhone|iPad|iPod/.test(ua) ? "iphone" : "khac",
-    place: /Zalo/i.test(ua) ? "zalo" : /FBAN|FBAV|FB_IAB|Instagram/i.test(ua) ? "facebook" : /TikTok|musical_ly|Bytedance/i.test(ua) ? "tiktok" : /Line\//i.test(ua) ? "khac" : "",
+    place: /Zalo/i.test(ua) ? "zalo" : /FBAN|FBAV|FB_IAB|Instagram/i.test(ua) ? "facebook" : /TikTok|musical_ly|Bytedance/i.test(ua) ? "tiktok" : /Line\/|Barcelona/i.test(ua) ? "khac" : "",
     width: Math.min(innerWidth, 9999), net: net ? (net === "4g" ? "nhanh" : "cham") : "",
     theme: document.documentElement.dataset.theme === "noel" ? "noel" : "thuong",
     ...countVisit(),
