@@ -12,7 +12,7 @@ export type Bot = (typeof BOTS)[number];
 export const isBot = (id: string) => id.startsWith("bot:");
 
 export const BOT_EVERY = 2 * 60_000; // tự nói một câu sau chừng này im tiếng bot
-export const BOT_PAUSE = 15_000; // đáp người thật cũng không dồn dập hơn
+export const BOT_PAUSE = BOT_EVERY; // đáp người thật cũng không dồn dập hơn: cả phòng tối đa 2 phút một câu bot
 export const BOT_PER_DAY = 200; // hạn mức AI miễn phí còn để cho việc soạn quiz
 
 const MODELS = ["@cf/google/gemma-4-26b-a4b-it", "@cf/aisingapore/gemma-sea-lion-v4-27b-it"];
