@@ -11,6 +11,8 @@ export function useViewHeight() {
       // iPhone đẩy cả trang lên khi mở bàn phím. Không có bàn phím thì đừng chạy theo, kẻo kéo tay là cả màn nhảy
       const typing = document.activeElement?.matches("input:not([type=file]), textarea") ?? false;
       root.setProperty("--view-top", `${typing ? Math.max(0, view.offsetTop) : 0}px`);
+      // Hết gõ mà trang còn bị đẩy lên thì kéo về, không thì iPhone nhận cú chạm lệch khỏi chỗ đang thấy
+      if (!typing && window.scrollY) window.scrollTo(0, 0);
     };
     // Kéo ở chỗ không cuộn được thì iPhone kéo cả trang: chặn lại, chỉ khung cuộn được mới nhận
     const hold = (e: TouchEvent) => {
@@ -25,6 +27,7 @@ export function useViewHeight() {
     fit();
     view.addEventListener("resize", fit);
     view.addEventListener("scroll", fit);
+    window.addEventListener("focus", fit); // vừa chọn ảnh xong quay lại
     document.addEventListener("focusin", fit);
     document.addEventListener("focusout", fit);
     return () => {
@@ -32,6 +35,7 @@ export function useViewHeight() {
       delete document.documentElement.dataset.locked;
       view.removeEventListener("resize", fit);
       view.removeEventListener("scroll", fit);
+      window.removeEventListener("focus", fit);
       document.removeEventListener("focusin", fit);
       document.removeEventListener("focusout", fit);
       root.removeProperty("--view-height");

@@ -375,10 +375,21 @@ try {
   await box(ban).fill("");
   await bubble(ban, "ai rảnh hông").click();
   await button(ban, "Trả lời", true).click();
+  await ban.getByText(`Đang trả lời chủ ${run}`).waitFor();
   await box(ban).pressSequentially("tui nè");
-  assert.equal(await box(ban).inputValue(), `@chủ ${run} tui nè`);
   await button(ban, "Gửi", true).click();
   await bubble(chu, "tui nè").waitFor();
+  await chu.getByText("↩ Bạn").waitFor(); // người được trả lời thấy đoạn trích tin mình
+  // Vuốt một tin sang trái cũng là trả lời
+  await bubble(chu, "tui nè").evaluate(async (el) => {
+    const { x, y } = el.getBoundingClientRect();
+    const fire = (type, at) => el.dispatchEvent(Object.defineProperty(new Event(type, { bubbles: true, cancelable: true }), "touches", { value: type === "touchend" ? [] : [{ clientX: at, clientY: y + 5 }] }));
+    fire("touchstart", x + 90);
+    for (let at = x + 70; at >= x; at -= 20) { await new Promise((r) => setTimeout(r, 16)); fire("touchmove", at); }
+    fire("touchend", x);
+  });
+  await chu.getByText(`Đang trả lời bạn ${run}`).waitFor();
+  await chu.getByLabel("Thôi trả lời").click();
   await chu.goto(`${base}/notifications`);
   await chu.getByText(`bạn ${run} nhắc bạn ở xóm nhắc tên`).waitFor();
 

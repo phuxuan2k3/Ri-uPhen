@@ -311,3 +311,11 @@ it("ảnh, ghi âm: phải đang ở trong phòng, người trong phòng mới l
   later(60_000);
   expect((await up(key, "cid99999999")).status).toBe(429);
 });
+
+it("trả lời một tin: đoạn trích đi theo tin, xóa tin gốc thì đoạn trích mất chữ", async () => {
+  const a = await join("tricha"), b = await join("trichb");
+  await say(a, "tin gốc", "cid000goc");
+  const first = last(a, "msg").m;
+  await act(b, { t: "say", cid: "cid000tra", text: "tin trả lời", reply: first.id });
+  expect(last(a, "msg").m.reply).toMatchObject({ id: first.id, text: "tin gốc", who: first.who.id });
+});

@@ -2,7 +2,7 @@ import { DAY, randomId, sha256 } from "../../../core/api.ts";
 import { recordMetric } from "../../../core/metrics.ts";
 import { personOf } from "../../../core/people.ts";
 import { sendPush } from "../../../core/push.ts";
-import { chatProblem, CLOSE, LIMITS, mediaLabel, mentioned, messageProblem, PUBLIC_ROOM, REACTIONS, nameOf, tidy, type FromServer, type Message, type Who } from "../shared.ts";
+import { chatProblem, CLOSE, GONE_QUOTE, LIMITS, mediaLabel, mentioned, messageProblem, PUBLIC_ROOM, REACTIONS, nameOf, tidy, type FromServer, type Message, type Quoted, type Who } from "../shared.ts";
 import { NAME_MAX } from "../../../core/text.ts";
 import { BOT_PER_DAY, botReply, isBot, tagged, turn, type Bot } from "./bots.ts";
 import { Counter, network, nextWake, pickColor, pickTag, RATES, REPORTS_TO_HIDE, STRIKES_TO_LOCK, vnDay } from "./rules.ts";
@@ -28,7 +28,7 @@ interface Seat {
   owner?: boolean;
 }
 interface Row { id: number; cid: string; by: string; name: string; tag: number; color: number; text: string; ip: string; reacts: string }
-interface Stored extends Omit<Row, "reacts"> { reacts: Record<string, number>; reports: number; media?: "photo" | "audio" }
+interface Stored extends Omit<Row, "reacts"> { reacts: Record<string, number>; reports: number; media?: "photo" | "audio"; reply?: number }
 interface Config { at: number; open: boolean; bots: boolean; words: BlockedWord[] }
 interface Meta { id: string; name: string; owner: string; salt: string; locked: string; last: string; origin: string; botDay: string; botCount: string }
 
@@ -42,6 +42,7 @@ CREATE INDEX IF NOT EXISTS members_fold ON members (fold);
 CREATE TABLE IF NOT EXISTS reports (message INTEGER NOT NULL, by TEXT NOT NULL, ip TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (message, by)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS strikes (message INTEGER PRIMARY KEY, ip TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS locks (ip TEXT PRIMARY KEY, until INTEGER NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS quotes (message INTEGER PRIMARY KEY, quoted INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS faces (member TEXT PRIMARY KEY, person TEXT NOT NULL, avatar INTEGER NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS push (member TEXT NOT NULL, endpoint TEXT NOT NULL, pushed INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (member, endpoint)) WITHOUT ROWID;`;
 
@@ -74,6 +75,10 @@ export class ChatRoom implements DurableObject {
     for (const { message, kind } of this.rows<{ message: number; kind: "photo" | "audio" }>("SELECT message, kind FROM files")) {
       const m = this.messages.find((x) => x.id === message);
       if (m) m.media = kind;
+    }
+    for (const { message, quoted } of this.rows<{ message: number; quoted: number }>("SELECT * FROM quotes")) {
+      const m = this.messages.find((x) => x.id === message);
+      if (m) m.reply = quoted;
     }
     for (const { member, ...face } of this.rows<{ member: string; person: string; avatar: number }>("SELECT * FROM faces")) this.faces.set(member, face);
     for (const m of this.messages) { this.said.add(m.by, m.id); this.said.add(m.ip, m.id); } // ngủ dậy vẫn nhớ ai vừa nhắn
@@ -259,6 +264,11 @@ export class ChatRoom implements DurableObject {
 
     const id = Math.max(now, (this.messages.at(-1)?.id ?? 0) + 1);
     const m: Stored = { id, cid, by: who.id, name: who.name, tag: who.tag, color: who.color, text, ip, reacts: {}, reports: 0 };
+    const quoted = this.find(data.reply);
+    if (quoted) {
+      m.reply = quoted.id;
+      this.sql.exec("INSERT INTO quotes (message, quoted) VALUES (?, ?)", id, quoted.id);
+    }
     this.sql.exec("INSERT INTO messages (id, cid, by, name, tag, color, text, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", id, cid, m.by, m.name, m.tag, m.color, text, ip);
     this.messages.push(m);
     this.said.add(who.id, now);
@@ -270,14 +280,17 @@ export class ChatRoom implements DurableObject {
       this.messages = this.messages.slice(-LIMITS.keepMessages);
       this.sql.exec("DELETE FROM messages WHERE id < ?", this.messages[0]!.id);
       this.sql.exec("DELETE FROM files WHERE message < ?", this.messages[0]!.id);
+      this.sql.exec("DELETE FROM quotes WHERE message < ?", this.messages[0]!.id);
     }
     if (!this.isPublic && this.sql.exec("UPDATE members SET spoke = 1 WHERE id = ? AND spoke = 0", who.id).rowsWritten) {
       if (this.rows<{ n: number }>("SELECT COUNT(*) AS n FROM members WHERE spoke = 1")[0]!.n === 3) this.count("rooms3", now);
     }
     this.measure(now);
-    if (this.isPublic) for (const bot of tagged(text)) this.ctx.waitUntil(this.botSpeak(bot, text));
-    if (text.includes("@")) {
-      const called = mentioned(text, this.rows<Who>("SELECT id, name, tag FROM members WHERE kicked = 0")).filter((x) => x !== who.id).slice(0, MENTIONS);
+    // Trả lời tin của ai cũng như nhắc tên người đó
+    const asked = quoted ? `@${nameOf(quoted)} ${text}` : text;
+    if (this.isPublic) for (const bot of tagged(asked)) this.ctx.waitUntil(this.botSpeak(bot, text));
+    if (asked.includes("@")) {
+      const called = mentioned(asked, this.rows<Who>("SELECT id, name, tag FROM members WHERE kicked = 0")).filter((x) => x !== who.id).slice(0, MENTIONS);
       if (called.length) this.ctx.waitUntil(this.call(called, m).catch((err) => console.error("chat: không báo được", err)));
     }
     await this.wakeBy(now + DAY);
@@ -451,6 +464,7 @@ export class ChatRoom implements DurableObject {
     for (const id of ids) {
       this.sql.exec("DELETE FROM messages WHERE id = ?", id);
       this.sql.exec("DELETE FROM files WHERE message = ?", id);
+      this.sql.exec("DELETE FROM quotes WHERE message = ?", id);
       this.sql.exec("DELETE FROM reports WHERE message = ?", id);
     }
     this.tell({ t: "gone", ids });
@@ -577,9 +591,13 @@ export class ChatRoom implements DurableObject {
     ws.serializeAttachment(null);
     try { ws.close(code); } catch { /* đã đóng */ }
   }
+  private quote(id: number): Quoted {
+    const q = this.find(id);
+    return q ? { id, who: q.by, name: nameOf(q), text: q.media ? mediaLabel(q.media) : q.text.slice(0, 100) } : { id, who: "", name: "Tin cũ", text: GONE_QUOTE };
+  }
   private view(m: Stored, viewer: string): Message {
     const reacts = REACTIONS.map(() => 0);
     for (const r of Object.values(m.reacts)) reacts[r]!++;
-    return { id: m.id, cid: m.cid, who: { id: m.by, name: m.name, tag: m.tag, color: m.color, ...this.faces.get(m.by) }, text: m.text, ...(m.media && { media: m.media }), reacts, mine: m.reacts[viewer] ?? -1 };
+    return { id: m.id, cid: m.cid, who: { id: m.by, name: m.name, tag: m.tag, color: m.color, ...this.faces.get(m.by) }, text: m.text, ...(m.media && { media: m.media }), ...(m.reply && { reply: this.quote(m.reply) }), reacts, mine: m.reacts[viewer] ?? -1 };
   }
 }

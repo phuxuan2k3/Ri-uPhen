@@ -68,11 +68,13 @@ routes.get("/dm/with/:id", async (c) => {
   const them = await findPerson(c.env.DB, c.req.param("id"));
   if (!them || them.id === me.id) return c.json(NO_ONE, 404);
   const { results } = await c.env.DB.prepare(
-    `SELECT id, from_id = ?1 AS mine, text, media, created_at AS at,
-       COALESCE(CASE WHEN from_id = ?1 THEN react_from ELSE react_to END, -1) AS my, COALESCE(CASE WHEN from_id = ?1 THEN react_to ELSE react_from END, -1) AS their FROM dm_messages
-     WHERE (from_id = ?1 AND to_id = ?2) OR (from_id = ?2 AND to_id = ?1) ORDER BY id DESC LIMIT 100`,
-  ).bind(me.id, them.id).all<Line>();
-  const talk: Talk = { them, blocked: !!(await blocks(c.env.DB, me.id, them.id)), state: stateOf(await findLink(c.env.DB, me.id, them.id), me.id), messages: results.reverse().map((m) => ({ ...m, mine: !!m.mine, reacts: REACTIONS.map((_, r) => Number(m.my === r) + Number(m.their === r)) })) };
+    `SELECT m.id, m.from_id = ?1 AS mine, m.text, m.media, m.created_at AS at,
+       COALESCE(CASE WHEN m.from_id = ?1 THEN m.react_from ELSE m.react_to END, -1) AS my, COALESCE(CASE WHEN m.from_id = ?1 THEN m.react_to ELSE m.react_from END, -1) AS their,
+       q.from_id = ?1 AS reply_mine, CASE q.media WHEN 'photo' THEN 'Một ảnh' WHEN 'audio' THEN 'Một đoạn ghi âm' ELSE substr(q.text, 1, 100) END AS reply_text
+     FROM dm_messages m LEFT JOIN dm_messages q ON q.id = m.reply_to
+     WHERE (m.from_id = ?1 AND m.to_id = ?2) OR (m.from_id = ?2 AND m.to_id = ?1) ORDER BY m.id DESC LIMIT 100`,
+  ).bind(me.id, them.id).all<Line & { reply_mine: number | null; reply_text: string | null }>();
+  const talk: Talk = { them, blocked: !!(await blocks(c.env.DB, me.id, them.id)), state: stateOf(await findLink(c.env.DB, me.id, them.id), me.id), messages: results.reverse().map(({ reply_mine, reply_text, ...m }) => ({ ...m, mine: !!m.mine, ...(reply_text !== null && { reply: { mine: !!reply_mine, text: reply_text } }), reacts: REACTIONS.map((_, r) => Number(m.my === r) + Number(m.their === r)) })) };
   return c.json(talk);
 });
 
@@ -81,7 +83,8 @@ routes.post("/dm/with/:id", async (c) => {
   if (!me) return c.json(NO_ME, 401);
   const them = await findPerson(c.env.DB, c.req.param("id"));
   if (!them || them.id === me.id) return c.json(NO_ONE, 404);
-  const parsed = parseMessage((await body(c)).text);
+  const input = await body(c);
+  const parsed = parseMessage(input.text);
   if ("problem" in parsed) return c.json(parsed.problem, 400);
   if (await blocks(c.env.DB, me.id, them.id)) return c.json({ message: "Bạn đang chặn người này, bỏ chặn rồi mới DM được" }, 409);
   // Bị chặn thì vẫn thấy "đã gửi", để khỏi đổi cách phá
@@ -99,10 +102,11 @@ routes.post("/dm/with/:id", async (c) => {
   }
   // Đếm ngay trong câu lệnh, bấm gửi dồn dập cũng không lọt quá số tin
   const saved = await c.env.DB.prepare(
-    `INSERT INTO dm_messages (from_id, to_id, text, created_at) SELECT ?1, ?2, ?3, ?4
+    `INSERT INTO dm_messages (from_id, to_id, text, created_at, reply_to) SELECT ?1, ?2, ?3, ?4,
+       (SELECT id FROM dm_messages WHERE id = ?9 AND ((from_id = ?1 AND to_id = ?2) OR (from_id = ?2 AND to_id = ?1)))
      WHERE (SELECT COUNT(*) FROM dm_messages WHERE from_id = ?1 AND created_at > ?5) < ?6
        AND (?7 = 1 OR (SELECT COUNT(*) FROM dm_messages WHERE from_id = ?1 AND to_id = ?2) < ?8)`,
-  ).bind(me.id, them.id, parsed.text, now, now - DAY, LIMITS.perDay, state === "open" ? 1 : 0, LIMITS.pending).run();
+  ).bind(me.id, them.id, parsed.text, now, now - DAY, LIMITS.perDay, state === "open" ? 1 : 0, LIMITS.pending, Number(input.reply) || 0).run();
   if (!saved.meta.changes) return c.json({ message: state === "open" ? "Hôm nay nhắn nhiều quá rồi, mai tiếp nha" : `Gửi được ${LIMITS.pending} tin thôi, đợi họ đồng ý nha` }, 429);
   c.executionCtx.waitUntil(notify(c.env, them.id, new URL(c.req.url).origin));
   return c.json({ ok: true }, 201);

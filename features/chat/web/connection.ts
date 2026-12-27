@@ -1,3 +1,4 @@
+import type { Quoted } from "../shared.ts";
 import { cachedMe, ensureMe, meKey } from "../../../core/web/me.ts";
 import { CLOSE, LIMITS, type FromClient, type FromServer } from "../shared.ts";
 import { load, save } from "../../../core/web/storage.ts";
@@ -157,10 +158,10 @@ export class Connection {
   private flush() {
     if (this.flying || this.state.link !== "on") return;
     const next = this.state.outbox.find((p) => !p.why);
-    if (next && this.send({ t: "say", cid: next.cid, text: next.text })) { this.flying = next.cid; this.expect(); }
+    if (next && this.send({ t: "say", cid: next.cid, text: next.text, ...(next.reply && { reply: next.reply.id }) })) { this.flying = next.cid; this.expect(); }
   }
-  say(text: string) {
-    this.set({ outbox: [...this.state.outbox, { cid: randomKey(16), text, why: "" }] });
+  say(text: string, reply?: Quoted) {
+    this.set({ outbox: [...this.state.outbox, { cid: randomKey(16), text, why: "", ...(reply && { reply }) }] });
     this.typedAt = 0;
     clearTimeout(this.resend);
     this.flush();

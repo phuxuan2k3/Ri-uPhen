@@ -100,3 +100,15 @@ it("cảm xúc: hai người thả được, người ngoài thì không", async
   expect((await call("PUT", `/dm/react/${id}`, C, { r: 2 })).status).toBe(404);
   expect((await call("PUT", `/dm/react/${id}`, A, { r: 9 })).status).toBe(400);
 });
+
+it("trả lời một tin: trích đúng tin trong cuộc nhắn của mình", async () => {
+  await env.DB.batch(["dm_messages", "dm_links", "dm_blocks"].map((t) => env.DB.prepare(`DELETE FROM ${t}`)));
+  const a = await join(A, "Bơ"), b = await join(B, "Na"), c = await join(C, "Ti");
+  await call("POST", `/dm/with/${b}`, A, { text: "gốc" });
+  await call("PUT", `/dm/requests/${a}`, B, { accept: true });
+  const { id } = (await call("GET", `/dm/with/${a}`, B)).body.messages[0];
+  await call("POST", `/dm/with/${a}`, B, { text: "đáp", reply: id });
+  expect((await call("GET", `/dm/with/${b}`, A)).body.messages[1]).toMatchObject({ text: "đáp", reply: { mine: true, text: "gốc" } });
+  await call("POST", `/dm/with/${b}`, C, { text: "trộm", reply: id }); // tin của cặp khác thì không trích được
+  expect((await call("GET", `/dm/with/${c}`, B)).body.messages[0].reply).toBeUndefined();
+});

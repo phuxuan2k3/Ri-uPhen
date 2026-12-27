@@ -48,11 +48,16 @@ export interface Message {
   text: string;
   /** Tin là ảnh hoặc ghi âm, lúc đó text để trống. */
   media?: "photo" | "audio";
+  /** Tin được trả lời. who trống là tin đó không còn. */
+  reply?: Quoted;
   /** Số người thả từng cảm xúc. */
   reacts: number[];
   /** Cảm xúc của mình, -1 là chưa thả. */
   mine: number;
 }
+
+export interface Quoted { id: number; who: string; name: string; text: string }
+export const GONE_QUOTE = "Tin này không còn nữa";
 
 export interface RoomInfo { name: string; public: boolean; locked: boolean; owner: boolean }
 
@@ -70,7 +75,7 @@ export type FromServer =
 
 export type FromClient =
   | { t: "hello"; key: string; name: string; token?: string; me?: string }
-  | { t: "say"; cid: string; text: string }
+  | { t: "say"; cid: string; text: string; reply?: number }
   | { t: "typing" }
   | { t: "react"; id: number; r: number }
   | { t: "who"; id: number }
