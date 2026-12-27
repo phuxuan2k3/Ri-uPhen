@@ -19,6 +19,7 @@ export const dm: WebFeature = {
   tagline: "Nói nhỏ với nhau",
   Icon,
   path: "/dm",
+  fill: (path) => path !== "/dm", // màn nhắn tin chiếm trọn màn hình, bàn phím không đẩy trang đi lung tung
   insight,
   routes: [
     ["/dm", () => <Threads />],

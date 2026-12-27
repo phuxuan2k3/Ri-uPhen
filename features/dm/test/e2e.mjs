@@ -48,6 +48,10 @@ try {
   await player.waitForTimeout(600); // tấm trượt lên xong
   await shot(player, "2-ask");
   await player.getByRole("link", { name: "Gửi DM" }).click();
+  await player.getByLabel("Tin DM").waitFor();
+  const layout = () => player.evaluate(() => ({ thua: document.documentElement.scrollHeight - innerHeight, day: innerHeight - document.querySelector("main form").getBoundingClientRect().bottom }));
+  await player.waitForTimeout(400);
+  assert.deepEqual(await layout(), { thua: 0, day: 0 }, "màn nhắn tin không cuộn cả trang, ô nhập nằm sát đáy");
   await player.getByLabel("Tin DM").fill("câu 3 khó quá nha");
   await button(player, "Gửi").click();
   await player.getByText("Còn gửi được 2 tin").waitFor();
