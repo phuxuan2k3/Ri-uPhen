@@ -41,13 +41,20 @@ export function StepFrame(props: {
       <div className="relative mt-5">
         {left > 1 && <div aria-hidden className="card absolute inset-0 rotate-2" />}
         {left > 0 && <div aria-hidden className="card absolute inset-0 -rotate-1" />}
-        <div key={props.stepKey} data-card={props.ownDrag ? "own" : true} className={`card relative touch-pan-y p-4 ${props.motion === "back" ? "undeal" : "deal"}`}>
+        <div key={props.stepKey} data-card={props.ownDrag ? "own" : true} className={`card relative min-h-[75svh] touch-pan-y p-4 ${props.motion === "back" ? "undeal" : "deal"}`}>
           <h2 ref={heading} tabIndex={-1} className={props.title ? "text-2xl leading-snug break-words outline-none" : "sr-only"}>{props.title ?? `Câu ${props.index + 1}`}</h2>
           {props.children}
         </div>
       </div>
     </>
   );
+}
+
+/** Tải trước ảnh của câu hai bên, để kéo thẻ sang là có ảnh ngay, không chớp trắng. */
+export function preload(questions: readonly { image?: string; pics?: string[] }[] | undefined, at: number) {
+  for (const q of [questions?.[at - 1], questions?.[at + 1]]) {
+    for (const id of [q?.image, ...(q?.pics ?? [])]) if (id) new Image().src = imageUrl(id);
+  }
 }
 
 /** Đáp án: nền trung tính, được chọn thì cả ô đổi sang màu chính. */

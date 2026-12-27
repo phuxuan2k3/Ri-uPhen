@@ -157,6 +157,25 @@ try {
   await button(owner, /Gia đình ngày Tết/).click();
   await owner.getByText("Câu 1/6").waitFor();
   await owner.getByLabel("Tên bộ đố").waitFor(); // đặt tên ngay lúc bắt đầu
+  // Qua thẻ khác thì ô tên, số câu và thanh nút đứng yên một chỗ
+  const places = async () => {
+    await settle(owner);
+    return owner.evaluate(() => [document.querySelector("#quiz-title"), document.querySelector("[data-card]").parentElement, document.querySelector(".bottom-bar button")]
+      .map((el) => Math.round(el.getBoundingClientRect().top + (el.tagName === "BUTTON" ? 0 : scrollY))));
+  };
+  await owner.waitForTimeout(400);
+  const cardOne = await places();
+  await button(owner, "Sau", true).click();
+  await owner.getByText("Câu 2/6").or(owner.getByText("Chưa chọn đáp án đúng")).first().waitFor();
+  if (await owner.getByText("Câu 1/6").isVisible()) {
+    await button(owner, /Chọn đáp án 1 là đúng/).click();
+    await button(owner, "Sau", true).click();
+  }
+  await owner.getByText("Câu 2/6").waitFor();
+  await owner.waitForTimeout(400);
+  assert.deepEqual(await places(), cardOne, "kéo thẻ khác không được xê dịch màn hình");
+  await button(owner, "Trước", true).click();
+  await owner.getByText("Câu 1/6").waitFor();
   await owner.getByText("bao giờ cưới").waitFor();
   await owner.getByRole("link", { name: "Rieuphen" }).click();
   await button(owner, /Ngày Tết/i).click();

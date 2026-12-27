@@ -10,7 +10,7 @@ import { historyExtra, historyIndex, useScreens } from "../../../core/web/screen
 import { track } from "../../../core/web/track.ts";
 import { TEMPLATES } from "../content/templates.ts";
 import { imageUrl, isAboutOwner, KIND_LABEL, LIMITS, optionLabel, parseQuestion, parseQuiz } from "../shared.ts";
-import { optionColor, StepFrame } from "./StepFrame.tsx";
+import { optionColor, preload, StepFrame } from "./StepFrame.tsx";
 import { loadDraft, ownedQuizzes, rememberQuiz, saveDraft, withKey, type DraftQuestion } from "./store.ts";
 import { uploadPhoto } from "./upload.ts";
 
@@ -39,6 +39,7 @@ export function Editor() {
 
   useEffect(() => { if (draft) saveDraft(draft); }, [draft]);
   useEffect(() => { if (draft?.walk) setDraft({ ...draft, walk: undefined }); }, []); // chỉ tính cho lần mở đầu
+  useEffect(() => preload(draft?.questions, step), [step]);
   useEffect(() => { quick.current = step >= 0 && !isBlank(draft!.questions[step]!); }, [step]);
   useEffect(() => {
     alive.current = true;
@@ -224,7 +225,7 @@ export function Editor() {
   const type = (patch: Partial<DraftQuestion>) => { quick.current = false; change(patch); };
   return (
     <>
-    {step === 0 && !draft.editing && <div className="mb-3">{titleField}</div>}
+    {!draft.editing && <div className="mb-3">{titleField}</div>}
     <StepFrame ownDrag stepKey={q.key} index={step} total={questions.length} motion={screens.motion}
       onDrag={(dir) => {
         if (locked.current) return;
@@ -234,7 +235,7 @@ export function Editor() {
       onBack={fromList ? () => open(-1) : undefined} backLabel="Về danh sách">
       <GrowingField className="border-b-2 border-dotted border-edge py-2 text-2xl leading-snug font-bold tracking-tight text-ink placeholder:text-soft" maxLength={LIMITS.question} label="Nội dung câu hỏi"
         placeholder={isAboutOwner(kind) ? "Mình thích ăn gì nhất?" : "Con gì sáng đi bốn chân?"} value={q.text} onChange={(text) => type({ text })} />
-      {q.image && <img src={imageUrl(q.image)} alt="Ảnh của câu hỏi" draggable={false} className="mt-3 max-h-56 w-full rounded-xl object-contain" />}
+      {q.image && <img src={imageUrl(q.image)} alt="Ảnh của câu hỏi" draggable={false} className="mt-3 h-56 w-full rounded-xl object-contain" />}
       <div data-track="quiz-anh" className="flex gap-5">
         <PhotoButton label={q.image ? "Đổi ảnh câu hỏi" : "Thêm ảnh câu hỏi"} className="link" onError={setError}
           onPick={async (file) => { const image = await uploadPhoto(file, 960); patch(q.key, () => ({ image })); }}>{q.image ? "Đổi ảnh" : "Thêm ảnh"}</PhotoButton>

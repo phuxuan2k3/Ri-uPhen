@@ -157,7 +157,7 @@
 
   .deal { animation: deal 0.28s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
   .undeal { animation: undeal 0.3s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
-  @keyframes deal { from { transform: scale(0.94) rotate(-1deg); opacity: 0.4; } }
+  @keyframes deal { from { transform: scale(0.94) rotate(-1deg); } } /* đừng làm mờ: nhìn xuyên xuống xấp bài là thấy nháy */
   @keyframes undeal { from { transform: translateX(-110%) rotate(-12deg); } }
   @keyframes enter { from { transform: translateY(14px); opacity: 0; } }
   @keyframes next { from { transform: translateX(36px); opacity: 0; } }
