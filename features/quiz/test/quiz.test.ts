@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { drawName, SILLY_NAMES } from "../../../core/names.ts";
 import { parseName } from "../../../core/text.ts";
+import { MEMES } from "../content/memes.ts";
 import { TEMPLATES } from "../content/templates.ts";
-import { grade, isAboutOwner, KINDS, parseQuiz, verdict, type Question } from "../shared.ts";
+import { grade, imagesOf, imageUrl, isAboutOwner, KINDS, parseQuiz, verdict, type Question } from "../shared.ts";
 
 const q = (correct = 0): Question => ({ text: "Mình thích gì?", options: ["Trà", "Cà phê", "Nước"], correct });
 const quiz = (questions: unknown[], name = "Bơ") => ({ name, kind: "friends", questions });
@@ -92,4 +93,15 @@ it("lời phê: cùng tên thì giữ nguyên, khác tên thì đa dạng", () =
 it("verdict có 5 mức cho mỗi kiểu quiz", () => {
   for (const kind of ["friends", "trend"] as const)
     expect(new Set([0, 1, 3, 4, 6, 8].map((s) => verdict(kind, s, 8).title)).size).toBe(5); // 0 và 1/8 cùng mức
+});
+
+it("câu có sẵn nào cũng có ảnh meme riêng, chữ trên ảnh không lộ đáp án", () => {
+  const all = Object.values(TEMPLATES).flat();
+  expect(new Set(all.map((t) => t.image)).size).toBe(all.length);
+  expect(imagesOf(all.map((t) => ({ correct: 0, ...t })))).toEqual([]); // không phải ảnh để lưu trong cơ sở dữ liệu
+  for (const t of all) {
+    expect(imageUrl(t.image!)).toMatch(/^data:image\/svg\+xml,/);
+    const caption = MEMES[t.image!.slice(5)]![2].toLowerCase();
+    if (t.correct !== undefined) expect(caption).not.toContain(t.options[t.correct]!.toLowerCase());
+  }
 });
