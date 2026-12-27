@@ -5,6 +5,7 @@ import { trackCard } from "./track.ts";
 const NOTCH = 24; // cỡ một nấc rung khi kéo thẻ
 const FAR = 0.25; // kéo quá phần này của bề ngang thì qua
 const EDGE = 24; // sát mép để cho cử chỉ có sẵn của iPhone và Android, khỏi lùi hai lần
+const RIM = 44; // thẻ data-card="own": bắt đầu từ dải này vẫn tính là vuốt về, không phải kéo thẻ
 
 /** Thẻ bài đang mở quyết định kéo tới đâu: gán go nếu đi được, để trống thì thẻ bật về. */
 export interface CardMove { dir: "next" | "previous"; go?: () => void }
@@ -12,9 +13,10 @@ export interface CardMove { dir: "next" | "previous"; go?: () => void }
 /**
  * Vuốt từ trái sang phải ở bất kỳ đâu để về màn trước, trang chạy theo ngón tay.
  * Nếu màn có thẻ bài ([data-card]) thì thẻ chạy thay cho trang và kéo được cả hai chiều.
+ * Thẻ data-card="own" chỉ chạy khi kéo ngay trên nó; vuốt ở ngoài thẻ là về màn trước.
  */
 export function enableSwipeBack() {
-  let start: { x: number; y: number; at: number } | null = null;
+  let start: { x: number; y: number; at: number; on: Node } | null = null;
   let moving: HTMLElement | null = null; // khác null là đang vuốt
   let isCard = false;
   let ready = false; // thẻ đã kéo đủ xa, thả ra là qua câu
@@ -32,7 +34,7 @@ export function enableSwipeBack() {
   addEventListener("touchstart", (e) => {
     const t = e.touches[0]!;
     start = e.touches.length === 1 && t.clientX > EDGE && t.clientX < innerWidth - EDGE && (canGoBack() || card())
-      ? { x: t.clientX, y: t.clientY, at: e.timeStamp } : null;
+      ? { x: t.clientX, y: t.clientY, at: e.timeStamp, on: e.target as Node } : null;
   }, { passive: true });
 
   addEventListener("touchmove", (e) => {
@@ -42,7 +44,8 @@ export function enableSwipeBack() {
     if (!moving) {
       const dy = Math.abs(t.clientY - start.y);
       if (Math.max(Math.abs(dx), dy) < 10) return;
-      const found = card();
+      let found = card();
+      if (found?.dataset.card === "own" && (start.x <= RIM || !found.contains(start.on))) found = null;
       // Cuộn dọc, vuốt ngược khi không có thẻ, hoặc nhấn giữ để bôi chữ thì bỏ qua
       if (e.touches.length > 1 || Math.abs(dx) < dy * 1.5 || (dx < 0 && !found) || e.timeStamp - start.at > 400) { start = null; return; }
       isCard = !!found;

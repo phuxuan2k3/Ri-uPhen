@@ -45,6 +45,14 @@ export function Editor() {
     return () => { alive.current = false; clearTimeout(timer.current); };
   }, []);
 
+  // Vào thẳng một câu (đang soạn lần đầu) thì chèn danh sách xuống dưới, vuốt về là ra danh sách
+  useEffect(() => {
+    if (screens.screen < 0 || historyExtra("listAt") !== undefined) return;
+    const at = screens.screen;
+    screens.replace(-1, "");
+    screens.push(at, { listAt: historyIndex(), walking: true });
+  }, []);
+
   if (!draft) {
     return (
       <>
@@ -57,15 +65,19 @@ export function Editor() {
   const { questions, kind } = draft;
   const setQuestions = (next: DraftQuestion[]) => setDraft({ ...draft, questions: next });
 
-  function open(index: number, instead = false) {
+  /** Đang sửa một câu mở từ danh sách, khác với đang đi lần lượt từng câu lúc soạn mới. */
+  const picked = () => historyExtra("listAt") !== undefined && !historyExtra("walking");
+
+  // Đổi qua lại giữa các câu không thêm mục lịch sử, nên từ câu nào vuốt về cũng ra danh sách
+  function open(index: number, motion: "next" | "back" = "next") {
     setError("");
     const listAt = historyExtra("listAt") as number | undefined;
     if (index < 0) {
       window.scrollTo(0, 0);
       if (listAt !== undefined) return screens.returnTo(index, listAt); // đã qua danh sách thì lùi về đúng nó
     }
-    if (instead) screens.replace(index);
-    else screens.push(index, step < 0 ? { listAt: historyIndex(), prev: step } : { prev: step });
+    if (step < 0 && index >= 0) screens.push(index, { listAt: historyIndex(), walking: false });
+    else screens.replace(index, motion);
   }
   /** Sang câu kế tiếp; hết câu thì tới câu còn dở, không còn thì về danh sách. */
   function advance(from: number, list: DraftQuestion[]) {
@@ -87,7 +99,7 @@ export function Editor() {
   function choose(option: number) {
     if (locked.current) return;
     const next = change({ correct: option });
-    if (!quick.current || historyExtra("listAt") !== undefined) return; // đang sửa thì ở lại, bấm Sau mới đi
+    if (!quick.current || picked()) return; // đang sửa thì ở lại, bấm Sau mới đi
     locked.current = true;
     timer.current = window.setTimeout(() => {
       advance(step, next);
@@ -125,7 +137,7 @@ export function Editor() {
   function remove() {
     setRemoved({ question: questions[step]!, at: step });
     setQuestions(questions.filter((_, n) => n !== step));
-    open(-1, true);
+    open(-1);
   }
   function show(p: Problem) {
     haptic("error");
@@ -201,21 +213,17 @@ export function Editor() {
 
   // ----- Một câu -----
   const q = questions[step]!;
-  const fromList = historyExtra("listAt") !== undefined;
-  const previous = () => {
-    if (locked.current) return;
-    if (screens.hasPrevious() && historyExtra("prev") === step - 1) history.back();
-    else screens.replace(step - 1, "back");
-  };
+  const fromList = picked();
+  const previous = () => { if (!locked.current) open(step - 1, "back"); };
   const unused = isBlank(q) ? TEMPLATES[kind].filter((t) => !questions.some((x) => cleanText(x.text) === t.text)) : [];
   const type = (patch: Partial<DraftQuestion>) => { quick.current = false; change(patch); };
   return (
     <>
-    <StepFrame stepKey={q.key} index={step} total={questions.length} motion={screens.motion}
+    <StepFrame ownDrag stepKey={q.key} index={step} total={questions.length} motion={screens.motion}
       onDrag={(dir) => {
         if (locked.current) return;
         if (dir === "next") return skip();
-        return !screens.hasPrevious() && step > 0 ? previous : undefined; // còn lại là lùi về màn trước
+        return step > 0 ? previous : undefined; // thẻ đầu kéo phải là về danh sách
       }}
       onBack={fromList ? () => open(-1) : undefined} backLabel="Về danh sách">
       <GrowingField className="border-b-2 border-dotted border-edge py-2 text-2xl leading-snug font-bold tracking-tight text-ink placeholder:text-soft" maxLength={LIMITS.question} label="Nội dung câu hỏi"

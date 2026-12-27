@@ -11,6 +11,8 @@ export function StepFrame(props: {
   onBack?: () => void; backLabel?: string; crab?: { mood: Mood; line: string }; children: ReactNode;
   /** Gọi khi kéo thẻ. Trả về việc cần làm, hoặc undefined nếu chưa đi được. */
   onDrag: (dir: CardMove["dir"]) => (() => void) | undefined;
+  /** Chỉ kéo thẻ khi chạm ngay trên thẻ, chỗ khác vuốt là về màn trước. */
+  ownDrag?: boolean;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const drag = useRef(props.onDrag);
@@ -39,7 +41,7 @@ export function StepFrame(props: {
       <div className="relative mt-5">
         {left > 1 && <div aria-hidden className="card absolute inset-0 rotate-2" />}
         {left > 0 && <div aria-hidden className="card absolute inset-0 -rotate-1" />}
-        <div key={props.stepKey} data-card className={`card relative touch-pan-y p-4 ${props.motion === "back" ? "undeal" : "deal"}`}>
+        <div key={props.stepKey} data-card={props.ownDrag ? "own" : true} className={`card relative touch-pan-y p-4 ${props.motion === "back" ? "undeal" : "deal"}`}>
           <h2 ref={heading} tabIndex={-1} className={props.title ? "text-2xl leading-snug break-words outline-none" : "sr-only"}>{props.title ?? `Câu ${props.index + 1}`}</h2>
           {props.children}
         </div>
