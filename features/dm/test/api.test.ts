@@ -63,3 +63,22 @@ it("ảnh đại diện chỉ nhận JPEG nhỏ, đúng máy mới đổi đư�
   const res = await api.request(`/api/me/avatar/${saved.id}`, {}, env, ctx);
   expect(res.headers.get("content-type")).toBe("image/jpeg");
 });
+
+it("ảnh, ghi âm: nhận DM rồi mới gửi, chỉ hai người lấy được", async () => {
+  await env.DB.batch(["dm_messages", "dm_links", "dm_blocks"].map((t) => env.DB.prepare(`DELETE FROM ${t}`)));
+  const a = await join(A, "Bơ"), b = await join(B, "Na");
+  await join(C, "Ti");
+  const photo = Buffer.from([0xff, 0xd8, 0xff, ...new Array(500).fill(1)]).toString("base64");
+  await call("POST", `/dm/with/${b}`, A, { text: "ê" });
+  expect((await call("POST", "/dm/media", A, { to: b, photo })).status).toBe(409);
+  await call("PUT", `/dm/requests/${a}`, B, { accept: true });
+  expect((await call("POST", "/dm/media", A, { to: b, photo: Buffer.from("chữ thường".repeat(30)).toString("base64") })).status).toBe(400);
+  expect((await call("POST", "/dm/media", A, { to: b, photo })).status).toBe(201);
+  const sent = (await call("GET", `/dm/with/${a}`, B)).body.messages.at(-1);
+  expect(sent).toMatchObject({ media: "photo", text: "", mine: false });
+  expect((await call("POST", "/dm/inbox", B, {})).body.items).toMatchObject([{ text: "Gửi một ảnh" }]);
+  const get = (key: string) => api.request(`/api/dm/media/${sent.id}`, { headers: { "x-owner-token": key } }, env, ctx);
+  const res = await get(B);
+  expect([res.status, res.headers.get("content-type"), (await res.arrayBuffer()).byteLength]).toEqual([200, "image/jpeg", 503]);
+  expect((await get(C)).status).toBe(404);
+});

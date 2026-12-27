@@ -7,12 +7,13 @@ Trạng thái: chủ dự án yêu cầu 27/12/2026 ("2 người chat riêng đ�
 - Ảnh hiện cạnh tên ở mọi app: quiz, Hỏi Lén (chỉ chủ link), Chợ Phèn, Chốt kèo, Chia tiền.
 - Bấm vào ảnh người khác thì DM được. Như Threads: gửi trước tối đa 3 tin, người kia đồng ý thì nhắn tiếp thoải mái; từ chối thì tin bị bỏ.
 - Nhắn chữ giữa hai người (tối đa 500 chữ, không link, không số điện thoại).
+- Gửi ảnh (nén còn tối đa 150 KB) và ghi âm (30 giây) sau khi hai người đã nhận DM; chỉ hai người xem được, 20 file một ngày, xóa cùng tin. (Chủ dự án yêu cầu 27/12/2026.)
 - Chuông, báo về máy, chặn một người.
 - Tin tự xóa sau 7 ngày, yêu cầu không ai trả lời cũng vậy. Hồ sơ 90 ngày không mở thì xóa.
 
 ## Chưa làm
 - Không nhắn được người hỏi ẩn danh ở Hỏi Lén (sẽ lộ họ).
-- Không gửi ảnh, ghi âm trong tin riêng. Không tìm người theo tên.
+- Không tìm người theo tên.
 
 ## Điểm ngỏ
 Ảnh đại diện không được kiểm duyệt tự động. Người lạ trong Chợ Phèn thấy được ảnh nhau. Chia tiền: ai có link cũng chọn được tên người khác.
