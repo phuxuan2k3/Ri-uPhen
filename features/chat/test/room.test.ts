@@ -266,7 +266,7 @@ it("bot chỉ đáp ở phòng chung, tên ghi rõ là bot, hết giãn cách m�
     expect(asked[0]).toContain("alo có ai không");
     await say("nói gì đi");
     expect(bots()).toHaveLength(1); // chưa đủ giãn cách
-    later(2 * 60_000);
+    later(30_000);
     await say("@mận đâu rồi");
     expect(bots().at(-1)!.who.name).toBe("Mận Triết Lý (bot)");
     later(3 * 60_000);
