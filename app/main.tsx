@@ -53,7 +53,7 @@ function App() {
           )}
         </div>
       </header>
-      <main key={path} className={`${motion} flex-1 ${app.fill ? "min-h-0" : "pb-10"}`}>
+      <main key={path} className={`${motion} flex-1 ${app.fill ? "min-h-0 touch-pan-y touch-pinch-zoom" : "pb-10"}`}>
         <Switch>
           <Route path="/"><Home /></Route>
           {FEATURES.flatMap((f) => f.routes).map(([at, screen]) => <Route key={at} path={at}>{(params) => screen(params as Record<string, string>)}</Route>)}
