@@ -7,7 +7,7 @@ export async function quizPage(request: Request, env: Env): Promise<Response> {
   const page = await env.ASSETS.fetch(new Request(new URL("/", url), { headers: request.headers }));
   const row = await findQuiz(env.DB, url.pathname.split("/")[2] ?? "");
 
-  const title = row ? quizTitle(row.kind, row.owner_name) : "Quiz này không còn nữa";
+  const title = row ? quizTitle(row.kind, row.owner_name, row.title) : "Quiz này không còn nữa";
   const description = row
     ? `${(JSON.parse(row.questions) as unknown[]).length} câu hỏi, làm xong được phát phiếu ngay.`
     : "Quiz đã hết hạn hoặc bị xóa. Bạn tạo quiz của mình nhé.";
