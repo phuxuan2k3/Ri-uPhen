@@ -20,7 +20,7 @@ export const LIMITS = {
 export const ANSWERS = ["go", "maybe", "no"] as const;
 export type Answer = (typeof ANSWERS)[number];
 export const ANSWER_LABEL: Record<Answer, string> = { go: "Đi", maybe: "Để coi", no: "Xù" };
-export const REASONS = ["Mẹ không cho", "Hết tiền", "Mới gội đầu", "Quên"];
+export const REASONS = ["Mẹ không cho", "Hết tiền", "Mới gội đầu", "Quên lý do rồi"];
 
 export interface PlanInput {
   name: string;

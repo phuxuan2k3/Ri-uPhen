@@ -181,8 +181,8 @@ it("hộp tin: chỉ người tạo thấy ai trả lời, không báo phiếu c
   const { id, token, now } = await create();
   const inbox = async (since: number, k = token) => (await call("POST", "/plans/inbox", { plans: [{ id, token: k, since }] })).body;
   expect(await inbox(0)).toMatchObject({ fresh: {}, items: [], alive: [id] });
-  await vote(id, key("a"), { answer: "no", reason: "Quên" });
-  expect(await inbox(0)).toMatchObject({ fresh: { [id]: 1 }, items: [{ plan: id, title: "Nhậu nhẹ", name: "Na", answer: "no", reason: "Quên" }] });
+  await vote(id, key("a"), { answer: "no", reason: "Quên lý do rồi" });
+  expect(await inbox(0)).toMatchObject({ fresh: { [id]: 1 }, items: [{ plan: id, title: "Nhậu nhẹ", name: "Na", answer: "no", reason: "Quên lý do rồi" }] });
   expect(await inbox(Date.now() + 1)).toMatchObject({ fresh: {}, items: [{ name: "Na" }] });
   for (const bad of [key("a"), "sai"]) expect(await inbox(0, bad)).toMatchObject({ fresh: {}, items: [], alive: [] });
   expect((await call("POST", "/plans/inbox", { plans: [null, 5, {}] })).body.alive).toEqual([]);
