@@ -24,6 +24,11 @@ export function haptic(kind: keyof typeof PATTERN = "tap") {
   } catch { /* có trình duyệt chặn rung */ }
 }
 
+/** Rung bù lúc nhấc tay: iPhone không cho rung giữa lúc đang giữ hay đang kéo. Máy đã rung được thì thôi. */
+export function hapticOnRelease() {
+  if (typeof navigator.vibrate !== "function") haptic("strong");
+}
+
 /** Rung cho mọi thứ bấm được trong app, khỏi phải gắn từng nút. Nút cần rung mạnh thì thêm data-haptic="strong". */
 export function enableTapHaptics() {
   document.addEventListener("click", (e) => {

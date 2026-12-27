@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from "react";
-import { haptic } from "./feel.ts";
+import { haptic, hapticOnRelease } from "./feel.ts";
 
 const FAR = 56; // kéo quá chừng này thì thả ra là trả lời
 const EDGE = 24; // sát mép phải để cho cử chỉ của máy
@@ -19,7 +19,7 @@ export function SwipeReply({ onReply, className, children }: { onReply?: () => v
     drag.current = null;
     if (!d?.on) return;
     place(0, true);
-    if (!cancelled && d.dx <= -FAR) onReply?.();
+    if (!cancelled && d.dx <= -FAR) { hapticOnRelease(); onReply?.(); }
   };
   return (
     <div ref={row} className={className}
