@@ -86,7 +86,7 @@ export function Home() {
           </span>
           <span className="mt-2 text-lg font-semibold text-ink">{MAIN.name}</span>
         </button>
-        {OTHERS.map((app) => <SmallApp key={app.name} app={app} onOpen={() => openApp(app.path)} />)}
+        {OTHERS.filter((app) => !app.hidden).map((app) => <SmallApp key={app.name} app={app} onOpen={() => openApp(app.path)} />)}
         <span className="flex flex-col items-center">
           <span className="aspect-square w-full max-w-17 rounded-[23%] border-2 border-dashed border-edge" />
           <span className="mt-1 text-sm leading-tight text-soft">Còn nữa</span>

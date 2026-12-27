@@ -63,6 +63,14 @@ describe("báo lỗi", () => {
   it("không có đường nào đọc báo cáo qua mạng", async () => {
     expect((await api.request("/api/bug/reports", {}, env)).status).toBe(404);
   });
+  it("người giữ mã xem được câu mình viết và tiến độ, không kèm ảnh hay thông tin máy", async () => {
+    const { body: made } = await send({ ...GOOD, photo: jpeg(500) });
+    const mine = async (ids: unknown) => (await (await api.request("/api/bug/mine", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids }) }, env)).json()) as { items: object[] };
+    const [ticket] = (await mine([(made as { id: string }).id])).items;
+    expect(Object.keys(ticket!).sort()).toEqual(["at", "createdAt", "id", "note", "outcome", "status"]);
+    expect(ticket).toMatchObject({ note: "Nút gửi bị kẹt", status: "moi", at: 0 });
+    for (const bad of [[], ["aaaaaaaaaa"], "x", undefined, ["%"]]) expect((await mine(bad)).items).toEqual([]);
+  });
 });
 
 describe("đọc báo cáo", () => {

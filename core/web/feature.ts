@@ -19,6 +19,8 @@ export interface WebFeature {
   tagline: string;
   /** Hình trong ô icon ở màn hình chính. */
   Icon: ComponentType;
+  /** Không hiện trong lưới app ở màn hình chính. */
+  hidden?: boolean;
   /** Màn đầu của app. */
   path: string;
   /** Các màn: [đường dẫn, màn]. Tham số trong đường dẫn được đưa vào props, ví dụ "/q/:id". */
