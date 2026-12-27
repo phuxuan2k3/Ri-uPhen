@@ -11,7 +11,7 @@ export async function drawTicket(input: { kind: Kind; player: string; owner: str
   const { title, line, level } = verdict(input.kind, input.score, input.total, input.player);
   const t = await openTicket(input.photo ? TICKET.storyHeight : TICKET.height, MOODS[level]!);
   const { ctx, W, INK, RED, GREEN, TEXT, write } = t;
-  const heading = isAboutOwner(input.kind) ? "PHIẾU HIỂU BẠN" : input.kind === "trend" ? "PHIẾU RÀNH TREND" : "PHIẾU GIẢI ĐỐ";
+  const heading = input.kind === "couple" ? "PHIẾU NGƯỜI YÊU" : isAboutOwner(input.kind) ? "PHIẾU HIỂU BẠN" : input.kind === "trend" ? "PHIẾU RÀNH TREND" : "PHIẾU GIẢI ĐỐ";
   const reason = isAboutOwner(input.kind) ? `vì đã trả lời đúng về ${input.owner}` : `vì đã giải câu đố của ${input.owner}`;
   const writeScore = (y: number, size: number) => {
     write(`${input.score}/${input.total}`, y, size, RED);
