@@ -83,6 +83,18 @@ try {
   await button(owner, "Gửi").click();
   await player.getByRole("listitem").filter({ hasText: "thấy chưa" }).waitFor();
 
+  // Trả lời đúng một tin, người kia thấy đoạn trích
+  await button(owner, "câu 3 khó quá nha").click();
+  await button(owner, "Trả lời").click();
+  await owner.getByText("Đang trả lời Tí Chơi").waitFor();
+  await owner.getByLabel("Tin DM").fill("khó đâu mà khó");
+  await button(owner, "Gửi").click();
+  await player.getByRole("listitem").filter({ hasText: "khó đâu mà khó" }).getByText("↩ Bạn").waitFor();
+  await shot(player, "3-tra-loi");
+  await owner.getByLabel("Tin DM").fill("thấy chưa");
+  await button(owner, "Gửi").click();
+  await player.getByRole("listitem").filter({ hasText: "thấy chưa" }).waitFor();
+
   await owner.goto(`${base}/dm`);
   await owner.getByText("Bạn: thấy chưa").waitFor();
   // Trong cuộc nhắn, vuốt từ sát mép trái cũng về danh sách

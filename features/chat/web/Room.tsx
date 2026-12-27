@@ -7,6 +7,7 @@ import { haptic } from "../../../core/web/feel.ts";
 import { Camera, Crab } from "../../../core/web/icons.tsx";
 import { base64, useObjectUrl } from "../../../core/web/media.ts";
 import { ReactionChips, ReactorSheet } from "../../../core/web/Reactions.tsx";
+import { Quote, ReplyBar, SwipeReply } from "../../../core/web/Reply.tsx";
 import { PhotoButton } from "../../../core/web/PhotoButton.tsx";
 import { compress } from "../../../core/web/photo.ts";
 import { canRecord, Recorder } from "../../../core/web/Recorder.tsx";
@@ -19,7 +20,7 @@ import { load, save } from "../../../core/web/storage.ts";
 import { useViewHeight } from "../../../core/web/viewport.ts";
 import { markRead } from "./unread.ts";
 import { track } from "../../../core/web/track.ts";
-import { LIMITS, messageProblem, nameOf, PUBLIC_ROOM, tidy, typingLine, type Message } from "../shared.ts";
+import { LIMITS, mediaLabel, messageProblem, nameOf, PUBLIC_ROOM, tidy, typingLine, type Message, type Quoted } from "../shared.ts";
 import { Connection } from "./connection.ts";
 import { MessageSheet, type Action } from "./MessageSheet.tsx";
 import { NameSheet } from "./NameSheet.tsx";
@@ -93,6 +94,7 @@ export function Room({ id }: { id: string }) {
   const [file, setFile] = useState<{ kind: "photo" | "audio"; blob: Blob; cid: string } | null>(null);
   const fileUrl = useObjectUrl(file?.blob ?? null);
   const [whoOf, setWhoOf] = useState(0);
+  const [reply, setReply] = useState<Quoted | null>(null);
   const [sending, setSending] = useState(false);
   const pick = (kind: "photo" | "audio", blob: Blob) => { setFile({ kind, blob, cid: randomKey(12) }); setProblem(""); };
   async function sendFile() {
@@ -134,12 +136,7 @@ export function Room({ id }: { id: string }) {
   function act(action: Action) {
     const m = picked!;
     setPicked(null);
-    if (action === "reply") { // vẽ xong rồi đặt con trỏ ở cuối, ngay trong cú chạm để bàn phím chịu mở
-      flushSync(() => setText((old) => `@${nameOf(m.who)} ${old}`.slice(0, LIMITS.text)));
-      const input = form.current?.querySelector<HTMLTextAreaElement | HTMLInputElement>("textarea, input");
-      input?.focus();
-      input?.setSelectionRange(input.value.length, input.value.length);
-    }
+    if (action === "reply") answer(m);
     if (action === "report") link.act({ t: "report", id: m.id });
     if (action === "del") link.act({ t: "del", id: m.id });
     if (action === "kick") link.act({ t: "kick", by: m.who.id });
@@ -149,6 +146,10 @@ export function Room({ id }: { id: string }) {
       saveBlocked(id, next);
       link.note(`Đã chặn ${nameOf(m.who)}. Họ không biết đâu.`);
     }
+  }
+  function answer(m: Message) { // vẽ xong rồi đặt con trỏ, ngay trong cú chạm để bàn phím chịu mở
+    flushSync(() => setReply({ id: m.id, who: m.who.id, name: nameOf(m.who), text: m.media ? mediaLabel(m.media) : m.text.slice(0, 100) }));
+    form.current?.querySelector<HTMLInputElement>("input:not([type=file])")?.focus();
   }
   function redo(p: Pending) {
     const back = link.redo(p);
@@ -227,7 +228,7 @@ export function Room({ id }: { id: string }) {
             {lines.map(({ m, first, time }) => {
               const mine = m.who.id === s.me?.id;
               return (
-                <div key={m.id} className={`flex flex-col ${mine ? "items-end" : "items-start"} ${first ? "mt-3" : "mt-0.5"}`}>
+                <SwipeReply key={m.id} onReply={() => answer(m)} className={`flex flex-col ${mine ? "items-end" : "items-start"} ${first ? "mt-3" : "mt-0.5"}`}>
                   {time && <p className="mb-2 self-center text-xs text-soft">{time}</p>}
                   {first && !mine && (
                     <p className="mb-0.5 flex max-w-[82%] items-center gap-2 px-1 text-sm font-semibold" style={{ color: `var(--name-${m.who.color})` }}>
@@ -235,6 +236,7 @@ export function Room({ id }: { id: string }) {
                       <span className="truncate">{nameOf(m.who)}</span>
                     </p>
                   )}
+                  {m.reply && !blocked.includes(m.reply.who) && <Quote name={m.reply.who === s.me?.id ? "Bạn" : m.reply.name} text={m.reply.text} />}
                   {m.media ? (
                     <div className={`flex w-[82%] items-center gap-1 ${mine ? "flex-row-reverse" : ""} ${m.fresh ? "pop" : ""}`}>
                       <div className="min-w-0 flex-1"><TapMedia url={`/api/chat/media/${id}/${m.id}`} kind={m.media} token={deviceKey()} code="chat-xem" alt={`Ảnh của ${nameOf(m.who)}`} /></div>
@@ -248,7 +250,7 @@ export function Room({ id }: { id: string }) {
                   )}
                   <ReactionChips reacts={m.reacts} mine={m.mine} code="chat-tha-tim" className={mine ? "mr-2" : "ml-2"}
                     onReact={(r) => link.act({ t: "react", id: m.id, r })} onWho={() => { setWhoOf(m.id); link.act({ t: "who", id: m.id }); }} />
-                </div>
+                </SwipeReply>
               );
             })}
             {s.outbox.map((p) => (
@@ -270,7 +272,8 @@ export function Room({ id }: { id: string }) {
         const wrong = messageProblem(clean);
         if (wrong) { haptic("error"); return setProblem(wrong); }
         stuck.current = true;
-        link.say(clean);
+        link.say(clean, reply ?? undefined);
+        setReply(null);
         track("chat-nhan");
         setText("");
       }}>
@@ -282,6 +285,7 @@ export function Room({ id }: { id: string }) {
             ))}
           </div>
         )}
+        {reply && <ReplyBar name={reply.who === s.me?.id ? "chính mình" : reply.name} text={reply.text} code="chat-bo-tra-loi" onCancel={() => setReply(null)} />}
         {file && fileUrl && (
           <div className="mb-2">
             {file.kind === "photo" ? <img src={fileUrl} alt="Ảnh sẽ gửi" className="max-h-40 w-full rounded-xl object-contain" /> : <audio src={fileUrl} controls className="w-full" />}

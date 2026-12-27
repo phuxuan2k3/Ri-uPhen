@@ -1,10 +1,10 @@
 import type { Reactor } from "../../../core/reactions.ts";
-import { CLOSE, LIMITS, nameOf, type FromServer, type Message, type RoomInfo, type Who } from "../shared.ts";
+import { CLOSE, GONE_QUOTE, LIMITS, nameOf, type FromServer, type Message, type Quoted, type RoomInfo, type Who } from "../shared.ts";
 
 // Trạng thái một phòng trên máy và cách nó đổi theo gói tin từ máy chủ. Hàm thuần, không đụng tới trình duyệt.
 
 /** Tin của mình chưa được máy chủ nhận. why khác "" là bị từ chối hoặc gửi lỗi, chạm vào để làm tiếp. */
-export interface Pending { cid: string; text: string; why: string; /** Gửi lại y nguyên cũng vô ích, phải sửa. */ refused?: boolean }
+export interface Pending { cid: string; text: string; reply?: Quoted; why: string; /** Gửi lại y nguyên cũng vô ích, phải sửa. */ refused?: boolean }
 /** Lý do không vào được phòng nữa, chỉ thoát ra bằng việc người dùng làm. */
 export type Stop = "off" | "kicked" | "locked" | "full" | "gone" | "name";
 
@@ -46,7 +46,8 @@ export function apply(s: RoomState, e: FromServer, now: number): RoomState {
     case "no": return e.wait ? s : { ...s, outbox: s.outbox.map((p) => (p.cid === e.cid ? { ...p, why: e.why, refused: true } : p)) };
     case "react": return { ...s, messages: s.messages.map((m) => (m.id === e.id ? { ...m, reacts: e.reacts, mine: e.by === s.me?.id ? e.r : m.mine } : m)) };
     case "who": return { ...s, who: { id: e.id, list: e.list } };
-    case "gone": return { ...s, messages: s.messages.filter((m) => !e.ids.includes(m.id)) };
+    case "gone": return { ...s, messages: s.messages.filter((m) => !e.ids.includes(m.id))
+      .map((m) => (m.reply && e.ids.includes(m.reply.id) ? { ...m, reply: { id: m.reply.id, who: "", name: "Tin cũ", text: GONE_QUOTE } } : m)) };
     case "typing": return { ...s, typing: [...s.typing.filter((t) => t.who.id !== e.who.id), { who: e.who, until: now + LIMITS.typingFor }] };
     case "online": return { ...s, online: e.n };
     case "locked": return { ...s, room: s.room && { ...s.room, locked: e.on } };

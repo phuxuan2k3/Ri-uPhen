@@ -25,7 +25,7 @@ export function AiBox({ onDone }: { onDone: (questions: Question[]) => void }) {
   }, [busy]);
 
   return (
-    <form className="ai-card mt-6" onSubmit={async (e) => {
+    <form className="ai-card mt-4" onSubmit={async (e) => {
       e.preventDefault();
       if (busy || !topic.trim()) return;
       (document.activeElement as HTMLElement | null)?.blur();

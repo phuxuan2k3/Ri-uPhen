@@ -51,6 +51,10 @@ export function RieuPhen() {
     <>
       <h1>Đố gì đây?</h1>
       <p className="mt-1">Bạn đang là <b className="font-semibold">{name}</b>. <Link href={`/${source ? `?from=${source}` : ""}`} data-track="quiz-doi-ten" className="link">Đổi tên</Link></p>
+      <AiBox onDone={(questions) => {
+        saveDraft({ name, kind: "custom", questions: questions.map(withKey), source, ai: true });
+        go("/create");
+      }} />
       <div className="mt-4" data-track="quiz-bo">
         <SlideList items={ORDER} onPick={start}>
           {(k) => {
@@ -66,11 +70,6 @@ export function RieuPhen() {
           }}
         </SlideList>
       </div>
-
-      <AiBox onDone={(questions) => {
-        saveDraft({ name, kind: "custom", questions: questions.map(withKey), source, ai: true });
-        go("/create");
-      }} />
 
       {draft && !draft.editing && <Link href="/create" data-track="quiz-lam-tiep" className="link mt-3">Làm tiếp quiz đang dở</Link>}
       {mine.length > 0 && (

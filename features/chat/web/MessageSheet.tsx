@@ -13,9 +13,9 @@ export function MessageSheet({ m, mine, owner, onReact, onAction, onClose }: { m
     <Sheet label="Thả cảm xúc hoặc báo cáo" onClose={onClose}>
       <p className="truncate text-soft">{nameOf(m.who)}: {m.media ? mediaLabel(m.media) : m.text}</p>
       <ReactionPicker mine={m.mine} code="chat-tha-tim" onReact={onReact} />
-      {(!mine || owner) && (
+      {(
         <div className="mt-3 divide-y divide-line border-t border-line">
-          {!mine && row("reply", "Trả lời")}
+          {row("reply", "Trả lời")}
           {owner && row("del", "Xóa tin này", true)}
           {owner && !mine && row("kick", `Mời ${nameOf(m.who)} ra khỏi phòng`, true)}
           {!mine && row("report", "Báo cáo tin này")}
