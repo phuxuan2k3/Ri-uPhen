@@ -15,7 +15,7 @@ Rủ đi chơi là "để coi", "sao cũng được" rồi chìm. App ép ra quy
 ## Bản đầu
 - Tối đa 30 người một kèo. Mỗi máy một phiếu, sửa được tới khi chốt.
 - Hòa phiếu: ưu tiên phương án nhiều người chọn "Đi" hơn, vẫn hòa thì lấy mốc sớm hơn, chỗ đứng trước.
-- Lý do xù chọn từ danh sách bựa: "Mẹ không cho", "Hết tiền", "Mới gội đầu", "Quên".
+- Lý do xù chọn từ danh sách bựa: "Mẹ không cho", "Hết tiền", "Mới gội đầu", "Quên", hoặc tự gõ (tối đa 60 chữ, không link, không số điện thoại).
 - Thêm vào lịch bằng file `.ics` tạo trên máy. Chỗ hẹn là chữ tự gõ, có nút mở bản đồ.
 - Chuông báo người tạo khi có người trả lời, dùng lại thông báo đẩy đang có.
 

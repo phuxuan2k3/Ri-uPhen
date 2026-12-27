@@ -6,6 +6,7 @@ export const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
 export const LIMITS = {
+  reason: 60,
   title: 60,
   place: 80,
   times: 5,
@@ -140,7 +141,10 @@ export function parseBallot(input: Record<string, unknown>, plan: { times: numbe
   const answer = ANSWERS.find((a) => a === input.answer);
   if (!answer) return fail("Chọn Đi, Để coi hoặc Xù");
   if (answer === "no") {
-    const reason = REASONS.find((r) => r === input.reason) ?? null;
+    // Chọn trong danh sách hoặc tự gõ. Người khác đọc được nên lọc như mọi chữ tự nhập
+    const reason = cleanText(input.reason) || null;
+    const bad = reason && textProblem(reason, "Lý do", LIMITS.reason);
+    if (bad) return fail(bad);
     return { name: named.name, ballot: { answer, times: [], places: [], reason } };
   }
   const times = parseIndexes(input.times, plan.times.length), places = parseIndexes(input.places, plan.places.length);

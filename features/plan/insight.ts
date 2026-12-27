@@ -15,7 +15,7 @@ export const insight: Insight = {
     "plan-ngay": "Chọn ngày", "plan-gio": "Chọn giờ", "plan-gio-khac": "Ngày giờ khác", "plan-them-gio": "Thêm giờ", "plan-bo-gio": "Bỏ giờ", "plan-gio-chot": "Chọn lúc tự chốt",
     "plan-nut-tao": "Nút Tạo link", "plan-co-link": "Kèo có link", "plan-lan": "Kèo có link, do người vừa xem kèo của bạn tạo",
     "plan-copy": "Copy link", "plan-gui": "Gửi link", "plan-link-quan-ly": "Chép link quản lý",
-    "plan-chon": "Chọn giờ hoặc chỗ trong phiếu", "plan-tra-loi": "Bấm Đi, Để coi hoặc Không", "plan-ly-do": "Chọn lý do", "plan-da-tra-loi": "Gửi phiếu xong", "plan-sua-phieu": "Sửa phiếu",
+    "plan-chon": "Chọn giờ hoặc chỗ trong phiếu", "plan-tra-loi": "Bấm Đi, Để coi hoặc Không", "plan-ten-khac": "Đổi tên ngẫu nhiên", "plan-ly-do": "Chọn lý do", "plan-da-tra-loi": "Gửi phiếu xong", "plan-sua-phieu": "Sửa phiếu",
     "plan-nut-chot": "Chốt luôn", "plan-chot": "Nút Chốt kèo", "plan-doi": "Đổi giờ, chỗ", "plan-lich": "Thêm vào lịch", "plan-ban-do": "Mở bản đồ",
     "plan-nut-diem-danh": "Mở điểm danh", "plan-vang": "Đánh dấu vắng", "plan-diem-danh": "Gửi điểm danh", "plan-chia-phieu": "Chia sẻ phiếu Trùm xù kèo", "plan-ru-tiep": "Rủ kèo của bạn",
   },
