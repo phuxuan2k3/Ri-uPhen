@@ -4,7 +4,7 @@ import { personOf } from "../../../core/people.ts";
 import { sendPush } from "../../../core/push.ts";
 import { chatProblem, CLOSE, LIMITS, mediaLabel, mentioned, messageProblem, PUBLIC_ROOM, REACTIONS, nameOf, tidy, type FromServer, type Message, type Who } from "../shared.ts";
 import { NAME_MAX } from "../../../core/text.ts";
-import { BOT_EVERY, BOT_PAUSE, BOT_PER_DAY, botReply, BOTS, isBot } from "./bots.ts";
+import { BOT_PER_DAY, botReply, isBot, tagged, turn, type Bot } from "./bots.ts";
 import { Counter, network, nextWake, pickColor, pickTag, RATES, REPORTS_TO_HIDE, STRIKES_TO_LOCK, vnDay } from "./rules.ts";
 import { fold, hasBlocked, readWords, type BlockedWord } from "./words.ts";
 
@@ -274,7 +274,7 @@ export class ChatRoom implements DurableObject {
       if (this.rows<{ n: number }>("SELECT COUNT(*) AS n FROM members WHERE spoke = 1")[0]!.n === 3) this.count("rooms3", now);
     }
     this.measure(now);
-    if (this.isPublic) this.ctx.waitUntil(this.botSpeak(BOT_PAUSE, text));
+    if (this.isPublic) for (const bot of tagged(text)) this.ctx.waitUntil(this.botSpeak(bot, text));
     if (text.includes("@")) {
       const called = mentioned(text, this.rows<Who>("SELECT id, name, tag FROM members WHERE kicked = 0")).filter((x) => x !== who.id).slice(0, MENTIONS);
       if (called.length) this.ctx.waitUntil(this.call(called, m).catch((err) => console.error("chat: không báo được", err)));
@@ -342,27 +342,29 @@ export class ChatRoom implements DurableObject {
 
   // --- Bot của phòng chung ---
 
-  private botBusy = false;
-  /** Một bot nói một câu, nếu bot im đủ lâu. heard là tin người thật vừa gửi, gọi tên bot nào thì bot đó đáp. */
-  private async botSpeak(pause: number, heard = "") {
-    const config = await this.settings();
-    const now = Date.now(), last = this.messages.findLast((m) => isBot(m.by));
-    if (!this.isPublic || !config?.bots || !config.open || !this.env.AI || this.botBusy || (last && now - last.id < pause)) return;
-    const day = vnDay(now).label, used = this.meta.botDay === day ? Number(this.meta.botCount) : 0;
-    if (used >= BOT_PER_DAY) return;
-    const called = BOTS.find((b) => heard.toLocaleLowerCase("vi").includes(`@${b.call}`));
-    const bot = called ?? BOTS.find((b) => b.id !== last?.by)!; // hai con thay phiên nhau
-    this.botBusy = true;
-    try {
+  private botQueue: Promise<void> = Promise.resolve();
+  private botWaiting = new Set<string>();
+  /** Xếp hàng cho bot nói, để hai câu không chồng nhau. heard là tin người thật tag nó, để trống là tự nói. */
+  private botSpeak(bot: Bot, heard = ""): Promise<void> {
+    if (this.botWaiting.has(bot.id)) return this.botQueue; // đang có một lời gọi chờ nó rồi
+    this.botWaiting.add(bot.id);
+    return (this.botQueue = this.botQueue.then(async () => {
+      this.botWaiting.delete(bot.id);
+      const config = await this.settings();
+      if (!config?.bots || !config.open || !this.env.AI) return;
+      const day = vnDay(Date.now()).label, used = this.meta.botDay === day ? Number(this.meta.botCount) : 0;
+      if (used >= BOT_PER_DAY) return;
       this.set("botDay", day); this.set("botCount", String(used + 1));
-      const text = await botReply(this.env.AI, bot, this.messages.slice(-8).map((m) => ({ name: m.name, text: m.media ? mediaLabel(m.media) : m.text })));
+      const recent = this.messages.slice(-8).map((m) => ({ name: m.name, text: m.media ? mediaLabel(m.media) : m.text }));
+      let text = await botReply(this.env.AI, bot, recent);
+      if (heard && (!text || hasBlocked(text, config.words))) text = "Đơ não xíu, hỏi lại phát coi"; // được tag thì phải rep
       if (!text || hasBlocked(text, config.words)) return;
       const id = Math.max(Date.now(), (this.messages.at(-1)?.id ?? 0) + 1);
       const m: Stored = { id, cid: randomId(12), by: bot.id, name: bot.name, tag: 0, color: bot.color, text, ip: "bot", reacts: {}, reports: 0 };
       this.sql.exec("INSERT INTO messages (id, cid, by, name, tag, color, text, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", id, m.cid, m.by, m.name, m.tag, m.color, text, m.ip);
       this.messages.push(m);
       this.tell({ t: "msg", m: this.view(m, "") });
-    } finally { this.botBusy = false; }
+    }).catch((err) => console.warn("chat bot:", err)));
   }
 
   private counted = { at: 0, messages: 0 };
@@ -501,7 +503,8 @@ export class ChatRoom implements DurableObject {
     const now = Date.now();
     this.closeQuiet(now);
     if (this.seats().length) await this.settings(true);
-    if (this.isPublic && this.people().size) await this.botSpeak(BOT_EVERY - 5000); // có người trong phòng thì bot mới tám
+    const speaker = this.isPublic && this.people().size ? turn(this.messages, Date.now()) : null; // có người trong phòng thì bot mới đấu
+    if (speaker) await this.botSpeak(speaker);
     this.remove(this.messages.filter((m) => m.id <= now - DAY));
     this.sql.exec("DELETE FROM reports WHERE at <= ?", now - DAY);
     this.sql.exec("DELETE FROM strikes WHERE at < ?", vnDay(now).start); // chỉ đếm trong ngày

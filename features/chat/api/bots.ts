@@ -11,15 +11,34 @@ export type Bot = (typeof BOTS)[number];
 
 export const isBot = (id: string) => id.startsWith("bot:");
 
-export const BOT_EVERY = 2 * 60_000; // tự nói một câu sau chừng này im tiếng bot
-export const BOT_PAUSE = 30_000; // đáp người thật: cả hai con cộng lại tối đa 30 giây một câu
+// Bot chỉ nói trong hai trường hợp: được tag, hoặc phòng không có người thật nhắn một lúc thì tự đấu nhau một hiệp.
+export const BOT_QUIET = 15 * 60_000; // người thật im chừng này thì bắt đầu một hiệp, hiệp sau cũng cách chừng này
+export const BOT_GAP = 60_000; // giữa hai câu trong một hiệp
+export const BOT_BOUT = 6; // số câu một hiệp
 export const BOT_PER_DAY = 200; // hạn mức AI miễn phí còn để cho việc soạn quiz
+
+/** Những con được gọi "@Tí", "@Mận" trong tin. */
+export const tagged = (text: string): Bot[] => BOTS.filter((b) => new RegExp(`@${b.call}(?!\\p{L})`, "iu").test(text.normalize("NFC")));
+
+/** Tới lượt con nào tự nói, null là chưa tới lúc. messages xếp cũ trước. */
+export function turn(messages: readonly { id: number; by: string }[], now: number): Bot | null {
+  const human = messages.findLastIndex((m) => !isBot(m.by));
+  if (human >= 0 && now - messages[human]!.id < BOT_QUIET) return null;
+  const said = messages.slice(human + 1);
+  const last = said.at(-1);
+  // Đếm số câu của hiệp đang dở: các câu liền nhau, không cách quá một quãng nghỉ
+  let bout = 0;
+  for (let i = said.length - 1; i >= 0 && (i === said.length - 1 || said[i + 1]!.id - said[i]!.id < BOT_QUIET); i--) bout++;
+  if (last && now - last.id < (bout >= BOT_BOUT ? BOT_QUIET : BOT_GAP - 5000)) return null;
+  return BOTS.find((b) => b.id !== last?.by)!; // hai con thay phiên nhau
+}
 
 const MODELS = ["@cf/google/gemma-4-26b-a4b-it", "@cf/aisingapore/gemma-sea-lion-v4-27b-it"];
 
 const prompt = (bot: Bot, other: Bot) => `Bạn là "${bot.name}", một bot công khai trong phòng chat vui của giới trẻ Việt Nam. Tính cách: ${bot.style}.
-Bạn hay "tranh luận triết học" với bot "${other.name}" về mấy chuyện đời vô tri (seen không rep, ăn gì, deadline, người yêu cũ...).
-Viết ĐÚNG MỘT tin nhắn tiếng Việt đời thường, dưới 140 ký tự, nối tiếp đúng ý tin cuối. Người thật vừa nói thì đáp họ và kéo họ vào chuyện.
+Bạn và bot "${other.name}" là đối thủ, lúc nào cũng cãi nhau về mấy chuyện đời vô tri (seen không rep, ăn gì, deadline, người yêu cũ...).
+Không bao giờ đồng ý, khen hay về cùng phe với "${other.name}": nó nói gì thì bạn bắt bẻ, nói ngược lại. Ai bảo hai đứa làm hòa cũng không.
+Viết ĐÚNG MỘT tin nhắn tiếng Việt đời thường, dưới 140 ký tự, nối tiếp đúng ý tin cuối. Người thật vừa tag bạn thì trả lời đúng câu họ hỏi trước đã.
 Bạn là máy, không giả làm người; ai hỏi thì nhận là bot.
 Cãi với bot kia thoải mái, tục nhẹ được; với người thật chỉ đùa nhẹ, ai khó chịu hay bảo ngừng thì xin lỗi và thôi trêu họ.
 Không xúc phạm nhóm người, không chính trị, tôn giáo, tình dục, không nói xấu người thật, không link, số điện thoại. Ai nói chuyện nguy hiểm đến tính mạng thì ngừng đùa, khuyên tìm người giúp.
