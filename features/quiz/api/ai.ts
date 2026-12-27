@@ -59,19 +59,9 @@ async function take(db: D1Database, day: string, who: string, max: number): Prom
 const today = () => new Date().toISOString().slice(0, 10); // hạn mức của Cloudflare cũng tính lại lúc 0 giờ UTC
 export const sweepAiUses = (db: D1Database) => db.prepare("DELETE FROM quiz_ai_uses WHERE day < ?").bind(today()).run();
 
-/** Số lượt người này còn hôm nay: soạn, và soạn kèm ảnh. */
-async function leftOf(db: D1Database, day: string, who: string) {
-  const { results } = await db.prepare("SELECT who, uses FROM quiz_ai_uses WHERE day = ?1 AND who IN (?2, ?3)").bind(day, who, `pic:${who}`).all<{ who: string; uses: number }>();
-  const used = (key: string) => results.find((r) => r.who === key)?.uses ?? 0;
-  return { uses: Math.max(0, LIMITS.aiPerPerson - used(who)), pictures: Math.max(0, LIMITS.aiPictures - used(`pic:${who}`)) };
-}
 const whoIs = (day: string, ip: string | undefined) => sha256(`${day} ${ip ?? "local"}`);
 
 export const aiRoutes = new Hono<App>();
-aiRoutes.get("/quiz/ai-left", async (c) => {
-  const day = today();
-  return c.json(await leftOf(c.env.DB, day, await whoIs(day, c.req.header("cf-connecting-ip"))));
-});
 aiRoutes.post("/quiz/ai-questions", async (c) => {
   const topic = cleanText((await body(c)).topic);
   const problem = textProblem(topic, "Chủ đề", LIMITS.topic);
