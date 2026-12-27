@@ -2,7 +2,7 @@ import { Crab } from "../../../core/web/icons.tsx";
 import { nameOf, REACTIONS, type Message } from "../shared.ts";
 import { Sheet } from "../../../core/web/Sheet.tsx";
 
-export type Action = "report" | "block" | "del" | "kick";
+export type Action = "reply" | "report" | "block" | "del" | "kick";
 
 export const Reaction = ({ r }: { r: number }) => (REACTIONS[r]!.emoji ? <>{REACTIONS[r]!.emoji}</> : <span className="inline-block size-[1.25em] align-[-0.25em]"><Crab /></span>);
 
@@ -24,6 +24,7 @@ export function MessageSheet({ m, mine, owner, onReact, onAction, onClose }: { m
       </div>
       {(!mine || owner) && (
         <div className="mt-3 divide-y divide-line border-t border-line">
+          {!mine && row("reply", "Trả lời")}
           {owner && row("del", "Xóa tin này", true)}
           {owner && !mine && row("kick", `Mời ${nameOf(m.who)} ra khỏi phòng`, true)}
           {!mine && row("report", "Báo cáo tin này")}

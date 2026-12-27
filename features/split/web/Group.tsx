@@ -4,6 +4,8 @@ import { Crab } from "../../../core/web/icons.tsx";
 import { haptic } from "../../../core/web/feel.ts";
 import { ApiError, messageOf, request } from "../../../core/web/request.ts";
 import { useScreens } from "../../../core/web/screens.ts";
+import { PushToggle } from "../../../core/web/PushToggle.tsx";
+import { enablePush, pushState } from "../../../core/web/push.ts";
 import { copyText, shareNative } from "../../../core/web/share.ts";
 import { track } from "../../../core/web/track.ts";
 import { nagLine } from "../content/lines.ts";
@@ -69,6 +71,9 @@ export function Group({ id }: { id: string }) {
     return () => { clearInterval(timer); document.removeEventListener("visibilitychange", check); removeEventListener("hashchange", relink); };
   }, [refresh]);
 
+  // Đã cho phép từ trước thì nhóm mới tự được báo
+  useEffect(() => { if (token && pushState() === "on") enablePush().catch(() => { /* vẫn còn cái chuông trong app */ }); }, [id, token]);
+
   // Thanh địa chỉ luôn là link gửi được cho nhóm: có số tài khoản, không bao giờ có mã quản lý
   const hash = toHash(known.accounts);
   useEffect(() => {
@@ -110,7 +115,7 @@ export function Group({ id }: { id: string }) {
   async function mark(transfer: Transfer, paid: boolean) {
     setError("");
     try {
-      setGroup(await request<GroupInfo>(paid ? "PUT" : "DELETE", `/split/groups/${id}/paid/${transfer.id}`, { token: paid ? undefined : token }));
+      setGroup(await request<GroupInfo>(paid ? "PUT" : "DELETE", `/split/groups/${id}/paid/${transfer.id}`, { token }));
       haptic(paid ? "success" : "tap");
     } catch (err) {
       haptic("error");
@@ -207,6 +212,7 @@ export function Group({ id }: { id: string }) {
         <button data-track="split-them-khoan" className={`${expenses.length ? "btn-line" : "btn-main"} mt-3 w-full`} onClick={() => open(`expense:${expenses.length}`)}>Thêm khoản</button>
       )}
       {token && expenses.length > 0 && <>{transferList()}{myPart}</>}
+      {token && expenses.length > 0 && <PushToggle label="Báo về máy khi có người chuyển tiền" iphone="iPhone chỉ báo được khi mở từ màn hình chính: bấm Chia sẻ, chọn Thêm vào MH chính, mở RiêuPhen từ đó rồi tạo nhóm ở đó." />}
 
       {expenses.length > 0 && <button data-track="split-tong-ket" className="link mt-4" onClick={() => open("ticket")}>Xem phiếu tổng kết</button>}
       {token && (

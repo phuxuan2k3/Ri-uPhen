@@ -8,7 +8,8 @@ export const LIMITS = { members: 20, expenses: 50, title: 60, label: 40, amount:
 export interface Member { id: string; name: string }
 export interface Expense { label: string; payer: string; amount: number; among: string[] }
 /** Một lần chuyển tiền. paid chỉ là lời người ta tự khai. */
-export interface Transfer { id: string; from: string; to: string; amount: number; paid: boolean }
+export interface Transfer { id: string; from: string; to: string; amount: number; paid: boolean; /** Lúc người khác (không phải người tạo) báo đã chuyển. */ paidAt?: number }
+export interface PaidNews { group: string; title: string; name: string; amount: number; at: number }
 export interface GroupData { title: string; members: Member[]; expenses: Expense[]; transfers: Transfer[] }
 /** version tăng mỗi lần người tạo sửa, để hai máy cùng sửa không đè nhau. */
 export interface Group extends GroupData { id: string; version: number }

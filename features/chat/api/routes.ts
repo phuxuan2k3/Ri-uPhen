@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { body, randomId, sha256, type App } from "../../../core/api.ts";
-import { chatProblem, CLOSE, LIMITS, PUBLIC_ROOM, ROOM_ID, tidy } from "../shared.ts";
+import { isPushEndpoint } from "../../../core/push.ts";
+import { chatProblem, CLOSE, LIMITS, PUBLIC_ROOM, ROOM_ID, tidy, type MentionNews } from "../shared.ts";
 import { hasBlocked, readWords } from "./words.ts";
 
 export const findRoom = (db: D1Database, id: string) =>
@@ -44,4 +45,29 @@ routes.get("/chat/ws/:id", async (c) => {
   const headers = new Headers(c.req.raw.headers);
   headers.set("x-room", id);
   return roomStub(c.env, id).fetch(new Request(c.req.raw, { headers }));
+});
+
+const DEVICE_KEY = /^[a-z0-9]{16,64}$/;
+
+routes.post("/chat/rooms/:id/push", async (c) => {
+  const id = c.req.param("id"), key = c.req.header("x-owner-token") ?? "";
+  if (!DEVICE_KEY.test(key) || (id !== PUBLIC_ROOM && !(await findRoom(c.env.DB, id)))) return c.json({ message: "Phòng này không còn nữa" }, 404);
+  const { endpoint } = await body(c);
+  if (!isPushEndpoint(endpoint)) return c.json({ message: "Trình duyệt này chưa nhận được thông báo" }, 400);
+  const res = await roomStub(c.env, id).fetch("https://room/", { method: "PUT", body: JSON.stringify({ key, endpoint, origin: new URL(c.req.url).origin }) });
+  return res.ok ? c.json({ ok: true }, 201) : c.json({ message: "Phòng này không còn nữa" }, 404);
+});
+
+/** Ai nhắc tên máy này ở các phòng đã ghé. */
+routes.post("/chat/inbox", async (c) => {
+  const key = c.req.header("x-owner-token") ?? "";
+  const { rooms } = await body(c);
+  const ids = DEVICE_KEY.test(key) && Array.isArray(rooms) ? rooms.slice(0, 5).map(String) : [];
+  const mine = await Promise.all(ids.map(async (id) => ({ id, member: (await sha256(`chat ${id} ${key}`)).slice(0, 12) })));
+  const { results } = await c.env.DB.prepare(
+    `SELECT m.room, r.name AS roomName, m.by, m.name, m.at FROM json_each(?1) j
+     JOIN chat_mentions m ON m.room = j.value ->> 'id' AND m.member = j.value ->> 'member'
+     LEFT JOIN chat_rooms r ON r.id = m.room ORDER BY m.at DESC LIMIT 20`,
+  ).bind(JSON.stringify(mine)).all<MentionNews>();
+  return c.json({ items: results, now: Date.now() });
 });

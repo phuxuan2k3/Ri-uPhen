@@ -12,6 +12,7 @@ export function Privacy() {
       <p>Khi nhờ AI soạn câu hỏi, chủ đề bạn gõ được gửi tới AI chạy trên Cloudflare. Để giới hạn số lần, app giữ mã băm của địa chỉ mạng, xóa sau khoảng một ngày. Đừng gõ thông tin riêng tư vào đó.</p>
       <p>Nhóm chia tiền: tên cuộc vui, biệt danh, các khoản chi và ai đã báo chuyển. Số tài khoản không gửi lên máy chủ: nó nằm trong link và trên máy bạn, ai có link đều thấy. App không giữ hay chuyển tiền.</p>
       <p>Hỏi Lén: biệt danh chủ link, câu hỏi, ảnh hoặc ghi âm kèm theo và câu trả lời. Người hỏi không có tên; app giữ mã băm của một mã ngẫu nhiên trên máy họ để đếm lượt và để chủ link chặn được. Ảnh và giọng nói có thể làm người ta nhận ra bạn. Câu đã trả lời thì ai có link đều thấy. Câu hỏi tự xóa sau 14 ngày, link không có câu mới trong 30 ngày thì xóa.</p>
+      <p>Khi có người nhắc tên bạn trong Chợ Phèn, app lưu biệt danh người nhắc và phòng nào, không lưu nội dung tin, rồi xóa sau một ngày.</p>
       <p>Địa chỉ mạng (IP) được dùng tạm để chặn spam. App không lưu IP vào cơ sở dữ liệu.</p>
       <p>Nếu bạn bật thông báo, app lưu địa chỉ nhận thông báo do trình duyệt cấp. Thông báo đi qua Google, Apple hoặc Mozilla, không kèm tên hay điểm.</p>
       <p>Chợ Phèn: tên, tin nhắn và cảm xúc bạn thả nằm trên máy chủ của app để người trong phòng đọc. Máy bạn giữ một mã ngẫu nhiên để vô lại vẫn đúng tên. Để chặn phá, app giữ mã băm của địa chỉ mạng, không cho ai xem và xóa sau khoảng một ngày.</p>

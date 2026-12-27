@@ -1,8 +1,12 @@
 import type { WebFeature } from "../../../core/web/feature.ts";
+import { addPushTargets } from "../../../core/web/push.ts";
 import { insight } from "../insight.ts";
 import { PUBLIC_ROOM } from "../shared.ts";
+import { inbox } from "./inbox.ts";
 import { NewRoom } from "./NewRoom.tsx";
+import { Notices } from "./Notices.tsx";
 import { Room } from "./Room.tsx";
+import { deviceKey, visitedRooms } from "./store.ts";
 
 /** Hai bong bóng nói chen nhau, giữa chợ ai cũng nói. */
 const Bubbles = () => (
@@ -25,4 +29,10 @@ export const chat: WebFeature = {
     ["/chat/:id", ({ id }) => <Room key={id} id={id!} />],
   ],
   fill: true,
+  useBadge: inbox.useNews,
+  Notices,
+  start() {
+    addPushTargets(() => visitedRooms().map((id) => ({ path: `/chat/rooms/${id}/push`, token: deviceKey() })));
+    inbox.watch();
+  },
 };

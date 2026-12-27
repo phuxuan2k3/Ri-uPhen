@@ -1,6 +1,7 @@
 import { Hono, type Context } from "hono";
 import { body, randomId, sha256, type App } from "../../../core/api.ts";
-import { DAY, LIMITS, parseExpenses, parseMembers, parseTitle, plan, type Group, type GroupData, type Member } from "../shared.ts";
+import { isPushEndpoint, sendPush } from "../../../core/push.ts";
+import { DAY, LIMITS, parseExpenses, parseMembers, parseTitle, plan, type Group, type GroupData, type Member, type PaidNews } from "../shared.ts";
 
 // Số tài khoản không bao giờ tới đây: nó nằm sau dấu # của link. Máy chủ cũng chỉ nhặt đúng các trường trong shared.ts.
 
@@ -96,14 +97,53 @@ routes.put("/split/groups/:id", async (c) => {
   });
 });
 
-const mark = (c: Context<App>, paid: boolean) => change(c, !paid, (group) =>
-  group.transfers.some((t) => t.id === c.req.param("transfer"))
-    ? { group: { ...group, transfers: group.transfers.map((t) => (t.id === c.req.param("transfer") ? { ...t, paid } : t)) } }
-    : { ...STALE, status: 409 });
+async function notifyOwner(env: Env, group: string, origin: string): Promise<void> {
+  const { results } = await env.DB.prepare("SELECT endpoint FROM split_push_subs WHERE group_id = ?").bind(group).all<{ endpoint: string }>();
+  for (const endpoint of await sendPush(env, results.map((r) => r.endpoint), group, origin))
+    await env.DB.prepare("DELETE FROM split_push_subs WHERE endpoint = ?").bind(endpoint).run();
+}
 
 /** Ai có link cũng bấm "Chuyển rồi" được; chỉ người tạo bỏ dấu được. */
+async function mark(c: Context<App>, paid: boolean) {
+  const row = paid ? await findGroup(c.env.DB, c.req.param("id")!) : null;
+  const owner = !!row && (await isOwner(c, row));
+  let news = false; // người khác vừa báo đã chuyển thì báo cho người tạo
+  const res = await change(c, !paid, (group) => {
+    const found = group.transfers.find((t) => t.id === c.req.param("transfer"));
+    if (!found) return { ...STALE, status: 409 };
+    news = paid && !found.paid && !owner;
+    return { group: { ...group, transfers: group.transfers.map((t) => (t === found ? { ...t, paid, paidAt: news ? Date.now() : paid ? t.paidAt : undefined } : t)) } };
+  });
+  if (news && res.ok) c.executionCtx.waitUntil(notifyOwner(c.env, row!.id, new URL(c.req.url).origin));
+  return res;
+}
+
 routes.put("/split/groups/:id/paid/:transfer", (c) => mark(c, true));
 routes.delete("/split/groups/:id/paid/:transfer", (c) => mark(c, false));
+
+routes.post("/split/groups/:id/push", async (c) => {
+  const row = await findGroup(c.env.DB, c.req.param("id"));
+  if (!row || !(await isOwner(c, row))) return c.json(NOT_FOUND, 404);
+  const { endpoint } = await body(c);
+  if (!isPushEndpoint(endpoint)) return c.json({ message: "Trình duyệt này chưa nhận được thông báo" }, 400);
+  await c.env.DB.prepare("INSERT OR IGNORE INTO split_push_subs (group_id, endpoint) SELECT ?1, ?2 WHERE (SELECT COUNT(*) FROM split_push_subs WHERE group_id = ?1) < 5")
+    .bind(row.id, endpoint).run();
+  return c.json({ ok: true }, 201);
+});
+
+/** Ai đã báo chuyển tiền trong các nhóm của máy này. */
+routes.post("/split/inbox", async (c) => {
+  const { groups } = await body(c);
+  const items: PaidNews[] = [];
+  for (const g of Array.isArray(groups) ? (groups.slice(0, 20) as Record<string, unknown>[]) : []) {
+    const row = await findGroup(c.env.DB, String(g?.id));
+    if (!row || (await sha256(String(g?.token))) !== row.owner_hash) continue;
+    const group = readGroup(row);
+    for (const t of group.transfers) if (t.paid && t.paidAt)
+      items.push({ group: group.id, title: group.title, name: group.members.find((m) => m.id === t.from)?.name ?? "Ai đó", amount: t.amount, at: t.paidAt });
+  }
+  return c.json({ items: items.sort((a, b) => b.at - a.at).slice(0, 20), now: Date.now() });
+});
 
 routes.delete("/split/groups/:id", async (c) => {
   const row = await findGroup(c.env.DB, c.req.param("id"));

@@ -1,6 +1,7 @@
 import { DAY, randomId, sha256 } from "../../../core/api.ts";
 import { recordMetric } from "../../../core/metrics.ts";
-import { chatProblem, CLOSE, LIMITS, messageProblem, PUBLIC_ROOM, REACTIONS, tidy, type FromServer, type Message, type Who } from "../shared.ts";
+import { sendPush } from "../../../core/push.ts";
+import { chatProblem, CLOSE, LIMITS, mentioned, messageProblem, PUBLIC_ROOM, REACTIONS, nameOf, tidy, type FromServer, type Message, type Who } from "../shared.ts";
 import { NAME_MAX } from "../../../core/text.ts";
 import { Counter, network, nextWake, pickColor, pickTag, RATES, REPORTS_TO_HIDE, STRIKES_TO_LOCK, vnDay } from "./rules.ts";
 import { fold, hasBlocked, readWords, type BlockedWord } from "./words.ts";
@@ -9,6 +10,11 @@ const MINUTE = 60_000;
 const QUIET = 3 * MINUTE; // im lặng chừng này là máy bên kia đã tắt hoặc khóa màn hình
 const NETWORK_SEATS = 20; // số người của cùng một mạng trong phòng chung, để một người không chiếm hết chỗ
 const SAME_WITHIN = 5 * MINUTE; // phòng chung: nói lại y hệt trong khoảng này là lặp
+const PUSH_EVERY = 5 * MINUTE; // bị nhắc dồn dập thì cũng chỉ rung máy một lần mỗi chừng này
+const MENTIONS = 3; // một tin gọi được nhiều nhất chừng này người
+
+/** Mã người trong một phòng, suy từ mã máy. */
+const memberId = async (room: string, key: string) => (await sha256(`chat ${room} ${key}`)).slice(0, 12);
 
 /** Dữ liệu gắn vào từng kết nối, còn nguyên sau khi phòng ngủ rồi dậy. */
 interface Seat {
@@ -22,7 +28,7 @@ interface Seat {
 interface Row { id: number; cid: string; by: string; name: string; tag: number; color: number; text: string; ip: string; reacts: string }
 interface Stored extends Omit<Row, "reacts"> { reacts: Record<string, number>; reports: number }
 interface Config { at: number; open: boolean; words: BlockedWord[] }
-interface Meta { id: string; name: string; owner: string; salt: string; locked: string; last: string }
+interface Meta { id: string; name: string; owner: string; salt: string; locked: string; last: string; origin: string }
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
@@ -31,7 +37,8 @@ CREATE TABLE IF NOT EXISTS members (id TEXT PRIMARY KEY, name TEXT NOT NULL, fol
 CREATE INDEX IF NOT EXISTS members_fold ON members (fold);
 CREATE TABLE IF NOT EXISTS reports (message INTEGER NOT NULL, by TEXT NOT NULL, ip TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (message, by)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS strikes (message INTEGER PRIMARY KEY, ip TEXT NOT NULL, at INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS locks (ip TEXT PRIMARY KEY, until INTEGER NOT NULL) WITHOUT ROWID;`;
+CREATE TABLE IF NOT EXISTS locks (ip TEXT PRIMARY KEY, until INTEGER NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS push (member TEXT NOT NULL, endpoint TEXT NOT NULL, pushed INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (member, endpoint)) WITHOUT ROWID;`;
 
 /**
  * Một phòng chat. Mọi giới hạn được kiểm tra ở đây, không tin gì từ máy khách.
@@ -77,6 +84,16 @@ export class ChatRoom implements DurableObject {
       if (this.meta.id) return new Response(null, { status: 409 });
       this.set("id", id); this.set("name", name); this.set("owner", owner);
       await this.touch();
+      return new Response(null, { status: 201 });
+    }
+    if (request.method === "PUT") { // đăng ký nhận báo khi được nhắc tên
+      const { key, endpoint, origin } = await request.json<{ key: string; endpoint: string; origin: string }>();
+      if (!this.meta.id) return new Response(null, { status: 404 });
+      const member = await memberId(this.meta.id, key);
+      if (!this.rows("SELECT 1 FROM members WHERE id = ?", member).length) return new Response(null, { status: 404 });
+      this.sql.exec("DELETE FROM push WHERE member = ? AND endpoint NOT IN (SELECT endpoint FROM push WHERE member = ? LIMIT 2)", member, member);
+      this.sql.exec("INSERT OR IGNORE INTO push (member, endpoint) VALUES (?, ?)", member, endpoint);
+      this.set("origin", origin);
       return new Response(null, { status: 201 });
     }
     if (request.headers.get("x-room") === PUBLIC_ROOM && !this.meta.id) this.set("id", PUBLIC_ROOM);
@@ -140,7 +157,7 @@ export class ChatRoom implements DurableObject {
   private async hello(ws: WebSocket, seat: Seat, data: Record<string, unknown>) {
     if (seat.who || typeof data.key !== "string" || !/^[a-z0-9]{16,64}$/.test(data.key)) return;
     const { id: room = "", owner: ownerHash } = this.meta;
-    const id = (await sha256(`chat ${room} ${data.key}`)).slice(0, 12);
+    const id = await memberId(room, data.key);
     const owner = !!ownerHash && typeof data.token === "string" && (await sha256(data.token)) === ownerHash;
     const config = await this.settings();
     if (this.isPublic && config && !config.open) return this.drop(ws, CLOSE.off);
@@ -226,7 +243,24 @@ export class ChatRoom implements DurableObject {
       if (this.rows<{ n: number }>("SELECT COUNT(*) AS n FROM members WHERE spoke = 1")[0]!.n === 3) this.count("rooms3", now);
     }
     this.measure(now);
+    if (text.includes("@")) {
+      const called = mentioned(text, this.rows<Who>("SELECT id, name, tag FROM members WHERE kicked = 0")).filter((x) => x !== who.id).slice(0, MENTIONS);
+      if (called.length) this.ctx.waitUntil(this.call(called, m).catch((err) => console.error("chat: không báo được", err)));
+    }
     await this.wakeBy(now + DAY);
+  }
+
+  /** Báo cho người được nhắc: ghi vào D1 cho cái chuông, rồi rung máy nào đã bật. */
+  private async call(called: string[], m: Stored) {
+    const room = this.meta.id!;
+    await this.env.DB.batch(called.map((member) => this.env.DB.prepare("INSERT OR IGNORE INTO chat_mentions (room, message, member, by, name, at) VALUES (?, ?, ?, ?, ?, ?)")
+      .bind(room, m.id, member, m.by, nameOf({ name: m.name, tag: m.tag }), m.id)));
+    const marks = called.map(() => "?").join(",");
+    const subs = this.rows<{ endpoint: string }>(`SELECT endpoint FROM push WHERE member IN (${marks}) AND pushed <= ?`, ...called, m.id - PUSH_EVERY);
+    if (!subs.length) return;
+    this.sql.exec(`UPDATE push SET pushed = ? WHERE member IN (${marks}) AND pushed <= ?`, m.id, ...called, m.id - PUSH_EVERY);
+    for (const endpoint of await sendPush(this.env, subs.map((s) => s.endpoint), room, this.meta.origin!))
+      this.sql.exec("DELETE FROM push WHERE endpoint = ?", endpoint);
   }
 
   private counted = { at: 0, messages: 0 };
@@ -303,6 +337,8 @@ export class ChatRoom implements DurableObject {
       this.sql.exec("DELETE FROM reports WHERE message = ?", id);
     }
     this.tell({ t: "gone", ids });
+    this.ctx.waitUntil(this.env.DB.prepare("DELETE FROM chat_mentions WHERE room = ?1 AND message IN (SELECT value FROM json_each(?2))")
+      .bind(this.meta.id ?? "", JSON.stringify(ids)).run().catch((err) => console.error("chat: không xóa được lời nhắc", err)));
   }
 
   private kick(seat: Seat, by: unknown) {
@@ -376,6 +412,7 @@ export class ChatRoom implements DurableObject {
       await this.ctx.storage.deleteAll();
       return;
     }
+    this.sql.exec("DELETE FROM push WHERE member NOT IN (SELECT id FROM members)");
     const { oldest } = this.rows<{ oldest: number | null }>(`SELECT MIN(at) AS oldest FROM (
       SELECT MIN(id) AS at FROM messages UNION ALL SELECT MIN(at) FROM reports UNION ALL SELECT MIN(at) FROM strikes
       UNION ALL SELECT MIN(until) - ${DAY} FROM locks UNION ALL SELECT MIN(seen) + ${DAY} FROM members)`)[0]!;
