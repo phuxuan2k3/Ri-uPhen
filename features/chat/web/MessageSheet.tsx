@@ -1,5 +1,5 @@
 import { Crab } from "../../../core/web/icons.tsx";
-import { nameOf, REACTIONS, type Message } from "../shared.ts";
+import { mediaLabel, nameOf, REACTIONS, type Message } from "../shared.ts";
 import { Sheet } from "../../../core/web/Sheet.tsx";
 
 export type Action = "reply" | "report" | "block" | "del" | "kick";
@@ -13,7 +13,7 @@ export function MessageSheet({ m, mine, owner, onReact, onAction, onClose }: { m
   );
   return (
     <Sheet label="Thả cảm xúc hoặc báo cáo" onClose={onClose}>
-      <p className="truncate text-soft">{nameOf(m.who)}: {m.text}</p>
+      <p className="truncate text-soft">{nameOf(m.who)}: {m.media ? mediaLabel(m.media) : m.text}</p>
       <div className="mt-2 flex justify-between gap-1">
         {REACTIONS.map((x, r) => (
           <button data-track="chat-tha-tim" key={x.label} aria-label={x.label} aria-pressed={m.mine === r} data-haptic="strong" onClick={() => onReact(m.mine === r ? -1 : r)}

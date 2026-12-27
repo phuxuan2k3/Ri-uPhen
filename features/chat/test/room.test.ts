@@ -30,8 +30,8 @@ const env = {
 const ctx = {
   storage: {
     sql: {
-      exec(sql: string, ...args: (string | number)[]) {
-        const s = db.prepare(sql);
+      exec(sql: string, ...values: (string | number | ArrayBuffer)[]) {
+        const s = db.prepare(sql), args = values.map((v) => (v instanceof ArrayBuffer ? new Uint8Array(v) : v));
         if (/^\s*SELECT/i.test(sql)) { const rows = s.all(...args); return { toArray: () => rows, rowsWritten: 0 }; }
         const { changes } = s.run(...args);
         return { toArray: () => [], rowsWritten: Number(changes) };
@@ -276,4 +276,23 @@ it("bot chỉ đáp ở phòng chung, tên ghi rõ là bot, hết giãn cách m�
     delete (env as unknown as { AI?: unknown }).AI;
     (ctx as unknown as { waitUntil: () => void }).waitUntil = () => {};
   }
+});
+
+it("ảnh, ghi âm: phải đang ở trong phòng, người trong phòng mới lấy được, gỡ tin là mất file", async () => {
+  const a = await join("a".repeat(20), "An"), key = "a".repeat(20);
+  await join("b".repeat(20), "Bê");
+  const data = btoa("x".repeat(200));
+  const up = (who: string, cid: string) => room.fetch(new Request("https://room/media", { method: "POST", body: JSON.stringify({ key: who.padEnd(16, "z"), cid, kind: "photo", type: "image/jpeg", data }) }));
+  const get = (who: string, id: number) => room.fetch(new Request(`https://room/media?id=${id}`, { headers: { "x-key": who.padEnd(16, "z") } }));
+  later(5000);
+  expect((await up("n".repeat(20), "cid00000001")).status).toBe(409);
+  expect((await up(key, "cid00000002")).status).toBe(201);
+  const m = a.box.flatMap((e) => (e.t === "msg" ? [e.m] : [])).at(-1)!;
+  expect(m).toMatchObject({ media: "photo", text: "" });
+  nap();
+  expect((await get("b".repeat(20), m.id)).status).toBe(200);
+  expect((await get("n".repeat(20), m.id)).status).toBe(404);
+  for (let i = 0; i < LIMITS.mediaPerDay - 1; i++) { later(60_000); expect((await up(key, `cidx000000${i}`)).status).toBe(201); }
+  later(60_000);
+  expect((await up(key, "cid99999999")).status).toBe(429);
 });

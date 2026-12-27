@@ -15,6 +15,11 @@ export const LIMITS = {
   typingEvery: 3000, // gửi tín hiệu đang nhập tối đa một lần mỗi chừng này
   typingFor: 5000, // không có tín hiệu mới thì tự tắt
   frame: 2000, // số ký tự tối đa của một gói gửi lên
+  photoBytes: 150 * 1024,
+  audioBytes: 300 * 1024,
+  audioSeconds: 30,
+  mediaPerDay: 10, // số ảnh và ghi âm một mạng gửi được trong một phòng mỗi 24 giờ
+  mediaKept: 30, // phòng chỉ giữ chừng này file mới nhất
 } as const;
 
 /** Năm cảm xúc. Mục đầu vẽ bằng con cua của app. */
@@ -47,6 +52,8 @@ export interface Message {
   cid: string;
   who: Who;
   text: string;
+  /** Tin là ảnh hoặc ghi âm, lúc đó text để trống. */
+  media?: "photo" | "audio";
   /** Số người thả từng cảm xúc. */
   reacts: number[];
   /** Cảm xúc của mình, -1 là chưa thả. */
@@ -91,6 +98,7 @@ export function chatProblem(text: string, label: string, max: number): string | 
   return textProblem(text, label, max) ?? (plain === text ? null : textProblem(plain, label, max * 4))
     ?? (DIGITS.test(plain) ? `${label} không được chứa số điện thoại hay số tài khoản` : null);
 }
+export const mediaLabel = (media: "photo" | "audio") => (media === "photo" ? "[Ảnh]" : "[Ghi âm]");
 export const messageProblem = (text: string) => chatProblem(text, "Tin nhắn", LIMITS.text);
 
 export const nameOf = (who: Pick<Who, "name" | "tag">) => (who.tag ? `${who.name} #${who.tag}` : who.name);
