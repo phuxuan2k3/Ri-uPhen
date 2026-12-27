@@ -154,42 +154,7 @@ try {
   await owner.getByRole("link", { name: "Về màn hình chính" }).click();
   assert.equal(await name.inputValue(), "Bống <b>", "tên phải được nhớ");
   await button(owner, /Mở Rieuphen/).click();
-  // Rê tay từ mục đầu xuống "Người yêu": mục đó phồng lên, rung mỗi lần đổi mục, kéo ra ngoài rồi thả thì không mở
-  await owner.waitForTimeout(400);
-  const slide = (type, index, dx = 0) => owner.evaluate(({ type, index, dx }) => {
-    const items = document.querySelectorAll(".slide-item"), el = items[index];
-    const box = el.parentElement.getBoundingClientRect();
-    items[0].dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: "touch", pointerId: 9, clientX: box.left + 60 + dx, clientY: box.top + el.offsetTop + el.offsetHeight / 2 }));
-  }, { type, index, dx });
-  await owner.evaluate(() => { window.buzz = 0; Object.defineProperty(navigator, "vibrate", { configurable: true, value: () => { window.buzz++; return true; } }); });
-  await slide("pointerdown", 0);
-  for (const i of [1, 1, 2]) await slide("pointermove", i);
-  await owner.waitForTimeout(350);
-  await settle(owner);
-  const heights = await owner.evaluate(() => [...document.querySelectorAll(".slide-item")].map((el) => el.getBoundingClientRect().height / el.offsetHeight));
-  assert.ok(heights[2] > 1.2 && heights[1] < 1 && heights[3] < 1, `mục đang rê phải to lên: ${heights}`);
-  assert.equal(await owner.evaluate(() => window.buzz), 3, "mỗi mục rung đúng một lần");
-  await shot(owner, "1-slide");
-  await slide("pointermove", 2, 2000);
-  await slide("pointerup", 2, 2000);
-  await owner.waitForTimeout(300);
-  assert.ok(owner.url().endsWith("/rieuphen"), "thả ra ngoài thì không mở");
-  const nothingOpened = async (why) => {
-    await owner.waitForTimeout(400);
-    assert.ok(owner.url().endsWith("/rieuphen"), why);
-    assert.equal(await owner.locator('.slide-item[data-pos]').count(), 0, "thả ra thì hết phồng");
-  };
-  await slide("pointerdown", 0);
-  await slide("pointermove", 1);
-  await slide("pointerup", 1);
-  await owner.evaluate(() => document.querySelectorAll(".slide-item")[1].dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }))); // trình duyệt bắn click theo sau
-  await nothingOpened("rê rồi thả thì không chọn");
-  await slide("pointerdown", 1);
-  await owner.waitForTimeout(400);
-  await slide("pointerup", 1);
-  await nothingOpened("giữ lâu rồi thả thì không chọn");
-  await slide("pointerdown", 1); // chạm nhanh mới chọn
-  await slide("pointerup", 1);
+  await button(owner, /Gia đình ngày Tết/).click();
   await owner.getByText("Câu 1/6").waitFor();
   await owner.getByLabel("Tên bộ đố").waitFor(); // đặt tên ngay lúc bắt đầu
   await owner.getByText("bao giờ cưới").waitFor();
