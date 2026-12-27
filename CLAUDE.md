@@ -46,7 +46,7 @@ App mới có số liệu chung ngay (chuyển màn, chạm, lùi, lỗi, gọi 
 - Máy của chủ dự án: mở `/soi` đúng khóa một lần trên trình duyệt đó là tự bị loại. Mỗi trình duyệt làm một lần, kể cả trình duyệt trong Zalo; hoặc bật "Đừng ghi hành vi của tôi" ở trang quyền riêng tư.
 - Khóa vào `/soi` là secret `INSIGHT_KEY`, tạo chuỗi dài ngẫu nhiên rồi chạy `npx wrangler secret put INSIGHT_KEY`. Thiếu thì `/soi` báo chưa cấu hình. Chạy ở máy thì thêm `--var INSIGHT_KEY:<khóa thử>` vào `npx wrangler dev`.
 
-- Các app phải khớp nhau. Thông báo là phần chung, app nào cũng phải có: chuông trong app (`useBadge`, `Notices`), báo về máy (`sendPush`, `addPushTargets`) và nút bật (`PushToggle`) ngay tại màn của chủ.
+- Các app phải khớp nhau. Thông báo là phần chung, app nào cũng phải có: chuông trong app (`useBadge`, `useNotices`), báo về máy (`sendPush`, `addPushTargets`) và nút bật (`PushToggle`) ngay tại màn của chủ.
 
 ## Ghi số liệu
 
