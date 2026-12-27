@@ -13,8 +13,8 @@ export async function copyText(text: string): Promise<boolean> {
   return ok;
 }
 
-/** Trình duyệt nằm trong app khác (Zalo, Facebook, TikTok...) thường không tải file được. */
-export const inAppBrowser = () => /FBAN|FBAV|FB_IAB|Instagram|Zalo|TikTok|musical_ly|Bytedance|Line\//i.test(navigator.userAgent);
+/** Trình duyệt nằm trong app khác (Zalo, Facebook, TikTok, Threads tự xưng "Barcelona"...) thường không tải file được. */
+export const inAppBrowser = () => /FBAN|FBAV|FB_IAB|Instagram|Zalo|TikTok|musical_ly|Bytedance|Barcelona|Line\//i.test(navigator.userAgent);
 
 /** Mở bảng chia sẻ của điện thoại. Trả về false nếu máy không hỗ trợ. */
 export async function shareNative(data: ShareData): Promise<boolean> {
