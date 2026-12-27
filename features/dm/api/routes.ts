@@ -39,40 +39,24 @@ routes.get("/dm/threads", async (c) => {
   return c.json({ threads: results.map(({ asked_by, accepted_at, ...r }) => ({ ...r, mine: !!r.mine, state: stateOf({ asked_by, accepted_at }, me.id) })), now: Date.now() });
 });
 
-/** Xin nhắn riêng. Người kia đã xin mình rồi thì coi như đồng ý. */
-routes.post("/dm/requests/:id", async (c) => {
-  const me = await whoami(c);
-  if (!me) return c.json(NO_ME, 401);
-  const them = await findPerson(c.env.DB, c.req.param("id"));
-  if (!them || them.id === me.id) return c.json(NO_ONE, 404);
-  if (await blocks(c.env.DB, me.id, them.id)) return c.json({ message: "Bạn đang chặn người này, bỏ chặn rồi mới nhắn được" }, 409);
-  // Bị chặn thì vẫn thấy "đã gửi", để khỏi đổi cách phá
-  if (await blocks(c.env.DB, them.id, me.id)) return c.json({ state: "waiting" }, 201);
-  const now = Date.now(), link = await findLink(c.env.DB, me.id, them.id);
-  if (link && (link.accepted_at || link.asked_by === me.id)) return c.json({ state: stateOf(link, me.id) });
-  if (link) {
-    await c.env.DB.prepare("UPDATE dm_links SET accepted_at = ? WHERE low = ? AND high = ?").bind(now, ...pair(me.id, them.id)).run();
-  } else {
-    const saved = await c.env.DB.prepare(
-      `INSERT OR IGNORE INTO dm_links (low, high, asked_by, created_at) SELECT ?1, ?2, ?3, ?4
-       WHERE (SELECT COUNT(*) FROM dm_links WHERE asked_by = ?3 AND accepted_at IS NULL) < ?5`,
-    ).bind(...pair(me.id, them.id), me.id, now, LIMITS.requests).run();
-    if (!saved.meta.changes) return c.json({ message: "Bạn đang xin nhiều người quá, đợi họ trả lời đã" }, 429);
-  }
-  c.executionCtx.waitUntil(notify(c.env, them.id, new URL(c.req.url).origin));
-  return c.json({ state: link ? "open" : "waiting" }, 201);
-});
-
-/** Đồng ý hoặc từ chối yêu cầu người kia gửi mình. */
+/** Đồng ý hoặc từ chối DM người lạ gửi mình. */
 routes.put("/dm/requests/:id", async (c) => {
   const me = await whoami(c);
   if (!me) return c.json(NO_ME, 401);
   const them = c.req.param("id"), { accept } = await body(c);
   const link = await findLink(c.env.DB, me.id, them);
   if (stateOf(link, me.id) !== "asked") return c.json({ message: "Không còn yêu cầu nào ở đây" }, 409);
-  await c.env.DB.prepare(accept ? "UPDATE dm_links SET accepted_at = ?3 WHERE low = ?1 AND high = ?2" : "DELETE FROM dm_links WHERE low = ?1 AND high = ?2 AND ?3 > 0")
-    .bind(...pair(me.id, them), Date.now()).run();
-  if (accept) c.executionCtx.waitUntil(notify(c.env, them, new URL(c.req.url).origin));
+  const linked = pair(me.id, them);
+  if (accept) {
+    await c.env.DB.prepare("UPDATE dm_links SET accepted_at = ? WHERE low = ? AND high = ?").bind(Date.now(), ...linked).run();
+    c.executionCtx.waitUntil(notify(c.env, them, new URL(c.req.url).origin));
+  } else {
+    // Từ chối thì bỏ luôn tin đã gửi, họ có gửi lại cũng tính từ đầu
+    await c.env.DB.batch([
+      c.env.DB.prepare("DELETE FROM dm_links WHERE low = ? AND high = ?").bind(...linked),
+      c.env.DB.prepare("DELETE FROM dm_messages WHERE from_id = ? AND to_id = ?").bind(them, me.id),
+    ]);
+  }
   return c.json({ ok: true });
 });
 
@@ -96,16 +80,27 @@ routes.post("/dm/with/:id", async (c) => {
   if (!them || them.id === me.id) return c.json(NO_ONE, 404);
   const parsed = parseMessage((await body(c)).text);
   if ("problem" in parsed) return c.json(parsed.problem, 400);
-  if (await blocks(c.env.DB, me.id, them.id)) return c.json({ message: "Bạn đang chặn người này, bỏ chặn rồi mới nhắn được" }, 409);
+  if (await blocks(c.env.DB, me.id, them.id)) return c.json({ message: "Bạn đang chặn người này, bỏ chặn rồi mới DM được" }, 409);
   // Bị chặn thì vẫn thấy "đã gửi", để khỏi đổi cách phá
   if (await blocks(c.env.DB, them.id, me.id)) return c.json({ ok: true }, 201);
-  if (stateOf(await findLink(c.env.DB, me.id, them.id), me.id) !== "open") return c.json({ message: "Người kia đồng ý thì mới nhắn được" }, 409);
-  const now = Date.now();
+  const now = Date.now(), link = await findLink(c.env.DB, me.id, them.id);
+  const state = stateOf(link, me.id);
+  if (state === "asked") return c.json({ message: "Bấm Đồng ý rồi mới trả lời được" }, 409);
+  // Tin đầu tiên cho người lạ mở ra một yêu cầu, người kia đồng ý thì hết bị giới hạn
+  if (state === "none") {
+    const opened = await c.env.DB.prepare(
+      `INSERT OR IGNORE INTO dm_links (low, high, asked_by, created_at) SELECT ?1, ?2, ?3, ?4
+       WHERE (SELECT COUNT(*) FROM dm_links WHERE asked_by = ?3 AND accepted_at IS NULL) < ?5`,
+    ).bind(...pair(me.id, them.id), me.id, now, LIMITS.requests).run();
+    if (!opened.meta.changes) return c.json({ message: "Bạn đang DM nhiều người lạ quá, đợi họ trả lời đã" }, 429);
+  }
+  // Đếm ngay trong câu lệnh, bấm gửi dồn dập cũng không lọt quá số tin
   const saved = await c.env.DB.prepare(
     `INSERT INTO dm_messages (from_id, to_id, text, created_at) SELECT ?1, ?2, ?3, ?4
-     WHERE (SELECT COUNT(*) FROM dm_messages WHERE from_id = ?1 AND created_at > ?5) < ?6`,
-  ).bind(me.id, them.id, parsed.text, now, now - DAY, LIMITS.perDay).run();
-  if (!saved.meta.changes) return c.json({ message: "Hôm nay nhắn nhiều quá rồi, mai tiếp nha" }, 429);
+     WHERE (SELECT COUNT(*) FROM dm_messages WHERE from_id = ?1 AND created_at > ?5) < ?6
+       AND (?7 = 1 OR (SELECT COUNT(*) FROM dm_messages WHERE from_id = ?1 AND to_id = ?2) < ?8)`,
+  ).bind(me.id, them.id, parsed.text, now, now - DAY, LIMITS.perDay, state === "open" ? 1 : 0, LIMITS.pending).run();
+  if (!saved.meta.changes) return c.json({ message: state === "open" ? "Hôm nay nhắn nhiều quá rồi, mai tiếp nha" : `Gửi được ${LIMITS.pending} tin thôi, đợi họ đồng ý nha` }, 429);
   c.executionCtx.waitUntil(notify(c.env, them.id, new URL(c.req.url).origin));
   return c.json({ ok: true }, 201);
 });
@@ -134,10 +129,14 @@ routes.post("/dm/inbox", async (c) => {
   const me = await whoami(c);
   if (!me) return c.json({ items: [], now: Date.now() });
   const { results } = await c.env.DB.prepare(
-    `WITH news AS (
-       SELECT m.from_id AS other, 'message' AS kind, m.text, m.created_at AS at FROM dm_messages m
-       WHERE m.to_id = ?1 AND m.id = (SELECT MAX(id) FROM dm_messages x WHERE x.to_id = ?1 AND x.from_id = m.from_id)
-       UNION ALL SELECT asked_by, 'request', '', created_at FROM dm_links WHERE (low = ?1 OR high = ?1) AND asked_by <> ?1 AND accepted_at IS NULL
+    `WITH last AS (
+       SELECT from_id, text, created_at FROM dm_messages m
+       WHERE to_id = ?1 AND id = (SELECT MAX(id) FROM dm_messages x WHERE x.to_id = ?1 AND x.from_id = m.from_id)
+     ), asking AS (
+       SELECT asked_by AS other, created_at FROM dm_links WHERE (low = ?1 OR high = ?1) AND asked_by <> ?1 AND accepted_at IS NULL
+     ), news AS (
+       SELECT from_id AS other, 'message' AS kind, text, created_at AS at FROM last WHERE from_id NOT IN (SELECT other FROM asking)
+       UNION ALL SELECT a.other, 'request', COALESCE(l.text, ''), COALESCE(l.created_at, a.created_at) FROM asking a LEFT JOIN last l ON l.from_id = a.other
        UNION ALL SELECT CASE WHEN low = ?1 THEN high ELSE low END, 'accepted', '', accepted_at FROM dm_links WHERE asked_by = ?1 AND accepted_at IS NOT NULL
      )
      SELECT n.other AS "from", p.name, n.kind, n.text, n.at FROM news n JOIN core_people p ON p.id = n.other

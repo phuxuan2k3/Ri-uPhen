@@ -12,7 +12,7 @@ import { LIMITS, MEDIA_LABEL, type BoxView } from "../shared.ts";
 import { AskForm } from "./AskForm.tsx";
 import { OwnerCard, PublicCard } from "./Cards.tsx";
 import { markSeen } from "./inbox.ts";
-import { forgetBox, keyFor, linkToken, manageLink, ownedBox, rememberAsked, rememberBox } from "./store.ts";
+import { forgetBox, keyFor, linkToken, ownedBox, rememberAsked, rememberBox } from "./store.ts";
 
 /** Một hộp hỏi: chủ hộp trả lời, người khác hỏi và đọc. */
 export function Box({ id }: { id: string }) {
@@ -86,7 +86,6 @@ export function Box({ id }: { id: string }) {
       <ul className="mt-2 space-y-3">{box.answered.map((q) => <OwnerCard key={q.id} q={q} now={box.now} token={token} onChange={reload} />)}</ul>
       <p role="alert" className="text-red">{error}</p>
       <div className="mt-4 flex flex-wrap gap-x-6">
-        {mine && <button data-track="ask-link-quan-ly" className="link" onClick={async () => setNote((await copyText(manageLink(mine))) ? "Đã chép link quản lý, đừng gửi cho ai" : "Máy không cho chép")}>Chép link quản lý</button>}
         <button data-track="ask-xoa-hop" className="link" onClick={async () => {
           if (!sure) return setSure(true);
           try {

@@ -15,8 +15,8 @@ const Icon = () => (
 );
 
 export const dm: WebFeature = {
-  name: "Nhắn Riêng",
-  tagline: "Hai đứa nói nhỏ với nhau",
+  name: "DM",
+  tagline: "Nói nhỏ với nhau",
   Icon,
   path: "/dm",
   insight,
@@ -26,7 +26,7 @@ export const dm: WebFeature = {
   ],
   useBadge: inbox.useNews,
   useNotices,
-  footer: "Tin riêng tự xóa sau 7 ngày.",
+  footer: "Tin DM tự xóa sau 7 ngày.",
   start() {
     addPushTargets(() => (cachedMe() ? [{ path: "/dm/push", token: meKey() }] : []));
     inbox.watch();

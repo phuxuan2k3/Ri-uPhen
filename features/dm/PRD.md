@@ -1,11 +1,11 @@
-# Nhắn Riêng
+# DM (nhắn riêng)
 
 Trạng thái: chủ dự án yêu cầu 27/12/2026 ("2 người chat riêng được, ví dụ người làm bài test chat với người tạo; cho load avatar"), agent viết phạm vi và code. Đường dẫn: `/dm`, cuộc nhắn `/dm/:id`.
 
 ## Làm
 - Mỗi máy một hồ sơ: biệt danh đang dùng và một ảnh đại diện (đặt ở màn hình chính, nén còn tối đa 40 KB). Không tài khoản.
 - Ảnh hiện cạnh tên ở mọi app: quiz, Hỏi Lén (chỉ chủ link), Chợ Phèn, Chốt kèo, Chia tiền.
-- Bấm vào ảnh người khác thì hiện yêu cầu nhắn riêng. Người kia đồng ý mới nhắn được.
+- Bấm vào ảnh người khác thì DM được. Như Threads: gửi trước tối đa 3 tin, người kia đồng ý thì nhắn tiếp thoải mái; từ chối thì tin bị bỏ.
 - Nhắn chữ giữa hai người (tối đa 500 chữ, không link, không số điện thoại).
 - Chuông, báo về máy, chặn một người.
 - Tin tự xóa sau 7 ngày, yêu cầu không ai trả lời cũng vậy. Hồ sơ 90 ngày không mở thì xóa.

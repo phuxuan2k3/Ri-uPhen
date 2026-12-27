@@ -8,7 +8,6 @@ import { PushToggle } from "../../../core/web/PushToggle.tsx";
 import { enablePush, pushState } from "../../../core/web/push.ts";
 import { ApiError, messageOf, request } from "../../../core/web/request.ts";
 import { historyExtra, useScreens } from "../../../core/web/screens.ts";
-import { copyText } from "../../../core/web/share.ts";
 import { cleanText } from "../../../core/text.ts";
 import { track } from "../../../core/web/track.ts";
 import { LIMITS, span, vnLabel, type Answer, type PlanView } from "../shared.ts";
@@ -16,7 +15,7 @@ import { Board } from "./Board.tsx";
 import { Final } from "./Final.tsx";
 import { markSeen } from "./inbox.ts";
 import { Pick, RollCall } from "./Owner.tsx";
-import { ensureKey, forgetPlan, linkToken, loadKey, manageLink, rememberPlan } from "./store.ts";
+import { ensureKey, forgetPlan, linkToken, loadKey, rememberPlan } from "./store.ts";
 import { VoteForm, Reasons, type Form } from "./Vote.tsx";
 
 /** main tự đổi theo tình trạng kèo: bỏ phiếu, xem phiếu, đã chốt. Các màn còn lại mở từ nó. */
@@ -27,7 +26,6 @@ export function Plan({ id }: { id: string }) {
   const [form, setForm] = useState<Form>({ name: "", times: [], places: [] });
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
-  const [copied, setCopied] = useState("");
   const screens = useScreens<Screen>(() => "main", () => setError(""));
 
   const refresh = useCallback(async () => {
@@ -134,9 +132,6 @@ export function Plan({ id }: { id: string }) {
       {screen === "main" && owner && (
         <section className="mt-6">
           <PushToggle label="Báo về máy khi tụi nó trả lời" iphone="iPhone chỉ báo được khi mở từ màn hình chính: bấm Chia sẻ, chọn Thêm vào MH chính, mở Rieuphen từ đó rồi tạo kèo ở đó." />
-          <p className="mt-3 text-sm text-soft">Máy này tự nhớ kèo của bạn. Muốn chốt từ máy khác thì chép link quản lý, đừng gửi link đó cho tụi nó.</p>
-          <button data-track="plan-link-quan-ly" className="link" onClick={async () => setCopied((await copyText(manageLink(id))) ? "Đã chép link quản lý." : "Chưa chép được link quản lý.")}>Chép link quản lý</button>
-          <p role="status">{copied}</p>
         </section>
       )}
     </div>

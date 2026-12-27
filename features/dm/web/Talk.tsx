@@ -45,6 +45,7 @@ export function Talk({ id }: { id: string }) {
     setSending(false);
   }
 
+  const left = LIMITS.pending - (talk?.messages.filter((m) => m.mine).length ?? 0);
   const call = (method: string, path: string, data: unknown) => {
     setError("");
     request(method, path, { data, token: meKey() }).then(refresh).catch((err) => setError(messageOf(err)));
@@ -59,17 +60,11 @@ export function Talk({ id }: { id: string }) {
         <h1 className="min-w-0 flex-1 truncate">{talk.them.name}</h1>
         <button data-track="dm-chan" className="link shrink-0" onClick={() => call("PUT", `/dm/blocks/${id}`, { on: !talk.blocked })}>{talk.blocked ? "Bỏ chặn" : "Chặn"}</button>
       </div>
-      <PushToggle label="Báo về máy khi có người nhắn" iphone="iPhone chỉ báo được khi mở từ màn hình chính: bấm Chia sẻ, chọn Thêm vào MH chính rồi mở Rieuphen từ đó." />
-      {talk.state === "none" && (
-        <div className="sheet mt-4">
-          <p>Xin nhắn riêng. {talk.them.name} đồng ý thì hai bên mới nhắn được.</p>
-          <button data-track="dm-xin" className="btn-main mt-3 w-full" onClick={() => call("POST", `/dm/requests/${id}`, {})}>Gửi yêu cầu nhắn riêng</button>
-        </div>
-      )}
-      {talk.state === "waiting" && <p className="sheet mt-4" role="status">Đã gửi yêu cầu. Đợi {talk.them.name} đồng ý nha.</p>}
+      <PushToggle label="Báo về máy khi có DM" iphone="iPhone chỉ báo được khi mở từ màn hình chính: bấm Chia sẻ, chọn Thêm vào MH chính rồi mở Rieuphen từ đó." />
+      {talk.state === "none" && <p className="sheet mt-4">Gửi trước được {LIMITS.pending} tin. {talk.them.name} đồng ý thì nhắn thoải mái.</p>}
       {talk.state === "asked" && (
         <div className="sheet mt-4">
-          <p>{talk.them.name} muốn nhắn riêng với bạn.</p>
+          <p>{talk.them.name} muốn DM bạn.</p>
           <div className="mt-3 flex gap-3">
             <button data-track="dm-dong-y" className="btn-main flex-1" onClick={() => call("PUT", `/dm/requests/${id}`, { accept: true })}>Đồng ý</button>
             <button data-track="dm-tu-choi" className="btn-line" onClick={() => call("PUT", `/dm/requests/${id}`, { accept: false })}>Thôi</button>
@@ -83,9 +78,10 @@ export function Talk({ id }: { id: string }) {
         ))}
       </ul>
       <div ref={end} />
-      {talk.state !== "open" ? <p role="alert" className="mt-2 text-red">{error}</p> : <form className="bottom-bar sticky bottom-0 -mx-4 mt-4 border-t border-line bg-paper px-4 pt-2" onSubmit={(e) => { e.preventDefault(); if (!sending && text.trim()) void send(); }}>
+      {talk.state === "waiting" && <p className="mt-3 text-sm text-soft" role="status">{left > 0 ? `Còn gửi được ${left} tin. Đợi ${talk.them.name} đồng ý nha.` : `Hết ${LIMITS.pending} tin rồi, đợi ${talk.them.name} đồng ý nha.`}</p>}
+      {talk.state === "asked" || (talk.state === "waiting" && left <= 0) ? <p role="alert" className="mt-2 text-red">{error}</p> : <form className="bottom-bar sticky bottom-0 -mx-4 mt-4 border-t border-line bg-paper px-4 pt-2" onSubmit={(e) => { e.preventDefault(); if (!sending && text.trim()) void send(); }}>
         <p role="alert" className="text-red">{error}</p>
-        <CommentBar label="Tin nhắn riêng" placeholder="Nhắn riêng..." maxLength={LIMITS.text} value={text} onChange={(v) => { setText(v); setError(""); }}>
+        <CommentBar label="Tin DM" placeholder="DM..." maxLength={LIMITS.text} value={text} onChange={(v) => { setText(v); setError(""); }}>
           <button data-track="dm-gui" className="press min-h-12 shrink-0 px-5 font-semibold text-ink disabled:opacity-40" onMouseDown={(e) => e.preventDefault()} disabled={!text.trim() || sending}>Gửi</button>
         </CommentBar>
       </form>}

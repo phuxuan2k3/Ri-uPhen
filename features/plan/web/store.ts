@@ -19,8 +19,6 @@ export interface OwnedPlan { id: string; token: string; title: string; createdAt
 export const ownedPlans = () => load<OwnedPlan[]>("plan:mine", []).filter((p) => p.createdAt > Date.now() - LIMITS.keepDays * 86_400_000);
 export const rememberPlan = (plan: OwnedPlan) => save("plan:mine", [plan, ...ownedPlans()]);
 
-/** Link quản lý: mã nằm sau dấu # nên không bị gửi lên máy chủ hay ghi vào log truy cập. */
-export const manageLink = (id: string) => `${location.origin}/plan/${id}#${loadKey(id)}`;
 /** Mã quản lý trong link đang mở, trống là link thường. */
 export const linkToken = () => /^#[a-z0-9]{32}$/.test(location.hash) ? location.hash.slice(1) : "";
 
