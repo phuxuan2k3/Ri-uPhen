@@ -168,15 +168,22 @@ export function Editor() {
     }
   }
 
+  const titleField = (
+    <div className="mt-2">
+      <label htmlFor="quiz-title" className="block font-semibold">Tên bộ đố</label>
+      <input id="quiz-title" className="field mt-1" maxLength={LIMITS.title} enterKeyHint="done" value={draft.title ?? ""} placeholder={kind === "custom" ? "Đặt tên cho oai (không bắt buộc)" : KIND_LABEL[kind]}
+        onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+        onChange={(e) => { setDraft({ ...draft, title: e.target.value }); setError(""); }} />
+    </div>
+  );
+
   // ----- Danh sách -----
   if (step < 0) {
     return (
       <div key="list" className={screens.motion}>
         <h1>{draft.editing ? "Sửa quiz" : "Xem lại rồi gửi"}</h1>
         <p className="mt-2 text-lg">{draft.ai ? "AI hay nói xạo. Coi lại đáp án rồi hãy gửi." : "Chạm vào câu nào để đổi câu đó."}</p>
-        <label htmlFor="quiz-title" className="mt-4 block font-semibold">Tên bộ đố</label>
-        <input id="quiz-title" className="field mt-2" maxLength={LIMITS.title} enterKeyHint="done" value={draft.title ?? ""} placeholder={KIND_LABEL[kind] === "Tự viết" ? "Đặt tên cho oai (không bắt buộc)" : KIND_LABEL[kind]}
-          onChange={(e) => { setDraft({ ...draft, title: e.target.value }); setError(""); }} />
+        {(draft.editing || draft.ai) && titleField /* soạn tay thì đặt tên ở câu 1 */}
         <ol className="sheet mt-4 divide-y divide-line py-1">
           {questions.map((q, i) => (
             <li key={q.key}>
@@ -217,6 +224,7 @@ export function Editor() {
   const type = (patch: Partial<DraftQuestion>) => { quick.current = false; change(patch); };
   return (
     <>
+    {step === 0 && !draft.editing && <div className="mb-3">{titleField}</div>}
     <StepFrame ownDrag stepKey={q.key} index={step} total={questions.length} motion={screens.motion}
       onDrag={(dir) => {
         if (locked.current) return;
